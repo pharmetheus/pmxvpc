@@ -1,0 +1,368 @@
+#' Plot a \code{tidyvpcobj}.
+#' 
+#' Use ggplot2 graphics to plot and customize the appearance of VPC
+#' 
+#' @title vpcplot
+#' @param x A tidyvpcobj object.
+#' @param show.boundaries If \code{TRUE} the bin boundary be displayed, default
+#'   is \strong{TRUE}
+#' @param show.stats If \code{TRUE} the VPC stats are displayed.
+#' @param only.median If \code{TRUE} only the median data are shown for
+#'   continuous VPC. Default is \strong{FALSE}
+#' @param only.outer.pcnl If \code{TRUE} only the outer percentile data are
+#'   shown for continuous VPC. Default is \strong{FALSE}
+#' @param cat.levels The numeric vector representing the category levels of the
+#'   dependent variable. Only applicable for categorical vpc. If a subset of the
+#'   categories present in the original data is provided, only those categories
+#'   present in \code{cat.levels} will be used for plotting.
+#' @param cat.labels The factor labels of the categories of the dependent
+#'   variable that will be used for plotting. This option must be used along
+#'   with \code{cat.levels} and the length of this argument must be the same as
+#'   the length of \code{cat.levels} The order of values in \code{cat.levels}
+#'   should correspond to the order of the values in \code{cat.labels} Only
+#'   applicable for categorical vpc
+#' @param show.points If \code{TRUE} the observed data points are plotted,
+#'   default is \strong{TRUE}
+#' @param color.points Color for the observed data points. Default is
+#'   \strong{"cadetblue"}
+#' @param color.obs.stat Color for the percentiles of the observed data for
+#'   continuous vpc. Default is \strong{"red"}
+#' @param color.sim.stat A character vector of colors for the percentiles and
+#'   the confidence intervals, from low to high of the simulated data for
+#'   continuous vpc. Default is \strong{c("cadetblue", "red", "cadetblue")}
+#' @param xlab A character label for the x-axis. To remove x-axis label set
+#'   \code{xlab = NULL}
+#' @param ylab A character label for the y-axis. To remove y-axis label set
+#'   \code{ylab = NULL}
+#' @param legend.position A character string specifying the position of the
+#'   legend.
+#' @param facet If \code{TRUE} either the resulting plot is automatically split
+#'   into different facets by category (for categorical vpc), or different
+#'   percentiles of the data are split into different facetted panels (for
+#'   continuous vpc). Default is \strong{FALSE}
+#' @param facet.scales A character string specifying the `scales` argument to
+#'   use for facetting.
+#' @param facet.label If \strong{TRUE}, show labels of the facet variable,
+#'   default is \strong{TRUE}
+#' @param logy if \code{TRUE} the y-axis is on a logarithmic scale, otherwise on
+#'   a linear scale. This option is available only for continuous vpc. Default
+#'   is \strong{FALSE}.
+#' @param custom.theme A Character string specifying theme from ggplot2 package
+#' @return A `ggplot` object.
+#' @seealso \code{ggplot}
+#' @export vpcplot
+vpcplot <- function(x, ...) UseMethod("vpcplot")
+
+#' @rdname vpcplot
+#' @export
+
+vpcplot.tidyvpcobj <- function(x, ..., 
+                               show.boundaries = TRUE, 
+                               show.stats = !is.null(x$stats), 
+                               only.median = FALSE, only.outer.pcnl = FALSE, 
+                               cat.levels = NULL, cat.labels = NULL, 
+                               show.points = TRUE, color.points = "cadetblue", 
+                               color.obs.stat = "red", color.sim.stat = c("cadetblue", "red", "cadetblue"), 
+                               xlab = NA, ylab = NA, legend.position = "top", 
+                               facet = FALSE, facet.scales = "free", facet.label = TRUE, 
+                               logy = FALSE, custom.theme = "ggplot2::theme_bw") {
+  
+  xbin <- lo <- hi <- qname <- md <- y <- xleft <- xright <- ypc <- l.ypc <- bin <- blq <- alq <- pname <-  NULL
+  . <- list
+  
+  # Check median and outer pclt
+  if (only.median & only.outer.pcnl) stop("Both only.median and only.outer.pcnl can not be TRUE. At least one of these two variables must be FALSE.\n")
+  
+  
+  vpc <- x
+  
+  vpc.type <- vpc$vpc.type
+  
+  if(is.null(vpc.type)) vpc.type <- "continuous"
+  
+  qlvls <- levels(vpc$stats$qname)
+  qlbls <- paste0(100*as.numeric(sub("^q", "", qlvls)), "%")
+  
+  has_ggplot2 <- requireNamespace("ggplot2", quietly=TRUE)
+  if (!has_ggplot2) {
+    stop("Package 'ggplot2' is required for plotting. Please install it to use this method.")
+  }
+  
+  if (vpc.type == "continuous") {
+    #### Fixed by CA ####
+    
+    # Filter data if needed
+    if (only.median & !only.outer.pcnl) {
+      vpc$stats <- vpc$stats %>% filter(qname %in% levels(qname)[2]) %>% droplevels()
+    }
+    
+    if (!only.median & only.outer.pcnl) {
+      vpc$stats <- vpc$stats %>% filter(!qname %in% levels(qname)[2]) %>% droplevels()
+    }
+    
+    # Set xlab and ylab
+    if (!is.null(ylab)) {
+      if (is.na(ylab)) ylab <- "Concentration"
+      if (isTRUE(vpc$predcor)) ylab <- paste0(ylab, "\nPrediction Corrected")
+    }
+    if (!is.null(xlab)) {
+      if (is.na(xlab)) xlab <- "Time"
+    }
+    
+    # Prepare manual legend items
+    myFill        <- color.sim.stat
+    names(myFill) <- qlvls
+    
+    myCols        <- rep(color.obs.stat,3)
+    names(myCols) <- qlvls
+    
+    myLty         <- c("dashed","solid","dashed")
+    names(myLty)  <- qlvls
+    
+    if (show.stats) {
+      if (!is.null(vpc$rqss.obs.fits)) {
+        g <- ggplot2::ggplot(vpc$stats, ggplot2::aes(x = x)) +
+          ggplot2::geom_ribbon(ggplot2::aes(ymin=lo, ymax=hi, fill=qname, col=qname, group=qname), alpha=0.2, col=NA) +
+          # ggplot2::geom_line(ggplot2::aes(y=md, col=qname, group=qname)) +
+          ggplot2::geom_line(ggplot2::aes(y=y, linetype=qname, color = qname), size=1) +
+          ggplot2::scale_fill_manual(
+            name=sprintf("%s%% CI of predicted percentiles\n(areas)", 100*vpc$conf.level),
+            values=myFill,
+            breaks=qlvls,
+            labels=qlbls) +
+          ggplot2::scale_color_manual(
+            name=sprintf("Observed percentiles\n(lines)", 100*vpc$conf.level),
+            values=myCols,
+            breaks=qlvls,
+            labels=qlbls) +
+          ggplot2::scale_linetype_manual(
+            name="Observed percentiles\n(lines)",
+            values=myLty,
+            breaks=qlvls,
+            labels=qlbls) +
+          ggplot2::guides(
+            fill=ggplot2::guide_legend(order=2),
+            color=ggplot2::guide_legend(order=1),
+            linetype=ggplot2::guide_legend(order=1))
+      } else {
+        g <- ggplot2::ggplot(vpc$stats, ggplot2::aes(x = xbin)) +
+          ggplot2::geom_ribbon(ggplot2::aes(ymin=lo, ymax=hi, fill=qname, col=qname, group=qname), alpha=0.2, col=NA) +
+          # ggplot2::geom_line(ggplot2::aes(y=md, col=qname, group=qname)) +
+          ggplot2::geom_line(ggplot2::aes(y=y, linetype=qname, color = qname), size=1) +
+          ggplot2::scale_fill_manual(
+            name=sprintf("%s%% CI of predicted percentiles\n(areas)", 100*vpc$conf.level),
+            values=myFill,
+            breaks=qlvls,
+            labels=qlbls) +
+          ggplot2::scale_color_manual(
+            name=sprintf("Observed percentiles\n(lines)", 100*vpc$conf.level),
+            values=myCols,
+            breaks=qlvls,
+            labels=qlbls) +
+          ggplot2::scale_linetype_manual(
+            name="Observed percentiles\n(lines)",
+            values=myLty,
+            breaks=qlvls,
+            labels=qlbls) +
+          ggplot2::guides(
+            fill=ggplot2::guide_legend(order=2),
+            color=ggplot2::guide_legend(order=1),
+            linetype=ggplot2::guide_legend(order=1))
+      }
+    } else {
+      g <- ggplot2::ggplot(vpc$strat)
+    }
+    
+    g <- g + eval(parse(text = paste0(custom.theme, "()"))) +
+      ggplot2::theme(
+        legend.key.width=ggplot2::unit(2, "lines"),
+        legend.position=legend.position) +
+      ggplot2::labs(x=xlab, y=ylab)
+    
+    if (show.points) {
+      points.dat <- copy(vpc$obs)
+      if (isTRUE(vpc$predcor)) {
+        if(isTRUE(vpc$loess.ypc)) {
+          points.dat[, y := l.ypc]
+        } else {
+          points.dat[, y := ypc]
+        }
+      }
+      
+      points.dat <- points.dat[!(blq|alq)]
+      g <- g + ggplot2::geom_point(data=points.dat, ggplot2::aes(x=x, y=y), color = color.points, size=1, alpha=0.4)
+    }
+    
+    if (show.boundaries) {
+      if(is.null(vpc$rqss.obs.fits)) {
+        if (!is.null(vpc$strat)) {
+          boundaries <- bininfo(vpc)[, .(x=sort(unique(c(xleft, xright)))), by=names(vpc$strat)]
+        } else {
+          boundaries <- bininfo(vpc)[, .(x=sort(unique(c(xleft, xright))))]
+        }
+        
+        g <- g + ggplot2::geom_rug(data=boundaries, ggplot2::aes(x=x), sides="t", size=1)
+      }
+    }
+    
+    if (!is.null(vpc$strat)) names(vpc$strat) <- paste0("`",names(vpc$strat),"`")
+    
+    if(facet){
+      if (!is.null(vpc$strat)) {
+        g <- g + ggplot2::facet_grid(as.formula(paste("qname ~", paste0(names(vpc$strat), collapse = " + "), sep = " ")), scales=facet.scales, as.table = FALSE)
+      } else {
+        g <- g + ggplot2::facet_grid(qname ~ ., scales=facet.scales, as.table =FALSE )
+      }
+    } else {
+      if (!is.null(vpc$strat)) {
+        g <- g + ggplot2::facet_grid(vpc$strat.formula, scales=facet.scales)
+      }
+    }
+    
+    if(isTRUE(logy)){
+      g <- g + ggplot2::scale_y_log10(labels=function(n){format(n, scientific = FALSE)})
+    }
+  } else {
+    #### Fixed by CA ####
+    # Set factor levels if specified
+    if(!is.null(cat.levels)){
+      cat.levels  <- paste0("prob",cat.levels)
+      
+      if(!any(levels(vpc$stats$pname) %in% cat.levels)) stop("At least one of the values in cat.levels must match one of the category levels that are present in the data.\n")
+      
+      if(nlevels(vpc$stats$pname) != length(cat.levels)) warning("Length of cat.levels does not match the number of categories of the dependent variable. The category levels provided in cat.levels will be used to plot the vpc.\n")
+      
+      vpc$stats <- vpc$stats %>% filter(as.character(pname) %in% cat.levels) %>% droplevels()
+      
+      if(is.null(cat.labels)){
+        vpc$stats$pname <- factor(vpc$stats$pname, levels = cat.levels)
+      }else{
+        vpc$stats$pname <- factor(vpc$stats$pname, levels = cat.levels, labels = cat.labels)
+      }
+    }
+    
+    
+    #### Fixed by CA ####
+    # Set xlab and ylab
+    if(!is.null(ylab)){
+      if(is.na(ylab)) ylab <- sprintf("Observed/Simulated probabilities and associated %s%% CI", 100*vpc$conf.level)
+    }
+    if(!is.null(xlab)){
+      if(is.na(xlab)) xlab <- "Time"
+    }
+    
+    
+    if(vpc$vpc.method$method == "binless"){
+      g <- ggplot(vpc$stats, aes(x = x)) +
+        geom_ribbon(aes(ymin = lo, ymax = hi, fill = pname, col = pname, group = pname), alpha = 0.1, col = NA) +
+        geom_line(aes(y = md, col = pname, group = pname)) +
+        geom_line(aes(y = y, linetype = pname), size = 1) +
+        geom_point(aes(x = x, y = y) ) +
+        ggplot2::labs(x = xlab, y = ylab) +
+        scale_color_manual(name = sprintf("Simulated \nMedian (lines) %s%% CI (areas)",100*vpc$conf.level) , breaks = levels(vpc$stats$pname), values = .get_colors(length(levels(vpc$stats$pname))), labels = levels(vpc$stats$pname)) +
+        scale_fill_manual(name = sprintf("Simulated \nMedian (lines) %s%% CI (areas)",100*vpc$conf.level), breaks = levels(vpc$stats$pname), values = .get_colors(length(levels(vpc$stats$pname))), labels = levels(vpc$stats$pname)) +
+        scale_linetype_manual(name = "Observed \nMedian (lines)", breaks = levels(vpc$stats$pname), values = .get_lines(length(levels(vpc$stats$pname))), labels = levels(vpc$stats$pname)) +
+        guides(fill = guide_legend(order = 2), color = guide_legend(order = 2), linetype = guide_legend(order = 1)) +
+        eval(parse(text = paste0(custom.theme, "()"))) +
+        ggplot2::theme(
+          legend.text = element_text(size = 8),
+          legend.position=legend.position,
+          legend.spacing=unit(.1, "cm"),
+          legend.direction = "horizontal",
+          legend.key.size = unit(.55, "cm")) 
+      
+    } else {
+      g <- ggplot(vpc$stats, aes(x = xbin)) +
+        geom_ribbon(aes(ymin = lo, ymax = hi, fill = pname, col = pname, group = pname), alpha = 0.1, col = NA) +
+        geom_line(aes(y = md, col = pname, group = pname)) +
+        geom_line(aes(y = y, linetype = pname), size = 1) +
+        geom_point(aes(x = xbin, y = y) ) +
+        ggplot2::labs(x = xlab, y = ylab) +
+        scale_color_manual(name = sprintf("Simulated \nMedian (lines) %s%% CI (areas)",100*vpc$conf.level), breaks = levels(vpc$stats$pname), values = .get_colors(length(levels(vpc$stats$pname))), labels = levels(vpc$stats$pname)) +
+        scale_fill_manual(name = sprintf("Simulated \nMedian (lines) %s%% CI (areas)",100*vpc$conf.level), breaks = levels(vpc$stats$pname), values = .get_colors(length(levels(vpc$stats$pname))), labels = levels(vpc$stats$pname)) +
+        scale_linetype_manual(name = "Observed \nMedian (lines)", breaks = levels(vpc$stats$pname), values = .get_lines(length(levels(vpc$stats$pname))), labels = levels(vpc$stats$pname)) +
+        guides(fill = guide_legend(order = 2), color = guide_legend(order = 2), linetype = guide_legend(order = 1)) +
+        eval(parse(text = paste0(custom.theme, "()"))) +
+        ggplot2::theme(
+          legend.text = element_text(size = 8),
+          legend.position=legend.position,
+          legend.spacing=unit(.1, "cm"),
+          legend.direction = "horizontal",
+          legend.key.size = unit(.55, "cm")) 
+    }
+    
+    if (!is.null(vpc$strat)) names(vpc$strat) <- paste0("`",names(vpc$strat),"`")
+    
+    if(facet){
+      if (!is.null(vpc$strat)) {
+        #### Fixed by CA ####
+        if (facet.label) {
+          g <- g + ggplot2::facet_grid(as.formula(paste(paste0(names(vpc$strat), collapse = " + "), "~", "pname", sep = " ")), scales=facet.scales, as.table = TRUE, labeller = label_both)
+        } else {
+          g <- g + ggplot2::facet_grid(as.formula(paste(paste0(names(vpc$strat), collapse = " + "), "~", "pname", sep = " ")), scales=facet.scales, as.table = TRUE)
+        }
+      } else {
+        if (facet.label) {
+          g <- g + ggplot2::facet_grid(~ pname, scales=facet.scales, as.table = FALSE, labeller = label_both)
+        } else {
+          g <- g + ggplot2::facet_grid(~ pname, scales=facet.scales, as.table = FALSE)
+        }
+      }
+    } else {
+      if (!is.null(vpc$strat)) {
+        g <- g + ggplot2::facet_wrap(names(vpc$strat), scales=facet.scales)
+      }
+    }
+  }
+  g
+}
+
+
+.get_colors <- function(n){
+  if(n <= 1){
+    colors <- "black"
+    # stop("Levels must be greater than 1")
+  }
+  if(n == 2){
+    colors <- c("green", "blue")
+  } else if(n == 3){
+    colors <- c("green", "blue", "red")
+  } else if(n == 4){
+    colors <- c("green", "blue", "red", "orange")
+  } else if(n == 5){
+    colors <- c("green", "blue", "red", "orange", "purple")
+  } else if(n == 6){
+    colors <- c("green", "blue", "red", "orange", "purple", "yellow")
+  }
+  
+  colors
+}
+
+
+
+
+
+
+.get_lines <- function(n){
+  if(n <= 1){
+    lines <- "solid"
+    # stop("Levels must be greater than 1")
+  }
+  if(n == 2){
+    lines <- c("solid", "dashed")
+  } else if(n == 3){
+    lines <- c("solid", "dashed", "dotted")
+  } else if(n == 4){
+    lines <- c("solid", "dashed", "dotted", "dotdash")
+  } else if(n == 5){
+    lines <- c("solid", "dashed", "dotted", "dotdash", "longdash")
+  } else if(n == 6){
+    lines <- c("solid", "dashed", "dotted", "dotdash", "longdash", "twodash")
+  }
+  
+  lines
+}
+
+
+
+

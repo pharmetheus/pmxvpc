@@ -1,0 +1,4 @@
+inst/extdata/rcVPC/xptab2.csv filter=lfs diff=lfs merge=lfs -text
+inst/extdata/rcVPC/xptab2a.csv filter=lfs diff=lfs merge=lfs -text
+inst/extdata/rcVPC/xptab3.csv filter=lfs diff=lfs merge=lfs -text
+inst/extdata/rcVPC/xptab3a.csv filter=lfs diff=lfs merge=lfs -text

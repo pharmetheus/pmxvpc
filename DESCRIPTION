@@ -1,0 +1,39 @@
+Package: pmxvpc
+Type: Package
+Title: VPC Percentiles and Prediction Intervals
+Version: 0.0.1
+Date: 2021-08-10
+Authors@R: c(
+      person("Chayan", "Acharya", email = "chayan.acharya@pharmetheus.com",
+      role = c("aut", "cre"))
+    )
+Description: Performes a Visual Predictive Check (VPC) for continuous and categorical
+    type data, while accounting for stratification, censoring,
+    and prediction correction.
+Depends:
+    R (>= 3.5.0),
+Imports:
+    data.table (>= 1.9.8), 
+    magrittr,
+    quantreg (>= 5.51),
+    rlang (>= 0.3.0), 
+    methods,
+    mgcv,
+    classInt,
+    ggplot2,
+    stats,
+    fastDummies
+Suggests:
+    cluster,
+    KernSmooth,
+    knitr,
+    shiny,
+    remotes,
+    vpc,
+    rmarkdown,
+    testthat (>= 2.1.0)
+License: PMX
+LazyData: true
+Encoding: UTF-8
+VignetteBuilder: knitr
+RoxygenNote: 6.1.1
