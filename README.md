@@ -1,45 +1,31 @@
 
-# tidyvpc <a href='https://github.com/jameswcraig/tidyvpc/'><img src='https://github.com/jameswcraig/tidyvpc/blob/master/inst/img/logo_tidyvpc.png?raw=true' align="right" height="200" /></a>
+# pmxvpc
 
-[![](https://img.shields.io/badge/devel%20version-1.2.0-green.svg)](https://github.com/tidyvpc)
-[![](https://www.r-pkg.org/badges/version/tidyvpc?color=green)](https://cran.r-project.org/package=tidyvpc)
-[![CRAN
-checks](https://cranchecks.info/badges/summary/tidyvpc)](https://cran.r-project.org/web/checks/check_results_tidyvpc.html)
-[![](http://cranlogs.r-pkg.org/badges/grand-total/tidyvpc?color=blue)](https://cran.r-project.org/package=tidyvpc)
-[![](http://cranlogs.r-pkg.org/badges/last-month/tidyvpc?color=grey)](https://cran.r-project.org/package=tidyvpc)
+## Supported VPC types
 
-## What's New in 1.2?
+* Continuous data
+* Categorical data
 
-* Support for [categorical VPC](https://certara.github.io/tidyvpc/articles/tidyvpc_cat.html) using both binning and binless methods
-* Support for [NPDE](https://certara.github.io/tidyvpc/reference/npde.html)
-
-### Installation and Running information
-```
-# If there are errors (converted from warning) during installation related to packages built under different version of R,
-# they can be ignored by setting the environment variable R_REMOTES_NO_ERRORS_FROM_WARNINGS="true" before calling install_github()
-Sys.setenv(R_REMOTES_NO_ERRORS_FROM_WARNINGS="true")
-remotes::install_github("certara/tidyvpc")
-```
 
 ### Data Preprocessing
-`tidyvpc` requires specific structure of observed and simulated data in order to sucessfully generate VPC.
+`pmxvpc` requires specific structure of observed and simulated data in order to sucessfully generate VPC.
 
 * DV cannot be missing in observed/simulated data i.e. subset `MDV == 0`
 * Observed data must be ordered by: Subject-ID, IVAR (Time)
 * Simulated data must be ordered by: Replicate, Subject-ID, IVAR (Time)
 
-See `tidyvpc::obs_data` and `tidyvpc::sim_data` for example data structures.
+See `pmxvpc::obs_data` and `pmxvpc::sim_data` for example data structures.
 
 ### Usage
 
 ``` r
 library(magrittr)
 library(ggplot2)
-library(tidyvpc)
+library(pmxvpc)
 
 # Filter MDV = 0
-obs_data <- tidyvpc::obs_data[MDV == 0]
-sim_data <- tidyvpc::sim_data[MDV == 0]
+obs_data <- pmxvpc::obs_data[MDV == 0]
+sim_data <- pmxvpc::sim_data[MDV == 0]
 
 #Add LLOQ for each Study 
 obs_data$LLOQ <- obs_data[, ifelse(STUDY == "Study A", 50, 25)]
@@ -94,7 +80,7 @@ ggplot(vpc$stats, aes(x=xbin)) +
 <img src='https://github.com/jameswcraig/tidyvpc/blob/master/inst/img/snapshot1.png?raw=true' align="center" width="900" height="600" />
 
 
-Or use the built in `plot()` function from the tidyvpc package.
+Or use the built in `vpcplot()` function from the pmxvpc package.
 
 ``` r
 # Binless method using 10%, 50%, 90% quantiles and LOESS Prediction Corrected
@@ -113,13 +99,3 @@ plot(vpc)
 ```
 <img src='https://github.com/jameswcraig/tidyvpc/blob/master/inst/img/snapshot2.png?raw=true' align="center" width="900" height="600" />
 
-### Shiny Application
-
-The `tidyvpc` package contains a wrapper function to install necessary dependencies and run the [Shiny-VPC Application](https://github.com/jameswcraig/shiny-vpc).
-Use the `runShinyVPC()` function from `tidyvpc` to parameterize VPC from a GUI and generate correpsponding `tidyvpc` 
-and `ggplot2` code to reproduce VPC in your local R session. 
-
-``` r
-runShinyVPC()
-```
-*Note: Internet access is required to use `runShinyVPC()`*
