@@ -8,7 +8,7 @@
 observed(o, ...)
 
 \method{observed}{data.frame}(o, x, yobs, pred = NULL, blq = NULL,
-  lloq = -Inf, alq = NULL, uloq = Inf, ...)
+  lloq = -Inf, alq = NULL, uloq = Inf, logDV = FALSE, ...)
 }
 \arguments{
 \item{o}{data.frame or data.table of observation data}
@@ -28,6 +28,9 @@ observed(o, ...)
 \item{alq}{logical variable indicating above limit of quantification}
 
 \item{uloq}{number or numeric variable in data indicating the upper limit of quantification}
+
+\item{logDV}{if \code{TRUE} DV and PRED values will be exponentiated in the
+output. Default is \strong{FALSE}}
 }
 \value{
 A \code{tidyvpcobj} containing both original data and observed data formatted with \code{x} & \code{y} variables as specified in function.

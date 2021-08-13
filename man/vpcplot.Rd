@@ -14,7 +14,7 @@ vpcplot(x, ...)
   color.obs.stat = "red", color.sim.stat = c("cadetblue", "red",
   "cadetblue"), xlab = NA, ylab = NA, legend.position = "top",
   facet = FALSE, facet.scales = "free", facet.label = TRUE,
-  custom.theme = "ggplot2::theme_bw")
+  logy = FALSE, show.binbox = FALSE)
 }
 \arguments{
 \item{x}{A tidyvpcobj object.}
@@ -75,7 +75,13 @@ use for facetting.}
 \item{facet.label}{If \strong{TRUE}, show labels of the facet variable,
 default is \strong{TRUE}}
 
-\item{custom.theme}{A Character string specifying theme from ggplot2 package}
+\item{logy}{if \code{TRUE} the y-axis is on a logarithmic scale, otherwise on
+a linear scale. This option is available only for continuous vpc. Default
+is \strong{FALSE}.}
+
+\item{show.binbox}{if \code{TRUE} the plotting is performed for each bin-box
+without smoothing. This option is availabe only for continuous vpc with
+binning. Default is \strong{FALSE}}
 }
 \value{
 A `ggplot` object.

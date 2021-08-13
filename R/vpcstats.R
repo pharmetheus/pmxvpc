@@ -32,7 +32,7 @@ NULL
 #' @param lloq number or numeric variable in data indicating the lower limit of quantification
 #' @param alq logical variable indicating above limit of quantification 
 #' @param uloq number or numeric variable in data indicating the upper limit of quantification
-#' @param logDV if \strong{TRUE} DV and PRED values will be exponentiated in the
+#' @param logDV if \code{TRUE} DV and PRED values will be exponentiated in the
 #'   output. Default is \strong{FALSE}
 #' @param ... other arguments
 #' @return A \code{tidyvpcobj} containing both original data and observed data formatted with \code{x} & \code{y} variables as specified in function.
@@ -1033,11 +1033,16 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
       
       # Exponentiate DV related variables if lnDV = TRUE
       if(isTRUE(o$lnDV)){
-        stats <- stats %>% 
-          dplyr::mutate(y  = exp(y),
-                        lo = exp(lo),
-                        md = exp(md),
-                        hi = exp(hi))
+        stats$y  <- exp(stats$y)
+        stats$lo <- exp(stats$lo)
+        stats$md <- exp(stats$md)
+        stats$hi <- exp(stats$hi)
+        
+        # stats <- stats %>% 
+        #   dplyr::mutate(y  = exp(y),
+        #                 lo = exp(lo),
+        #                 md = exp(md),
+        #                 hi = exp(hi))
       }
       
       update(o, stats=stats, pctblq=pctblq, pctalq=pctalq, conf.level=conf.level, vpc.type = type)

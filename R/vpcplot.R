@@ -47,7 +47,9 @@
 #' @param logy if \code{TRUE} the y-axis is on a logarithmic scale, otherwise on
 #'   a linear scale. This option is available only for continuous vpc. Default
 #'   is \strong{FALSE}.
-#' @param custom.theme A Character string specifying theme from ggplot2 package
+#' @param show.binbox if \code{TRUE} the plotting is performed for each bin-box
+#'   without smoothing. This option is availabe only for continuous vpc with
+#'   binning. Default is \strong{FALSE}
 #' @return A `ggplot` object.
 #' @seealso \code{ggplot}
 #' @export vpcplot
@@ -65,7 +67,7 @@ vpcplot.tidyvpcobj <- function(x, ...,
                                color.obs.stat = "red", color.sim.stat = c("cadetblue", "red", "cadetblue"), 
                                xlab = NA, ylab = NA, legend.position = "top", 
                                facet = FALSE, facet.scales = "free", facet.label = TRUE, 
-                               logy = FALSE, custom.theme = "ggplot2::theme_bw") {
+                               logy = FALSE, show.binbox = FALSE) {
   
   xbin <- lo <- hi <- qname <- md <- y <- xleft <- xright <- ypc <- l.ypc <- bin <- blq <- alq <- pname <-  NULL
   . <- list
@@ -126,17 +128,17 @@ vpcplot.tidyvpcobj <- function(x, ...,
           # ggplot2::geom_line(ggplot2::aes(y=md, col=qname, group=qname)) +
           ggplot2::geom_line(ggplot2::aes(y=y, linetype=qname, color = qname), size=1) +
           ggplot2::scale_fill_manual(
-            name=sprintf("%s%% CI of predicted percentiles\n(areas)", 100*vpc$conf.level),
+            name=sprintf("%s%% CI of predicted percentiles", 100*vpc$conf.level),
             values=myFill,
             breaks=qlvls,
             labels=qlbls) +
           ggplot2::scale_color_manual(
-            name=sprintf("Observed percentiles\n(lines)", 100*vpc$conf.level),
+            name="Observed percentiles",
             values=myCols,
             breaks=qlvls,
             labels=qlbls) +
           ggplot2::scale_linetype_manual(
-            name="Observed percentiles\n(lines)",
+            name="Observed percentiles",
             values=myLty,
             breaks=qlvls,
             labels=qlbls) +
@@ -145,22 +147,48 @@ vpcplot.tidyvpcobj <- function(x, ...,
             color=ggplot2::guide_legend(order=1),
             linetype=ggplot2::guide_legend(order=1))
       } else {
-        g <- ggplot2::ggplot(vpc$stats, ggplot2::aes(x = xbin)) +
-          ggplot2::geom_ribbon(ggplot2::aes(ymin=lo, ymax=hi, fill=qname, col=qname, group=qname), alpha=0.2, col=NA) +
+        if(!show.binbox){
+          myData <- vpc$stats
+        }else{
+          if(!is.null(vpc$strat.formula)){
+            myStrat <- as.character(vpc$strat.formula)
+            myStrat <- myStrat[!myStrat %in% "~"]
+            if(any(str_detect(myStrat, "\\+"))){
+              simStrat <- myStrat[str_detect(myStrat, "\\+", negate = TRUE)]
+              comStrat <- myStrat[str_detect(myStrat, "\\+")]
+              comStrat <- str_remove(unlist(str_split(comStrat, "\\+")), "\\s+")
+              myStrat  <- c(simStrat, comStrat)
+            }
+            onVar <- c(myStrat, "bin")
+          }else{
+            onVar <- "bin"
+          }
+          myData <- vpc$stats[bininfo(vpc), on=onVar]
+        }
+        
+        g <- ggplot2::ggplot(myData, ggplot2::aes(x = xbin))
+        
+        if(!show.binbox){
+          g <- g + ggplot2::geom_ribbon(ggplot2::aes(ymin=lo, ymax=hi, fill=qname, col=qname, group=qname), alpha=0.3, col=NA)
+        }else{
+          g <- g + ggplot2::geom_rect(aes(xmin = xleft, xmax = xright, ymin = lo, ymax = hi, fill = qname, col = qname, group = qname), alpha = 0.3, col = NA)
+        }
+        
+        g <- g + 
           # ggplot2::geom_line(ggplot2::aes(y=md, col=qname, group=qname)) +
           ggplot2::geom_line(ggplot2::aes(y=y, linetype=qname, color = qname), size=1) +
           ggplot2::scale_fill_manual(
-            name=sprintf("%s%% CI of predicted percentiles\n(areas)", 100*vpc$conf.level),
+            name=sprintf("%s%% CI of predicted percentiles", 100*vpc$conf.level),
             values=myFill,
             breaks=qlvls,
             labels=qlbls) +
           ggplot2::scale_color_manual(
-            name=sprintf("Observed percentiles\n(lines)", 100*vpc$conf.level),
+            name="Observed percentiles",
             values=myCols,
             breaks=qlvls,
             labels=qlbls) +
           ggplot2::scale_linetype_manual(
-            name="Observed percentiles\n(lines)",
+            name="Observed percentiles",
             values=myLty,
             breaks=qlvls,
             labels=qlbls) +
@@ -173,7 +201,7 @@ vpcplot.tidyvpcobj <- function(x, ...,
       g <- ggplot2::ggplot(vpc$strat)
     }
     
-    g <- g + eval(parse(text = paste0(custom.theme, "()"))) +
+    g <- g + # eval(parse(text = paste0(custom.theme, "()"))) +
       ggplot2::theme(
         legend.key.width=ggplot2::unit(2, "lines"),
         legend.position=legend.position) +
@@ -263,7 +291,7 @@ vpcplot.tidyvpcobj <- function(x, ...,
         scale_fill_manual(name = sprintf("Simulated \nMedian (lines) %s%% CI (areas)",100*vpc$conf.level), breaks = levels(vpc$stats$pname), values = .get_colors(length(levels(vpc$stats$pname))), labels = levels(vpc$stats$pname)) +
         scale_linetype_manual(name = "Observed \nMedian (lines)", breaks = levels(vpc$stats$pname), values = .get_lines(length(levels(vpc$stats$pname))), labels = levels(vpc$stats$pname)) +
         guides(fill = guide_legend(order = 2), color = guide_legend(order = 2), linetype = guide_legend(order = 1)) +
-        eval(parse(text = paste0(custom.theme, "()"))) +
+        # eval(parse(text = paste0(custom.theme, "()"))) +
         ggplot2::theme(
           legend.text = element_text(size = 8),
           legend.position=legend.position,
@@ -282,7 +310,7 @@ vpcplot.tidyvpcobj <- function(x, ...,
         scale_fill_manual(name = sprintf("Simulated \nMedian (lines) %s%% CI (areas)",100*vpc$conf.level), breaks = levels(vpc$stats$pname), values = .get_colors(length(levels(vpc$stats$pname))), labels = levels(vpc$stats$pname)) +
         scale_linetype_manual(name = "Observed \nMedian (lines)", breaks = levels(vpc$stats$pname), values = .get_lines(length(levels(vpc$stats$pname))), labels = levels(vpc$stats$pname)) +
         guides(fill = guide_legend(order = 2), color = guide_legend(order = 2), linetype = guide_legend(order = 1)) +
-        eval(parse(text = paste0(custom.theme, "()"))) +
+        # eval(parse(text = paste0(custom.theme, "()"))) +
         ggplot2::theme(
           legend.text = element_text(size = 8),
           legend.position=legend.position,
