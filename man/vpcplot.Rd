@@ -10,14 +10,16 @@ vpcplot(x, ...)
 \method{vpcplot}{tidyvpcobj}(x, ..., show.boundaries = TRUE,
   show.stats = !is.null(x$stats), only.median = FALSE,
   only.outer.pcnl = FALSE, cat.levels = NULL, cat.labels = NULL,
-  show.points = TRUE, color.points = "cadetblue",
-  color.obs.stat = "red", color.sim.stat = c("cadetblue", "red",
-  "cadetblue"), xlab = NA, ylab = NA, legend.position = "top",
-  facet = FALSE, facet.scales = "free", facet.label = TRUE,
+  cat.labels.color = NULL, cat.labels.lty = NULL,
+  cat.fct.obs.color = "#4d4d4d", cat.fct.sim.color = "#9ecae1",
+  show.points = TRUE, color.points = "#9ecae1",
+  color.obs.stat = "red", color.sim.stat = c("#9ecae1", "red",
+  "#9ecae1"), xlab = NA, ylab = NA, legend.position = "top",
+  facet = FALSE, facet.scales = "free", facet.label = FALSE,
   logy = FALSE, show.binbox = FALSE)
 }
 \arguments{
-\item{x}{A tidyvpcobj object.}
+\item{x}{A pmxvpcobj object.}
 
 \item{show.boundaries}{If \code{TRUE} the bin boundary be displayed, default
 is \strong{TRUE}}
@@ -38,22 +40,45 @@ present in \code{cat.levels} will be used for plotting.}
 \item{cat.labels}{The factor labels of the categories of the dependent
 variable that will be used for plotting. This option must be used along
 with \code{cat.levels} and the length of this argument must be the same as
-the length of \code{cat.levels} The order of values in \code{cat.levels}
-should correspond to the order of the values in \code{cat.labels} Only
+the length of \code{cat.levels}. The order of values in \code{cat.labels}
+should correspond to the order of the values in \code{cat.levels}. Only
 applicable for categorical vpc}
+
+\item{cat.labels.color}{The colors for the factor labels of the categories of
+the dependent variable that will be used for plotting. This option must be
+used along with \code{cat.levels} and \code{cat.labels} and the length of
+this argument must be the same as the length of \code{cat.labels}. The
+order of values in \code{cat.labels.color} should correspond to the order
+of the values in \code{cat.labels}. Only applicable for categorical vpc
+with \code{facet = FALSE}}
+
+\item{cat.labels.lty}{The linetypes for the factor labels of the categories of
+the dependent variable that will be used for plotting. This option must be
+used along with \code{cat.levels} and \code{cat.labels} and the length of
+this argument must be the same as the length of \code{cat.labels}. The
+order of values in \code{cat.labels.lty} should correspond to the order
+of the values in \code{cat.labels}. Only applicable for categorical vpc
+with \code{facet = FALSE}}
+
+\item{cat.fct.obs.color}{is the color of the median observed data for
+categorical vpc with \code{facet = TRUE}. Default is \strong{"#4d4d4d"}}
+
+\item{cat.fct.sim.color}{is the color of the median simulated data and
+associated confidence interval for categorical vpc with \code{facet =
+TRUE}. Default is \strong{"#9ecae1"}}
 
 \item{show.points}{If \code{TRUE} the observed data points are plotted,
 default is \strong{TRUE}}
 
 \item{color.points}{Color for the observed data points. Default is
-\strong{"cadetblue"}}
+\strong{"#9ecae1"}}
 
 \item{color.obs.stat}{Color for the percentiles of the observed data for
 continuous vpc. Default is \strong{"red"}}
 
 \item{color.sim.stat}{A character vector of colors for the percentiles and
 the confidence intervals, from low to high of the simulated data for
-continuous vpc. Default is \strong{c("cadetblue", "red", "cadetblue")}}
+continuous vpc. Default is \strong{c("#9ecae1", "red", "#9ecae1")}}
 
 \item{xlab}{A character label for the x-axis. To remove x-axis label set
 \code{xlab = NULL}}
@@ -73,7 +98,7 @@ continuous vpc). Default is \strong{FALSE}}
 use for facetting.}
 
 \item{facet.label}{If \strong{TRUE}, show labels of the facet variable,
-default is \strong{TRUE}}
+default is \strong{FALSE}}
 
 \item{logy}{if \code{TRUE} the y-axis is on a logarithmic scale, otherwise on
 a linear scale. This option is available only for continuous vpc. Default
@@ -87,7 +112,7 @@ binning. Default is \strong{FALSE}}
 A `ggplot` object.
 }
 \description{
-Plot a \code{tidyvpcobj}.
+Plot a \code{pmxvpcobj}.
 }
 \details{
 Use ggplot2 graphics to plot and customize the appearance of VPC
