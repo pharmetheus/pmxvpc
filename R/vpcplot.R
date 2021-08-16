@@ -204,7 +204,9 @@ vpcplot.tidyvpcobj <- function(x, ...,
     g <- g + # eval(parse(text = paste0(custom.theme, "()"))) +
       ggplot2::theme(
         legend.key.width=ggplot2::unit(2, "lines"),
-        legend.position=legend.position) +
+        legend.position=legend.position,
+        legend.box = "vertical", 
+        legend.margin=margin(t = -0.2, unit='cm')) +
       ggplot2::labs(x=xlab, y=ylab)
     
     if (show.points) {
@@ -297,7 +299,9 @@ vpcplot.tidyvpcobj <- function(x, ...,
           legend.position=legend.position,
           legend.spacing=unit(.1, "cm"),
           legend.direction = "horizontal",
-          legend.key.size = unit(.55, "cm")) 
+          legend.key.size = unit(.55, "cm"),
+          legend.box = "vertical", 
+          legend.margin=margin(t = -0.2, unit='cm')) 
       
     } else {
       g <- ggplot(vpc$stats, aes(x = xbin)) +
@@ -316,7 +320,9 @@ vpcplot.tidyvpcobj <- function(x, ...,
           legend.position=legend.position,
           legend.spacing=unit(.1, "cm"),
           legend.direction = "horizontal",
-          legend.key.size = unit(.55, "cm")) 
+          legend.key.size = unit(.55, "cm"),
+          legend.box = "vertical", 
+          legend.margin=margin(t = -0.2, unit='cm')) 
     }
     
     if (!is.null(vpc$strat)) names(vpc$strat) <- paste0("`",names(vpc$strat),"`")
