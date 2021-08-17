@@ -36,19 +36,19 @@
 #'   of the values in \code{cat.labels}. Only applicable for categorical vpc
 #'   with \code{facet = FALSE}
 #' @param cat.fct.obs.color is the color of the median observed data for
-#'   categorical vpc with \code{facet = TRUE}. Default is \strong{"#4d4d4d"}
+#'   categorical vpc with \code{facet = TRUE}. Default is \strong{"red"}
 #' @param cat.fct.sim.color is the color of the median simulated data and
 #'   associated confidence interval for categorical vpc with \code{facet =
-#'   TRUE}. Default is \strong{"#9ecae1"}
+#'   TRUE}. Default is \strong{"cadetblue"}
 #' @param show.points If \code{TRUE} the observed data points are plotted,
 #'   default is \strong{TRUE}
 #' @param color.points Color for the observed data points. Default is
-#'   \strong{"#9ecae1"}
+#'   \strong{"cadetblue"}
 #' @param color.obs.stat Color for the percentiles of the observed data for
 #'   continuous vpc. Default is \strong{"red"}
 #' @param color.sim.stat A character vector of colors for the percentiles and
 #'   the confidence intervals, from low to high of the simulated data for
-#'   continuous vpc. Default is \strong{c("#9ecae1", "red", "#9ecae1")}
+#'   continuous vpc. Default is \strong{c("cadetblue", "red", "cadetblue")}
 #' @param xlab A character label for the x-axis. To remove x-axis label set
 #'   \code{xlab = NULL}
 #' @param ylab A character label for the y-axis. To remove y-axis label set
@@ -83,9 +83,9 @@ vpcplot.tidyvpcobj <- function(x, ...,
                                only.median = FALSE, only.outer.pcnl = FALSE, 
                                cat.levels = NULL, cat.labels = NULL, 
                                cat.labels.color = NULL, cat.labels.lty = NULL, 
-                               cat.fct.obs.color = "#4d4d4d", cat.fct.sim.color = "#9ecae1",
-                               show.points = TRUE, color.points = "#9ecae1", 
-                               color.obs.stat = "red", color.sim.stat = c("#9ecae1", "red", "#9ecae1"), 
+                               cat.fct.obs.color = "red", cat.fct.sim.color = "cadetblue",
+                               show.points = TRUE, color.points = "cadetblue", 
+                               color.obs.stat = "red", color.sim.stat = c("cadetblue", "red", "cadetblue"), 
                                xlab = NA, ylab = NA, legend.position = "top", 
                                facet = FALSE, facet.scales = "free", facet.label = FALSE, 
                                logy = FALSE, show.binbox = FALSE) {
@@ -190,7 +190,7 @@ vpcplot.tidyvpcobj <- function(x, ...,
         g <- ggplot2::ggplot(myData, ggplot2::aes(x = xbin))
         
         if(!show.binbox){
-          g <- g + ggplot2::geom_ribbon(ggplot2::aes(ymin=lo, ymax=hi, fill=qname, col=qname, group=qname), alpha=0.3, col=NA)
+          g <- g + ggplot2::geom_ribbon(ggplot2::aes(ymin=lo, ymax=hi, fill=qname, col=qname, group=qname), alpha=0.2, col=NA)
         }else{
           g <- g + ggplot2::geom_rect(aes(xmin = xleft, xmax = xright, ymin = lo, ymax = hi, fill = qname, col = qname, group = qname), alpha = 0.3, col = NA)
         }
@@ -227,6 +227,7 @@ vpcplot.tidyvpcobj <- function(x, ...,
         legend.key.width=ggplot2::unit(2, "lines"),
         legend.position=legend.position,
         legend.box = "vertical", 
+        legend.title = element_text(size = rel(0.85)),
         legend.margin=margin(t = 0, unit='cm')) +
       ggplot2::labs(x=xlab, y=ylab)
     
@@ -302,7 +303,7 @@ vpcplot.tidyvpcobj <- function(x, ...,
     #### Fixed by CA ####
     # Set xlab and ylab
     if(!is.null(ylab)){
-      if(is.na(ylab)) ylab <- sprintf("Observed/Simulated probabilities and associated %s%% CI", 100*vpc$conf.level)
+      if(is.na(ylab)) ylab <- sprintf("Observed/Simulated probabilities with %s%% CI", 100*vpc$conf.level)
     }
     if(!is.null(xlab)){
       if(is.na(xlab)) xlab <- "Time"
@@ -320,10 +321,10 @@ vpcplot.tidyvpcobj <- function(x, ...,
         geom_point(data = vpc$stats %>% mutate(type = "Observed median"), aes(x = !!xvar, y = y, color = type, fill = type), alpha = 0.6)
     }else{
       g <- ggplot(vpc$stats, aes(x = !!xvar)) +
-        geom_line(aes(y = y, linetype = pname), alpha = 0.7, color = "#4d4d4d") +
-        geom_ribbon(aes(ymin = lo, ymax = hi, fill = pname, color = pname, group = pname), alpha = 0.2, col = NA) +
+        geom_line(aes(y = y, linetype = pname), alpha = 0.7, color = "red") +
+        geom_ribbon(aes(ymin = lo, ymax = hi, fill = pname, color = pname, group = pname), alpha = 0.1, col = NA) +
         geom_line(aes(y = md, col = pname, group = pname)) +
-        geom_point(aes(x = !!xvar, y = y), alpha = 0.6, color = "#4d4d4d")
+        geom_point(aes(x = !!xvar, y = y), alpha = 0.6, color = "red")
     }
     
     
@@ -353,27 +354,17 @@ vpcplot.tidyvpcobj <- function(x, ...,
     
     if(facet){
       g <- g + 
-        ggplot2::labs(x = xlab, y = ylab) +
         scale_color_manual(name = NULL, 
                            breaks = c("Observed median","Simulated median"), 
                            values = c(cat.fct.obs.color, cat.fct.sim.color),
-                           labels = c("Observed median",sprintf("Simulated median (lines) with %s%% CI (areas)",100*vpc$conf.level))) +
+                           labels = c("Observed median",sprintf("Simulated median with %s%% CI",100*vpc$conf.level))) +
         scale_fill_manual(name = NULL, 
                           breaks = c("Observed median","Simulated median"), 
                           values = c(NA, cat.fct.sim.color), 
-                          labels = c("Observed median",sprintf("Simulated median (lines) with %s%% CI (areas)",100*vpc$conf.level))) +
+                          labels = c("Observed median",sprintf("Simulated median with %s%% CI",100*vpc$conf.level))) +
         guides(fill = guide_legend(order = 1), 
                color = guide_legend(order = 1)) +
-        # eval(parse(text = paste0(custom.theme, "()"))) +
-        ggplot2::theme(
-          legend.text = element_text(size = rel(0.6)),
-          legend.position=legend.position,
-          legend.spacing=unit(.1, "cm"),
-          legend.direction = "horizontal",
-          legend.key.size = unit(.90, "cm"),
-          legend.title = element_text(size = rel(0.7)),
-          legend.box = "horizontal", 
-          legend.margin = margin(t = 0, unit='cm'))
+        ggplot2::theme(legend.box = "horizontal")
     }else{
       if(is.null(cat.labels.color))  myCols <- .get_colors(length(levels(vpc$stats$pname)))
       if(!is.null(cat.labels.color)) myCols <- cat.labels.color
@@ -382,12 +373,11 @@ vpcplot.tidyvpcobj <- function(x, ...,
       if(!is.null(cat.labels.lty)) myLty <- cat.labels.lty
       
       g <- g + 
-        ggplot2::labs(x = xlab, y = ylab) +
-        scale_color_manual(name = sprintf("Simulated median (lines) with %s%% CI (areas)",100*vpc$conf.level), 
+        scale_color_manual(name = sprintf("Simulated median with %s%% CI",100*vpc$conf.level), 
                            breaks = levels(vpc$stats$pname), 
                            values = myCols, 
                            labels = levels(vpc$stats$pname)) +
-        scale_fill_manual(name = sprintf("Simulated median (lines) with %s%% CI (areas)",100*vpc$conf.level), 
+        scale_fill_manual(name = sprintf("Simulated median with %s%% CI",100*vpc$conf.level), 
                           breaks = levels(vpc$stats$pname), 
                           values = myCols, 
                           labels = levels(vpc$stats$pname)) +
@@ -398,17 +388,21 @@ vpcplot.tidyvpcobj <- function(x, ...,
         guides(fill = guide_legend(order = 2), 
                color = guide_legend(order = 2), 
                linetype = guide_legend(order = 1)) +
-        # eval(parse(text = paste0(custom.theme, "()"))) +
-        ggplot2::theme(
-          legend.text = element_text(size = rel(0.6)),
-          legend.position=legend.position,
-          legend.spacing=unit(.1, "cm"),
-          legend.direction = "horizontal",
-          legend.key.size = unit(.90, "cm"),
-          legend.title = element_text(size = rel(0.7)),
-          legend.box = "vertical", 
-          legend.margin = margin(t = 0, unit='cm'))
+        ggplot2::theme(legend.box = "vertical")
     }
+    
+    
+    # eval(parse(text = paste0(custom.theme, "()"))) +
+    g <- g + 
+      ggplot2::theme(
+        # legend.text = element_text(size = rel(0.6)),
+        legend.position=legend.position,
+        legend.spacing=unit(.1, "cm"),
+        legend.direction = "horizontal",
+        legend.key.size = unit(.90, "cm"),
+        legend.title = element_text(size = rel(0.85)),
+        legend.margin = margin(t = 0, unit='cm')) +
+      ggplot2::labs(x = xlab, y = ylab)
   }
   g
 }
