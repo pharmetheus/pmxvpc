@@ -1,6 +1,6 @@
 test_that("obs bins equal stats bins", {
-  obs_data <- as.data.table(tidyvpc::obs_data)
-  sim_data <- as.data.table(tidyvpc::sim_data)
+  obs_data <- as.data.table(pmxvpc::obs_data)
+  sim_data <- as.data.table(pmxvpc::sim_data)
   
   ## Subest MDV = 0
   obs_data <- obs_data[MDV == 0]
@@ -25,15 +25,15 @@ test_that("obs bins equal stats bins", {
 
 
 test_that("cat obs vpcstats is correct", {
-  obs_cat_data <- as.data.table(tidyvpc::obs_cat_data)
-  sim_cat_data <- as.data.table(tidyvpc::sim_cat_data)
+  obs_cat_data <- as.data.table(pmxvpc::obs_cat_data)
+  sim_cat_data <- as.data.table(pmxvpc::sim_cat_data)
   
   vpc <- observed(obs_cat_data, x = agemonths, y = zlencat )
   vpc <- simulated(vpc, sim_cat_data, y = DV)
   vpc <- binning(vpc, bin = round(agemonths, 0))
   vpc <- vpcstats(vpc, vpc.type = "categorical")
   
-  location=system.file("extdata/Binning","cat_stats.csv",package="tidyvpc")
+  location=system.file("extdata/Binning","cat_stats.csv",package="pmxvpc")
   
   stats <- fread(location, colClasses = c(pname = "factor"))
   stats$bin <- as.factor(stats$bin)
@@ -49,8 +49,8 @@ test_that("cat obs vpcstats is correct", {
 
 
 test_that("cat obs strat vpcstats is correct", {
-  obs_cat_data <- as.data.table(tidyvpc::obs_cat_data)
-  sim_cat_data <- as.data.table(tidyvpc::sim_cat_data)
+  obs_cat_data <- as.data.table(pmxvpc::obs_cat_data)
+  sim_cat_data <- as.data.table(pmxvpc::sim_cat_data)
   
   vpc <- observed(obs_cat_data, x = agemonths, y = zlencat )
   vpc <- simulated(vpc, sim_cat_data, y = DV)
@@ -58,7 +58,7 @@ test_that("cat obs strat vpcstats is correct", {
   vpc <- binning(vpc, bin = round(agemonths, 0))
   vpc <- vpcstats(vpc, vpc.type = "categorical")
   
-  location=system.file("extdata/Binning","cat_strat_stats.csv",package="tidyvpc")
+  location=system.file("extdata/Binning","cat_strat_stats.csv",package="pmxvpc")
   
   stats <- fread(location, colClasses = c(pname = "factor"))
   stats$bin <- as.factor(stats$bin)

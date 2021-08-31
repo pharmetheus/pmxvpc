@@ -12,14 +12,14 @@ vpcplot(x, ...)
   only.outer.pcnl = FALSE, cat.levels = NULL, cat.labels = NULL,
   cat.labels.color = NULL, cat.labels.lty = NULL,
   cat.fct.obs.color = "red", cat.fct.sim.color = "cadetblue",
-  show.points = TRUE, color.points = "cadetblue",
+  show.points = FALSE, color.points = "cadetblue",
   color.obs.stat = "red", color.sim.stat = c("cadetblue", "red",
   "cadetblue"), xlab = NA, ylab = NA, legend.position = "top",
   facet = FALSE, facet.scales = "free", facet.label = FALSE,
-  logy = FALSE, show.binbox = FALSE)
+  logy = FALSE, smooth = TRUE, PI.identify.outlier = FALSE)
 }
 \arguments{
-\item{x}{A pmxvpcobj object.}
+\item{x}{A VPC object.}
 
 \item{show.boundaries}{If \code{TRUE} the bin boundary be displayed, default
 is \strong{TRUE}}
@@ -68,7 +68,7 @@ associated confidence interval for categorical vpc with \code{facet =
 TRUE}. Default is \strong{"cadetblue"}}
 
 \item{show.points}{If \code{TRUE} the observed data points are plotted,
-default is \strong{TRUE}}
+default is \strong{FALSE}}
 
 \item{color.points}{Color for the observed data points. Default is
 \strong{"cadetblue"}}
@@ -104,15 +104,19 @@ default is \strong{FALSE}}
 a linear scale. This option is available only for continuous vpc. Default
 is \strong{FALSE}.}
 
-\item{show.binbox}{if \code{TRUE} the plotting is performed for each bin-box
-without smoothing. This option is availabe only for continuous vpc with
-binning. Default is \strong{FALSE}}
+\item{smooth}{if \code{TRUE} the plotting is performed using smooth by
+connecting bin midpoints. If \code{FALSE} shows bins as rectangular boxes.
+This option is availabe only for continuous vpc with binning. Default is
+\strong{TRUE}}
+
+\item{PI.identify.outlier}{if \strong{TRUE} the outlying percentiles of the
+observations are shown. Default is \strong{FALSE}.}
 }
 \value{
 A `ggplot` object.
 }
 \description{
-Plot a \code{pmxvpcobj}.
+Plot a VPC object.
 }
 \details{
 Use ggplot2 graphics to plot and customize the appearance of VPC

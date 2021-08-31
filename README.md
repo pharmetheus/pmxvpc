@@ -16,7 +16,7 @@
 
 See `pmxvpc::obs_data` and `pmxvpc::sim_data` for example data structures.
 
-### Usage
+### Usage for continuous VPC
 
 ``` r
 library(magrittr)
@@ -27,9 +27,13 @@ library(pmxvpc)
 obs_data <- pmxvpc::obs_data[MDV == 0]
 sim_data <- pmxvpc::sim_data[MDV == 0]
 
-#Add LLOQ for each Study 
+# Add LLOQ for each Study 
 obs_data$LLOQ <- obs_data[, ifelse(STUDY == "Study A", 50, 25)]
+```
 
+Use nominal time (NTIME) for binning
+
+``` r
 # Binning Method on x-variable (NTIME)
 vpc <- observed(obs_data, x=TIME, y=DV) %>%
     simulated(sim_data, y=DV) %>%
@@ -40,7 +44,27 @@ vpc <- observed(obs_data, x=TIME, y=DV) %>%
 
 ```
 
-Plot Code:
+Plot the VPC results using *vpcplot* function
+
+``` r
+# Plot the vpc results
+vpcplot(vpc, show.points = FALSE)
+```
+
+Add LLOQ lines to the previous plot
+
+``` r
+# Plot the vpc results with 
+# vertical lines for LLOQ
+vpcplot(vpc, show.points = FALSE) +
+  geom_hline(data=unique(obs_data[, .(STUDY, LLOQ)]),
+             aes(yintercept=LLOQ), linetype="dotted", size=1) +
+  geom_text(data=unique(obs_data[, .(STUDY, LLOQ)]),
+            aes(x=10, y=LLOQ, label=paste("LLOQ", LLOQ, sep="="),), vjust=-1)
+```
+
+
+Plot the VPC results with explicit ggplot code using vpc$stats data frame
 
 ``` r
 ggplot(vpc$stats, aes(x=xbin)) +

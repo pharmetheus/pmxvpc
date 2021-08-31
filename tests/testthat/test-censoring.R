@@ -1,8 +1,8 @@
 test_that("censoring output is valid", {
   
   #The below are a tests that check for valid stratification operations and blq/alq output
-  obs_data <- as.data.table(tidyvpc::obs_data)
-  sim_data <- as.data.table(tidyvpc::sim_data)
+  obs_data <- as.data.table(pmxvpc::obs_data)
+  sim_data <- as.data.table(pmxvpc::sim_data)
   
   # Subest MDV = 0
   obs_data <- obs_data[MDV == 0]

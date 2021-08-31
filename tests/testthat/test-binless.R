@@ -1,6 +1,6 @@
 test_that("cont vpc binless vpcstats are correct", {
-  obs_data <- tidyvpc::obs_data
-  sim_data <- tidyvpc::sim_data
+  obs_data <- pmxvpc::obs_data
+  sim_data <- pmxvpc::sim_data
   
   ## Subest MDV = 0
   obs_data <- obs_data[MDV == 0]
@@ -11,7 +11,7 @@ test_that("cont vpc binless vpcstats are correct", {
   vpc <- binless(vpc)
   vpc <- suppressWarnings(vpcstats(vpc))
   
-  location=system.file("extdata/Binless","stats.csv",package="tidyvpc")
+  location=system.file("extdata/Binless","stats.csv",package="pmxvpc")
   
   stats <- fread(location, colClasses = c(qname = "factor"))
   
@@ -22,8 +22,8 @@ test_that("cont vpc binless vpcstats are correct", {
 
 
 test_that("cont vpc binless stratification vpcstats are correct", {
-  obs_data <- tidyvpc::obs_data
-  sim_data <- tidyvpc::sim_data
+  obs_data <- pmxvpc::obs_data
+  sim_data <- pmxvpc::sim_data
   
   ## Subest MDV = 0
   obs_data <- obs_data[MDV == 0]
@@ -35,7 +35,7 @@ test_that("cont vpc binless stratification vpcstats are correct", {
   vpc <- binless(vpc)
   vpc <-  suppressWarnings(vpcstats(vpc))
   
-  location=system.file("extdata/Binless","strat_stats.csv",package="tidyvpc")
+  location=system.file("extdata/Binless","strat_stats.csv",package="pmxvpc")
   
   stats <- fread(location, colClasses = c(qname = "factor"))
   
@@ -45,8 +45,8 @@ test_that("cont vpc binless stratification vpcstats are correct", {
 })
 
 test_that("cat vpc binless vpcstats are correct", {
-  obs_cat_data <- tidyvpc::obs_cat_data
-  sim_cat_data <- tidyvpc::sim_cat_data
+  obs_cat_data <- pmxvpc::obs_cat_data
+  sim_cat_data <- pmxvpc::sim_cat_data
 
 
   vpc <- observed(obs_cat_data, x = agemonths, y = zlencat )
@@ -54,7 +54,7 @@ test_that("cat vpc binless vpcstats are correct", {
   vpc <- binless(vpc)
   vpc <- suppressWarnings(vpcstats(vpc, vpc.type = "categorical"))
 
-  location=system.file("extdata/Binless","cat_stats.csv",package="tidyvpc")
+  location=system.file("extdata/Binless","cat_stats.csv",package="pmxvpc")
 
   stats <- fread(location, colClasses = c(pname = "factor"))
   setkeyv(stats, c("x"))
@@ -67,8 +67,8 @@ test_that("cat vpc binless vpcstats are correct", {
 
 
 test_that("cat vpc binless stratification vpcstats are correct", {
-  obs_cat_data <- tidyvpc::obs_cat_data
-  sim_cat_data <- tidyvpc::sim_cat_data
+  obs_cat_data <- pmxvpc::obs_cat_data
+  sim_cat_data <- pmxvpc::sim_cat_data
   
   
   vpc <- observed(obs_cat_data, x = agemonths, y = zlencat )
@@ -77,7 +77,7 @@ test_that("cat vpc binless stratification vpcstats are correct", {
   vpc <- binless(vpc)
   vpc <- suppressWarnings(vpcstats(vpc, vpc.type = "categorical"))
   
-  location=system.file("extdata/Binless","cat_strat_stats.csv",package="tidyvpc")
+  location=system.file("extdata/Binless","cat_strat_stats.csv",package="pmxvpc")
   
   stats <- fread(location, colClasses = c(pname = "factor"))
   setkeyv(stats, c(names(vpc$strat), "x"))

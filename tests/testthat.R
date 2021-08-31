@@ -1,4 +1,4 @@
 library(testthat)
-library(tidyvpc)
+library(pmxvpc)
 
-test_check("tidyvpc")
+test_check("pmxvpc")

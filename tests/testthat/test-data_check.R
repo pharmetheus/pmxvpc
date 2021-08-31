@@ -1,6 +1,6 @@
 test_that("obs and sim data length checks", {
-  obs_data <- as.data.table(tidyvpc::obs_data)
-  sim_data <- as.data.table(tidyvpc::sim_data)
+  obs_data <- as.data.table(pmxvpc::obs_data)
+  sim_data <- as.data.table(pmxvpc::sim_data)
 
   ## Subest MDV = 0
   obs_data <- obs_data[MDV == 0]

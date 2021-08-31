@@ -1,7 +1,7 @@
 Package: pmxvpc
 Type: Package
 Title: VPC Percentiles and Prediction Intervals
-Version: 0.0.1
+Version: 0.0.2
 Date: 2021-08-10
 Authors@R: c(
       person("Chayan", "Acharya", email = "chayan.acharya@pharmetheus.com",

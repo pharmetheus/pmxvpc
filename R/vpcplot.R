@@ -1,9 +1,9 @@
-#' Plot a \code{pmxvpcobj}.
+#' Plot a VPC object.
 #' 
 #' Use ggplot2 graphics to plot and customize the appearance of VPC
 #' 
 #' @title vpcplot
-#' @param x A pmxvpcobj object.
+#' @param x A VPC object.
 #' @param show.boundaries If \code{TRUE} the bin boundary be displayed, default
 #'   is \strong{TRUE}
 #' @param show.stats If \code{TRUE} the VPC stats are displayed.
@@ -41,7 +41,7 @@
 #'   associated confidence interval for categorical vpc with \code{facet =
 #'   TRUE}. Default is \strong{"cadetblue"}
 #' @param show.points If \code{TRUE} the observed data points are plotted,
-#'   default is \strong{TRUE}
+#'   default is \strong{FALSE}
 #' @param color.points Color for the observed data points. Default is
 #'   \strong{"cadetblue"}
 #' @param color.obs.stat Color for the percentiles of the observed data for
@@ -66,9 +66,12 @@
 #' @param logy if \code{TRUE} the y-axis is on a logarithmic scale, otherwise on
 #'   a linear scale. This option is available only for continuous vpc. Default
 #'   is \strong{FALSE}.
-#' @param show.binbox if \code{TRUE} the plotting is performed for each bin-box
-#'   without smoothing. This option is availabe only for continuous vpc with
-#'   binning. Default is \strong{FALSE}
+#' @param smooth if \code{TRUE} the plotting is performed using smooth by
+#'   connecting bin midpoints. If \code{FALSE} shows bins as rectangular boxes.
+#'   This option is availabe only for continuous vpc with binning. Default is
+#'   \strong{TRUE}
+#' @param PI.identify.outlier if \strong{TRUE} the outlying percentiles of the
+#'   observations are shown. Default is \strong{FALSE}.
 #' @return A `ggplot` object.
 #' @seealso \code{ggplot}
 #' @export vpcplot
@@ -84,11 +87,12 @@ vpcplot.tidyvpcobj <- function(x, ...,
                                cat.levels = NULL, cat.labels = NULL, 
                                cat.labels.color = NULL, cat.labels.lty = NULL, 
                                cat.fct.obs.color = "red", cat.fct.sim.color = "cadetblue",
-                               show.points = TRUE, color.points = "cadetblue", 
+                               show.points = FALSE, color.points = "cadetblue", 
                                color.obs.stat = "red", color.sim.stat = c("cadetblue", "red", "cadetblue"), 
                                xlab = NA, ylab = NA, legend.position = "top", 
                                facet = FALSE, facet.scales = "free", facet.label = FALSE, 
-                               logy = FALSE, show.binbox = FALSE) {
+                               logy = FALSE, smooth = TRUE,
+                               PI.identify.outlier = FALSE) {
   
   xbin <- lo <- hi <- qname <- md <- y <- xleft <- xright <- ypc <- l.ypc <- bin <- blq <- alq <- pname <-  NULL
   . <- list
@@ -125,11 +129,14 @@ vpcplot.tidyvpcobj <- function(x, ...,
     
     # Set xlab and ylab
     if (!is.null(ylab)) {
-      if (is.na(ylab)) ylab <- "Concentration"
-      if (isTRUE(vpc$predcor)) ylab <- paste0(ylab, "\nPrediction Corrected")
+      if (paste(ylab)=="NA") {
+        ylab <- "Concentration"
+        if (isTRUE(vpc$predcor)) ylab <- paste0(ylab, "\nPrediction Corrected")
+      }
     }
+    
     if (!is.null(xlab)) {
-      if (is.na(xlab)) xlab <- "Time"
+      if (paste(xlab)=="NA") xlab <- "Time"
     }
     
     # Prepare manual legend items
@@ -144,10 +151,16 @@ vpcplot.tidyvpcobj <- function(x, ...,
     
     if (show.stats) {
       if (!is.null(vpc$rqss.obs.fits)) {
-        g <- ggplot2::ggplot(vpc$stats, ggplot2::aes(x = x)) +
+        myData <- vpc$stats
+        if(PI.identify.outlier){
+          myData$outLier <- ifelse(myData$y < myData$lo | myData$y > myData$hi, 1, 0)
+        }
+        
+        g <- ggplot2::ggplot(myData, ggplot2::aes(x=x)) +
           ggplot2::geom_ribbon(ggplot2::aes(ymin=lo, ymax=hi, fill=qname, col=qname, group=qname), alpha=0.2, col=NA) +
           # ggplot2::geom_line(ggplot2::aes(y=md, col=qname, group=qname)) +
-          ggplot2::geom_line(ggplot2::aes(y=y, linetype=qname, color = qname), size=1) +
+          ggplot2::geom_line(ggplot2::aes(y=y, linetype=qname, color=qname), size=1) +
+          ggplot2::geom_point(data=myData[myData$outLier==1,], ggplot2::aes(x=x, y=y), color=color.obs.stat, shape=8, size=3) +
           ggplot2::scale_fill_manual(
             name=sprintf("%s%% CI of predicted percentiles", 100*vpc$conf.level),
             values=myFill,
@@ -168,7 +181,7 @@ vpcplot.tidyvpcobj <- function(x, ...,
             color=ggplot2::guide_legend(order=1),
             linetype=ggplot2::guide_legend(order=1))
       } else {
-        if(!show.binbox){
+        if(smooth){
           myData <- vpc$stats
         }else{
           if(!is.null(vpc$strat.formula)){
@@ -187,9 +200,13 @@ vpcplot.tidyvpcobj <- function(x, ...,
           myData <- vpc$stats[bininfo(vpc), on=onVar]
         }
         
+        if(PI.identify.outlier){
+          myData$outLier <- ifelse(myData$y < myData$lo | myData$y > myData$hi, 1, 0)
+        }
+        
         g <- ggplot2::ggplot(myData, ggplot2::aes(x = xbin))
         
-        if(!show.binbox){
+        if(smooth){
           g <- g + ggplot2::geom_ribbon(ggplot2::aes(ymin=lo, ymax=hi, fill=qname, col=qname, group=qname), alpha=0.2, col=NA)
         }else{
           g <- g + ggplot2::geom_rect(aes(xmin = xleft, xmax = xright, ymin = lo, ymax = hi, fill = qname, col = qname, group = qname), alpha = 0.3, col = NA)
@@ -198,6 +215,7 @@ vpcplot.tidyvpcobj <- function(x, ...,
         g <- g + 
           # ggplot2::geom_line(ggplot2::aes(y=md, col=qname, group=qname)) +
           ggplot2::geom_line(ggplot2::aes(y=y, linetype=qname, color = qname), size=1) +
+          ggplot2::geom_point(data = myData[myData$outLier==1,], ggplot2::aes(y=y), color = color.obs.stat, shape = 8, size=3) +
           ggplot2::scale_fill_manual(
             name=sprintf("%s%% CI of predicted percentiles", 100*vpc$conf.level),
             values=myFill,

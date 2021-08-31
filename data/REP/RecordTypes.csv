@@ -1,0 +1,7 @@
+"","newColumnName","newColumnValue","factorLabel","Color","binaryColumnName","Condition"
+"1","exclType",0,"Included in analysis data set","#BEBEBE","included","default"
+"2","exclType",1,"Below LLOQ","#FF0000","exclBLQ","BLQ > 0"
+"3","exclType",2,"Very long TAD","#0000FF","exclTAD","ID==895"
+"4","obsType",1,"Simval",NA,"","AMT==0 & TYPE==1"
+"5","exclType",3,"CWRES > 5","#984EA3","exclCWRES","NO>1"
+"6","exclType",4,"TAD>100 hours","#2E8B57","exclTAD2","TAD >100"
