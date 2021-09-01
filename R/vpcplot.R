@@ -35,6 +35,8 @@
 #'   order of values in \code{cat.labels.lty} should correspond to the order
 #'   of the values in \code{cat.labels}. Only applicable for categorical vpc
 #'   with \code{facet = FALSE}
+#' @param cat.obs.color is the color of the median observed data for
+#'   categorical vpc with \code{facet = FALSE}. Default is \strong{"red"}
 #' @param cat.fct.obs.color is the color of the median observed data for
 #'   categorical vpc with \code{facet = TRUE}. Default is \strong{"red"}
 #' @param cat.fct.sim.color is the color of the median simulated data and
@@ -86,6 +88,7 @@ vpcplot.tidyvpcobj <- function(x, ...,
                                only.median = FALSE, only.outer.pcnl = FALSE, 
                                cat.levels = NULL, cat.labels = NULL, 
                                cat.labels.color = NULL, cat.labels.lty = NULL, 
+                               cat.obs.color = "red",
                                cat.fct.obs.color = "red", cat.fct.sim.color = "cadetblue",
                                show.points = FALSE, color.points = "cadetblue", 
                                color.obs.stat = "red", color.sim.stat = c("cadetblue", "red", "cadetblue"), 
@@ -259,6 +262,8 @@ vpcplot.tidyvpcobj <- function(x, ...,
         }
       }
       
+      if(isTRUE(vpc$lnDV)) points.dat[, y := exp(y)]
+      
       points.dat <- points.dat[!(blq|alq)]
       g <- g + ggplot2::geom_point(data=points.dat, ggplot2::aes(x=x, y=y), color = color.points, size=1, alpha=0.4)
     }
@@ -339,10 +344,10 @@ vpcplot.tidyvpcobj <- function(x, ...,
         geom_point(data = vpc$stats %>% mutate(type = "Observed median"), aes(x = !!xvar, y = y, color = type, fill = type), alpha = 0.6)
     }else{
       g <- ggplot(vpc$stats, aes(x = !!xvar)) +
-        geom_line(aes(y = y, linetype = pname), alpha = 0.7, color = "red") +
+        geom_line(aes(y = y, linetype = pname), alpha = 0.7, color = cat.obs.color) +
         geom_ribbon(aes(ymin = lo, ymax = hi, fill = pname, color = pname, group = pname), alpha = 0.1, col = NA) +
         geom_line(aes(y = md, col = pname, group = pname)) +
-        geom_point(aes(x = !!xvar, y = y), alpha = 0.6, color = "red")
+        geom_point(aes(x = !!xvar, y = y), alpha = 0.6, color = cat.obs.color)
     }
     
     

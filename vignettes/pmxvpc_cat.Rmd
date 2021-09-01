@@ -11,18 +11,18 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7.5, fig.height = 5, fig.align = "center")
 options(datatable.print.nrows = 8)
 library(pmxvpc)
-library(ggplot2)
+library(tidyverse)
 library(magrittr)
 library(data.table)
-library(dplyr)
 set.seed(1014)
 ```
 
 
-## Introduction
+# Introduction
 
-* This document introduces the reader to `pmxvpc`'s set of tools, and shows how to apply them to tidyvpcobj to derive VPC for categorical data.
-* `pmxvpc` package is heavily influenced by the [**tidyvpc**](https://bookdown.org/jameswbcraig/tidyvpc_bookdown/) package. The framework and workflow of the `pmxvpc` package are taken directly from the `tidyvpc` package, and some additional/modified features are implemented to derive the current form of the `pmxvpc` package.
+* `pmxvpc` package is heavily influenced by the `tidyvpc` package. Please check documentation for the  [**continuous**](https://bookdown.org/jameswbcraig/tidyvpc_bookdown/) VPC, and the [**categorical**](https://certara.github.io/tidyvpc/articles/tidyvpc_cat.html) VPC for detailed information.
+
+*  The framework and workflow of the `pmxvpc` package are taken directly from the `tidyvpc` package, and some additional/modified features are implemented to derive the current form of the `pmxvpc` package.
 
 * All of the `pmxvpc` functions take a tidyvpcobj as the first argument, with the exception of the first function `observed()` in the piping chain, which takes a `data.frame` or `data.table` of the observed dataset.
 
@@ -66,6 +66,8 @@ set.seed(1014)
 
 
 
+# Example data
+
 ## Data Structure
 
 ``pmxvpc`` requires specific structure of observed and simulated data in order to sucessfully generate VPC:
@@ -83,7 +85,6 @@ See `pmxvpc::obs_cat_data` and `pmxvpc::sim_cat_data` for example data structure
 
 ## Data Setup
 
-
 The example datasets we'll use in this vignette are correctly ordered, but we will repeat this step for clarity.\
 
 ```{r pmxvpc_setup}
@@ -92,6 +93,47 @@ sim_cat_data <- pmxvpc::sim_cat_data
 
 obs_cat_data <- obs_cat_data[order(PID_code, agemonths)]
 sim_cat_data <- sim_cat_data[order(Replicate, PID_code, IVAR)]
+```
+
+
+
+# Sequential steps in `pmxvpc`
+
+## `observed()`
+
+The `observed()` function is always the first function used in the VPC piping chain and is used to specify the observed dataset and corresponding variables. 
+
+There are three arguments that are required in order to use `observed`. 
+
+* The first argument is either a `data.frame` or `data.table`
+
+* The second argument is the name of x-variable in the observed data
+
+* The third argument is the name of the y-variable.\
+
+```{r message = FALSE}
+## Note variable names should be unquoted since it uses non-standard evaluation method.
+vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat)
+```
+
+
+## `simulated()`
+
+The `simulated()` function is used to specify the simulated dataset and corresponding variables.
+
+There are two arguments that are required in order to use `simulated()`.
+
+* The name of the observed data. Since the function is "piped" in after the `observed()` function, the first argument is the tidyvpcobj and should not be included.
+
+* The name of the simulated data
+
+* The name of y-variable in the simulated data.\
+
+Variable names should be unquoted and x-variable should not be included as it is recycled from the `observed()` function.\
+
+```{r}
+vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
+  simulated(sim_cat_data, ysim = DV)
 ```
 
 
@@ -112,8 +154,6 @@ vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
 ## Binning
 
 All traditional binning methods are available to the user, see `?binning`. Note, additional methods available in the `classInt` package can be provided in the `bin` argument.
-
-The syntax for a continuous VPC and categorical VPC are nearly identical, except in `vpcstats()` function, specify `vpc.type = "categorical"` 
 
 In the example below, we'll bin directly on our (rounded) x variable, agemonths.\
 
@@ -165,6 +205,8 @@ vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
 
 * It is possible to adjust the confidence level and quantile type for the prediction intervals (shaded area) by specifying `conf.level = .9` and `quantile.type = 6`
 
+The syntax for a continuous VPC and categorical VPC are nearly identical, except in `vpcstats()` function, specify `vpc.type = "categorical"` 
+
 Calculate categorical VPC statistics\
 
 ```{r warning = FALSE}
@@ -208,11 +250,6 @@ vpcplot(vpc)
 Split different levels of the categories into different panels using `facet = TRUE` option.\
 
 ```{r warning = FALSE, fig.width = 9, fig.height = 6, out.width=450}
-vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
-  simulated(sim_cat_data, ysim = DV) %>%
-  binning(bin = round(agemonths, 0)) %>%
-  vpcstats(vpc.type = "categorical")
-
 vpcplot(vpc, facet = TRUE)
 ```
 
@@ -302,8 +339,6 @@ vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
 
 vpcplot(vpc, facet = TRUE, legend.position = "bottom", facet.scales = "fixed")
 ```
-
-
 
 
 

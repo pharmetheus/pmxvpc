@@ -11,12 +11,13 @@ vpcplot(x, ...)
   show.stats = !is.null(x$stats), only.median = FALSE,
   only.outer.pcnl = FALSE, cat.levels = NULL, cat.labels = NULL,
   cat.labels.color = NULL, cat.labels.lty = NULL,
-  cat.fct.obs.color = "red", cat.fct.sim.color = "cadetblue",
-  show.points = FALSE, color.points = "cadetblue",
-  color.obs.stat = "red", color.sim.stat = c("cadetblue", "red",
-  "cadetblue"), xlab = NA, ylab = NA, legend.position = "top",
-  facet = FALSE, facet.scales = "free", facet.label = FALSE,
-  logy = FALSE, smooth = TRUE, PI.identify.outlier = FALSE)
+  cat.obs.color = "red", cat.fct.obs.color = "red",
+  cat.fct.sim.color = "cadetblue", show.points = FALSE,
+  color.points = "cadetblue", color.obs.stat = "red",
+  color.sim.stat = c("cadetblue", "red", "cadetblue"), xlab = NA,
+  ylab = NA, legend.position = "top", facet = FALSE,
+  facet.scales = "free", facet.label = FALSE, logy = FALSE,
+  smooth = TRUE, PI.identify.outlier = FALSE)
 }
 \arguments{
 \item{x}{A VPC object.}
@@ -59,6 +60,9 @@ this argument must be the same as the length of \code{cat.labels}. The
 order of values in \code{cat.labels.lty} should correspond to the order
 of the values in \code{cat.labels}. Only applicable for categorical vpc
 with \code{facet = FALSE}}
+
+\item{cat.obs.color}{is the color of the median observed data for
+categorical vpc with \code{facet = FALSE}. Default is \strong{"red"}}
 
 \item{cat.fct.obs.color}{is the color of the median observed data for
 categorical vpc with \code{facet = TRUE}. Default is \strong{"red"}}

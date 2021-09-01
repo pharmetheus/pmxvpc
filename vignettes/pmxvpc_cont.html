@@ -370,8 +370,9 @@ summary {
 <div id="introduction" class="section level1">
 <h1>Introduction</h1>
 <ul>
-<li>This document introduces the reader to <code>pmxvpc</code>’s set of tools, and shows how to apply them to tidyvpcobj to derive VPC for continuous data.</li>
-<li><p><code>pmxvpc</code> package is heavily influenced by the <a href="https://bookdown.org/jameswbcraig/tidyvpc_bookdown/"><strong>tidyvpc</strong></a> package. The framework and workflow of the <code>pmxvpc</code> package are taken directly from the <code>tidyvpc</code> package, and some additional/modified features are implemented to derive the current form of the <code>pmxvpc</code> package.</p></li>
+<li><p><code>pmxvpc</code> package is heavily influenced by the <code>tidyvpc</code> package. Please check documentation for the <a href="https://bookdown.org/jameswbcraig/tidyvpc_bookdown/"><strong>continuous</strong></a> VPC, and the <a href="https://certara.github.io/tidyvpc/articles/tidyvpc_cat.html"><strong>categorical</strong></a> VPC for detailed information.</p></li>
+<li><p>The framework and workflow of the <code>pmxvpc</code> package are taken directly from the <code>tidyvpc</code> package, and some additional/modified features are implemented to derive the current form of the <code>pmxvpc</code> package.</p></li>
+<li><p>This document introduces the reader to <code>pmxvpc</code>’s set of tools, and shows how to apply them to tidyvpcobj to derive VPC for continuous data.</p></li>
 <li><p>All of the <code>pmxvpc</code> functions take a tidyvpcobj as the first argument, with the exception of the first function <code>observed()</code> in the piping chain, which takes a <code>data.frame</code> or <code>data.table</code> of the observed dataset.</p></li>
 <li><p><code>pmxvpc</code> provides the pipe or <code>%&gt;%</code> operator from magrittr. The result from one step is then “piped” into the next step, with the final function in the piping chain always <code>vpcstats()</code>.<br />
 <br />
@@ -412,8 +413,9 @@ summary {
 <li><p>By providing traditional binning methods and new <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6202468/">binless methods</a></p></li>
 <li><p>By using ggplot2 graphics engine to visualize the results of the VPC.</p></li>
 </ul>
-<div id="data" class="section level2">
-<h2>Data</h2>
+</div>
+<div id="example-data" class="section level1">
+<h1>Example data</h1>
 <p>To explore the functionality of <code>pmxvpc</code>, we’ll use an altered version of obs_data(<code>vpc::simple_data$obs</code>) &amp; sim_data(<code>vpc::simple_data$sim</code>) from the vpc package. These datasets contains all necessary variables to explore the functionality of <code>pmxvpc</code> including:</p>
 <ul>
 <li><p>DV (y variable)</p></li>
@@ -436,7 +438,6 @@ summary {
 <p>See <code>pmxvpc::obs_data</code> and <code>pmxvpc::sim_data</code> for example data structure.<br />
 </p>
 </div>
-</div>
 <div id="snapshot-of-the-example-observed-data" class="section level2">
 <h2>Snapshot of the example observed data</h2>
 <p>The example datasets we’ll use in this vignette are correctly ordered, but we will repeat this step for clarity.</p>
@@ -451,7 +452,7 @@ head(obs_data)
 #&gt; 4:  1 0.8271844 74.1   0  150   0  1.00      M Study A
 #&gt; 5:  1 1.7724895 75.1   0  150   0  1.50      M Study A
 #&gt; 6:  1 1.7142415 58.3   0  150   0  2.00      M Study A</code></pre>
-
+<!-- \newpage -->
 </div>
 <div id="snapshot-of-the-example-simulated-data" class="section level2">
 <h2>Snapshot of the example simulated data</h2>
@@ -466,23 +467,23 @@ head(sim_data)
 #&gt; 4:  1   1 0.8271844 56.510 58.644 69.981   0  150   0  1.00
 #&gt; 5:  1   1 1.7724895 63.165 67.310 73.799   0  150   0  1.50
 #&gt; 6:  1   1 1.7142415 66.649 69.466 69.487   0  150   0  2.00</code></pre>
-<div id="preprocessing-data" class="section level3">
-<h3>Preprocessing data</h3>
+</div>
+<div id="preprocessing-data" class="section level2">
+<h2>Preprocessing data</h2>
 <p>First we’ll need to subset our data by filtering <code>MDV == 0</code> which removes rows where both <code>DV == 0</code> &amp; <code>TIME == 0</code>.<br />
 </p>
 <pre class="r"><code>obs_data &lt;- obs_data[MDV == 0]
 sim_data &lt;- sim_data[MDV == 0]</code></pre>
 <p><br />
 </p>
-<p>Next we’ll add the prediction variable from the first replicate of simulated data into our observed data.<br />
+<p>Next we’ll add the prediction variable from the first replicate of simulated data into our observed data. This step is needed for the pcVPC option.<br />
 </p>
 <pre class="r"><code>obs_data$PRED &lt;- sim_data[REP == 1, PRED]</code></pre>
-
+<!-- \newpage -->
 </div>
 </div>
-</div>
-<div id="explanation-of-the-sequential-steps-in-pmxvpc" class="section level1">
-<h1>Explanation of the sequential steps in <code>pmxvpc</code></h1>
+<div id="sequential-steps-in-pmxvpc" class="section level1">
+<h1>Sequential steps in <code>pmxvpc</code></h1>
 <div id="observed" class="section level2">
 <h2><code>observed()</code></h2>
 <p>The <code>observed()</code> function is always the first function used in the VPC piping chain and is used to specify the observed dataset and corresponding variables.</p>

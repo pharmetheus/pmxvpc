@@ -11,15 +11,19 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 options(datatable.print.nrows = 8)
 library(pmxvpc)
-library(ggplot2)
+library(tidyverse)
 library(magrittr)
+library(data.table)
 set.seed(1014)
 ```
 
 # Introduction
 
+* `pmxvpc` package is heavily influenced by the `tidyvpc` package. Please check documentation for the  [**continuous**](https://bookdown.org/jameswbcraig/tidyvpc_bookdown/) VPC, and the [**categorical**](https://certara.github.io/tidyvpc/articles/tidyvpc_cat.html) VPC for detailed information.
+
+*  The framework and workflow of the `pmxvpc` package are taken directly from the `tidyvpc` package, and some additional/modified features are implemented to derive the current form of the `pmxvpc` package.
+
 * This document introduces the reader to `pmxvpc`'s set of tools, and shows how to apply them to tidyvpcobj to derive VPC for continuous data.
-* `pmxvpc` package is heavily influenced by the [**tidyvpc**](https://bookdown.org/jameswbcraig/tidyvpc_bookdown/) package. The framework and workflow of the `pmxvpc` package are taken directly from the `tidyvpc` package, and some additional/modified features are implemented to derive the current form of the `pmxvpc` package.
 
 * All of the `pmxvpc` functions take a tidyvpcobj as the first argument, with the exception of the first function `observed()` in the piping chain, which takes a `data.frame` or `data.table` of the observed dataset.
 
@@ -76,7 +80,7 @@ set.seed(1014)
 
 
 
-## Data
+# Example data
 
 To explore the functionality of `pmxvpc`, we'll use an altered version of obs_data(`vpc::simple_data$obs`) & sim_data(`vpc::simple_data$sim`) from the vpc package. These datasets contains all necessary variables to explore the functionality of `pmxvpc` including:
 
@@ -109,6 +113,8 @@ To explore the functionality of `pmxvpc`, we'll use an altered version of obs_da
 See `pmxvpc::obs_data` and `pmxvpc::sim_data` for example data structure.\
 
 
+
+
 ## Snapshot of the example observed data
 
 The example datasets we'll use in this vignette are correctly ordered, but we will repeat this step for clarity.
@@ -119,7 +125,7 @@ class(obs_data)
 head(obs_data)
 ```
 
-\newpage
+<!-- \newpage -->
 ## Snapshot of the example simulated data
 ```{r message=FALSE}
 sim_data <- pmxvpc::sim_data
@@ -128,7 +134,7 @@ head(sim_data)
 ```
 
 
-### Preprocessing data
+## Preprocessing data
 
 First we'll need to subset our data by filtering `MDV == 0` which removes rows where both `DV == 0` & `TIME == 0`.\
 
@@ -138,15 +144,15 @@ sim_data <- sim_data[MDV == 0]
 ```
 \
 
-Next we'll add the prediction variable from the first replicate of simulated data into our observed data.\
+Next we'll add the prediction variable from the first replicate of simulated data into our observed data. This step is needed for the pcVPC option.\
 
 ```{r}
 obs_data$PRED <- sim_data[REP == 1, PRED]
 ```
 
 
-\newpage
-# Explanation of the sequential steps in `pmxvpc`
+<!-- \newpage -->
+# Sequential steps in `pmxvpc`
 
 ## `observed()`
 
