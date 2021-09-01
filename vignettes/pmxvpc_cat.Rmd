@@ -70,7 +70,7 @@ set.seed(1014)
 
 ## Data Structure
 
-``pmxvpc`` requires specific structure of observed and simulated data in order to sucessfully generate VPC:
+``pmxvpc`` requires specific structure of observed and simulated data in order to successfully generate VPC:
 
 * DV cannot be missing in observed/simulated data i.e. subset MDV == 0
 
@@ -232,7 +232,7 @@ vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
 
 ## `vpcplot()`
 
-The `vpcplot()` function is used for plotting the resuts of the VPC calculations. This function returns a `ggplot` object, which can be modified by the user as needed.\
+The `vpcplot()` function is used for plotting the results of the VPC calculations. This function returns a `ggplot` object, which can be modified by the user as needed.\
 
 
 Plot categorical VPC results using the default options in `vpcplot()` function\
@@ -254,7 +254,7 @@ vpcplot(vpc, facet = TRUE)
 ```
 
 
-By default, each category levels of the data are labeled as "probN" where **N** is the numeric value of the cateory. It is possible to rename the category levels using `cat.levels` and `cat.labels` options.
+By default, each category levels of the data are labeled as "probN" where **N** is the numeric value of the category. It is possible to rename the category levels using `cat.levels` and `cat.labels` options.
 
 Note that the order of the vector in `cat.levels` and `cat.labels` must match in order to print correct labels in the plot.
 
@@ -270,7 +270,7 @@ vpcplot(vpc, facet = TRUE, cat.levels = c(1,2,0), cat.labels = c("Responder","No
 ```
 
 
-It is also possible plot only a subset of the category levels availabe in the data.\
+It is also possible plot only a subset of the category levels available in the data.\
 
 ```{r warning = FALSE, fig.width = 9, fig.height = 6, out.width=450}
 vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%

@@ -15,7 +15,9 @@ binning(o, ...)
 
 \item{...}{Other arguments to include}
 
-\item{bin}{Character string indicating binning method or unquoted variable name if binning on x-variable.}
+\item{bin}{Character string indicating binning method or unquoted variable
+name if binning on x-variable. "kmeans" option for this argument is similar
+to the "auto" option in PsN binning method.}
 
 \item{data}{Observed data supplied in \code{observed()} function}
 
@@ -27,7 +29,7 @@ binning(o, ...)
 
 \item{nbins}{Numeric number indicating the number of bins to use}
 
-\item{altx}{Unquoted variable name in observed data for elternative x-variable binning}
+\item{altx}{Unquoted variable name in observed data for alternative x-variable binning}
 
 \item{stratum}{List indicating the name of stratification variable and level if using different binning methods by strata}
 
@@ -40,8 +42,11 @@ Updates \code{tidyvpcobj} with \code{data.frame} containing bin information incl
 Binning methods for Visual Predictive Check (VPC)
 }
 \details{
-This function executes binning methods available in classInt i.e. "jenks", "kmeans", "sd", "pretty", "pam", "kmeans", "hclust", "bclust", "fisher", and "dpih".
-You may also bin directly on x-variable or alternatively specify "centers" or "breaks". For explanation of binning methods see \code{\link[classInt]{classIntervals}}
+This function executes binning methods available in classInt i.e.
+  "jenks", "kmeans", "sd", "pretty", "pam", "kmeans", "hclust", "bclust",
+  "fisher", and "dpih". You may also bin directly on x-variable or
+  alternatively specify "centers" or "breaks". For explanation of binning
+  methods see \code{\link[classInt]{classIntervals}}
 }
 \examples{
 require(magrittr)

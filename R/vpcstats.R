@@ -305,19 +305,24 @@ stratify.tidyvpcobj <- function(o, formula, data=o$data, ...) {
 }
 
 #' Binning methods for Visual Predictive Check (VPC)
-#' 
-#' This function executes binning methods available in classInt i.e. "jenks", "kmeans", "sd", "pretty", "pam", "kmeans", "hclust", "bclust", "fisher", and "dpih".
-#' You may also bin directly on x-variable or alternatively specify "centers" or "breaks". For explanation of binning methods see \code{\link[classInt]{classIntervals}}
+#'
+#' @details This function executes binning methods available in classInt i.e.
+#'   "jenks", "kmeans", "sd", "pretty", "pam", "kmeans", "hclust", "bclust",
+#'   "fisher", and "dpih". You may also bin directly on x-variable or
+#'   alternatively specify "centers" or "breaks". For explanation of binning
+#'   methods see \code{\link[classInt]{classIntervals}}
 #' 
 #' @title binning
 #' @param o tidyvpc object
-#' @param bin Character string indicating binning method or unquoted variable name if binning on x-variable. 
+#' @param bin Character string indicating binning method or unquoted variable
+#'   name if binning on x-variable. "kmeans" option for this argument is similar
+#'   to the "auto" option in PsN binning method.
 #' @param data Observed data supplied in \code{observed()} function
 #' @param xbin Character string indicating midpoint type for binning
 #' @param centers Numeric vector of centers for binning. Use \code{bin = "centers"} if supplying centers
 #' @param breaks Numeric vector of breaks for binning. Use \code{bin = "breaks"} if supplying breaks
 #' @param nbins Numeric number indicating the number of bins to use
-#' @param altx  Unquoted variable name in observed data for elternative x-variable binning
+#' @param altx  Unquoted variable name in observed data for alternative x-variable binning
 #' @param stratum List indicating the name of stratification variable and level if using different binning methods by strata
 #' @param by.strata Logical indicating whether binning should be performed by strata
 #' @param ... Other arguments to include
