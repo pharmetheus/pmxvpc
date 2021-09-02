@@ -266,7 +266,7 @@ vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
   binning(bin = round(agemonths, 0)) %>%
   vpcstats(vpc.type = "categorical")
 
-vpcplot(vpc, facet = TRUE, cat.levels = c(1,2,0), cat.labels = c("Responder","Non-responder","Dropout"))
+vpcplot(vpc, facet = TRUE, cat.levels = c(1,0,2), cat.labels = c("Responder","Non-responder","Dropout"))
 ```
 
 
@@ -278,7 +278,7 @@ vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
   binning(bin = round(agemonths, 0)) %>%
   vpcstats(vpc.type = "categorical")
 
-vpcplot(vpc, facet = TRUE, cat.levels = c(1,2), cat.labels = c("Responder","Non-responder"))
+vpcplot(vpc, facet = TRUE, cat.levels = c(1,0), cat.labels = c("Responder","Non-responder"))
 ```
 
 
