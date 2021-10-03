@@ -60,7 +60,7 @@ observed.data.frame <- function(o, x, yobs, pred=NULL, blq=NULL, lloq=-Inf, alq=
   uloq <- rlang::eval_tidy(rlang::enquo(uloq), data)
   blq  <- rlang::eval_tidy(rlang::enquo(blq),  data)
   alq  <- rlang::eval_tidy(rlang::enquo(alq),  data)
-
+  
   obs <- data.table(x, y=yobs, blq, lloq, alq, uloq)
   
   o <- structure(list(data=data), class="tidyvpcobj")
@@ -95,6 +95,8 @@ simulated <- function(o, ...) UseMethod("simulated")
 #' @rdname simulated
 #' @export
 simulated.tidyvpcobj <- function(o, data, ysim, ...) {
+  simdata <- copy(data)
+  simdata <- setDT(simdata)
   
   ysim <- rlang::eval_tidy(rlang::enquo(ysim), data)
   obs  <- o$obs
@@ -103,7 +105,8 @@ simulated.tidyvpcobj <- function(o, data, ysim, ...) {
   repl <- rep(1:nrep, each=nrow(obs))
   
   sim <- data.table(x, y=ysim, repl)
-  update(o, sim=sim)
+  
+  update(o, sim=sim, simdata=simdata)
 }
 
 #' Censoring observed data for Visual Predictive Check (VPC)
@@ -112,15 +115,28 @@ simulated.tidyvpcobj <- function(o, data, ysim, ...) {
 #' 
 #' @title censoring
 #' @param o tidyvpc object
-#' @param blq blq variable if present in observed data 
-#' @param lloq lloq variable if present in observed data. Use numeric to specify lloq value
-#' @param alq logical variable indicating above limit of quantification 
-#' @param uloq number or numeric variable in data indicating the upper limit of quantification
+#' @param blq logical variable based on DV value to derive a logical TRUE/FALSE
+#'   column in the data, e.g. \code{blq = DV < 10}, where 10 is the
+#'   user-specified LLOQ value. LLOQ value can also be specified using lloq
+#'   column in the data, e.g. \code{blq = DV < LLOQ}, where LLOQ is a column
+#'   present in both observed and simulated data with the lloq value(s). For
+#'   complex lloq definition (e.g. study specific or compound specific), user
+#'   must use the latter option (LLOQ value predefined in a data column) instead
+#'   of providing a complex logical expression.
+#' @param lloq lloq variable if present in observed data. Either use numeric to
+#'   specify lloq value (e.g. \code{lloq = 10}) or specify a column in both
+#'   observed and simulated data that contains lloq value(s) (e.g. \code{lloq =
+#'   LLOQ})
+#' @param alq logical variable indicating above limit of quantification
+#' @param uloq number or numeric variable in data indicating the upper limit of
+#'   quantification
 #' @param data observed data supplied in \code{observed()} function
 #' @param ... Other arguments to include
-#' @return Updates \code{obs} \code{data.frame} in \code{tidypcobj} with censored values for observed data which includes \code{lloq} and \code{uloq} specified 
-#'  values for lower/upper limit of quantification. Logicals for \code{blq} and \code{alq} are returned which indicate whether the DV value lies below/above limit 
-#'  of quantification. 
+#' @return Updates \code{obs} \code{data.frame} in \code{tidypcobj} with
+#'   censored values for observed data which includes \code{lloq} and
+#'   \code{uloq} specified values for lower/upper limit of quantification.
+#'   Logicals for \code{blq} and \code{alq} are returned which indicate whether
+#'   the DV value lies below/above limit of quantification.
 #' @examples
 #' require(magrittr)
 #' 
@@ -130,9 +146,10 @@ simulated.tidyvpcobj <- function(o, data, ysim, ...) {
 #'     binning(bin = "pam", nbins = 5) %>%
 #'     vpcstats()
 #' 
-#' #Using LLOQ variable in data with different values of LLOQ by Study:
+#' # Using LLOQ variable in data with different values of LLOQ by Study:
 #' 
 #' obs_data$LLOQ <- obs_data[, ifelse(STUDY == "Study A", 50, 25)]
+#' sim_data$LLOQ <- sim_data[, ifelse(STUDY == "Study A", 50, 25)]
 #' 
 #' vpc <- observed(obs_data, x=TIME, y=DV) %>%
 #'     simulated(sim_data, y=DV) %>%
@@ -151,26 +168,34 @@ censoring <- function(o, ...) UseMethod("censoring")
 #' @export
 censoring.tidyvpcobj <- function(o, blq, lloq, alq, uloq, data=o$data, ...) {
   if (missing(blq)) {
-    blq <- o$obs$blq
+    blqCond <- NULL
+    blq     <- o$obs$blq
   } else {
-    blq <- rlang::eval_tidy(rlang::enquo(blq), data)
+    blqCond <- rlang::enquo(blq)
+    blq     <- rlang::eval_tidy(rlang::enquo(blq), data)
   }
   if (missing(lloq)) {
-    lloq <- o$obs$lloq
+    mylloq <- NULL
+    lloq   <- o$obs$lloq
   } else {
-    lloq <- rlang::eval_tidy(rlang::enquo(lloq), data)
+    mylloq <- rlang::enquo(lloq)
+    lloq   <- rlang::eval_tidy(rlang::enquo(lloq), data)
   }
   if (missing(alq)) {
-    alq <- o$obs$alq
+    alqCond <- NULL
+    alq     <- o$obs$alq
   } else {
-    alq <- rlang::eval_tidy(rlang::enquo(alq), data)
+    alqCond <- rlang::enquo(alq)
+    alq     <- rlang::eval_tidy(rlang::enquo(alq), data)
   }
   if (missing(uloq)) {
-    uloq <- o$obs$uloq
+    myuloq <- NULL
+    uloq   <- o$obs$uloq
   } else {
-    uloq <- rlang::eval_tidy(rlang::enquo(uloq), data)
+    myuloq <- rlang::enquo(uloq)
+    uloq   <- rlang::eval_tidy(rlang::enquo(uloq), data)
   }
-
+  
   if (is.null(blq)) {
     blq <- FALSE
   } 
@@ -184,7 +209,7 @@ censoring.tidyvpcobj <- function(o, blq, lloq, alq, uloq, data=o$data, ...) {
     if (any(blq)) {
       stop("No lloq specified for blq")
     } 
-    lloq <- -Inf
+    lloq   <- -Inf
   }
   if (!is.numeric(lloq)) {
     stop("lloq must be of type numeric")
@@ -192,7 +217,7 @@ censoring.tidyvpcobj <- function(o, blq, lloq, alq, uloq, data=o$data, ...) {
   if (any(blq & (is.na(lloq) | lloq == -Inf))) {
     stop("No lloq specified for blq")
   }
-
+  
   if (is.null(alq)) {
     alq <- FALSE
   } 
@@ -206,7 +231,7 @@ censoring.tidyvpcobj <- function(o, blq, lloq, alq, uloq, data=o$data, ...) {
     if (any(alq)) {
       stop("No uloq specified for alq")
     }
-    uloq <- Inf
+    uloq   <- Inf
   } 
   if (!is.numeric(uloq)) {
     stop("uloq must be of type numeric")
@@ -223,7 +248,8 @@ censoring.tidyvpcobj <- function(o, blq, lloq, alq, uloq, data=o$data, ...) {
   o$obs[, lloq := rep(.lloq, len=.N)]
   o$obs[, alq := rep(.alq, len=.N)]
   o$obs[, uloq := rep(.uloq, len=.N)]
-  update(o, censoring=TRUE)
+  
+  update(o, censoring=TRUE, blqCond=blqCond, alqCond=alqCond, mylloq=mylloq, myuloq=myuloq)
 }
 
 #' Stratification for Visual Predictive Check (VPC)
@@ -526,6 +552,7 @@ binning.tidyvpcobj <- function(o, bin, data=o$data, xbin="xmedian", centers, bre
   update(o, xbin=xbin, vpc.method = vpc.method)
 }
 
+
 #' Perform binless Visual Predictive Check (VPC)
 #' 
 #' Use this function in substitute of traditional binning methods to derive VPC. For continuous
@@ -628,7 +655,7 @@ binless.tidyvpcobj <- function(o, optimize = TRUE, optimization.interval = c(0,7
   
   if(!optimize){
     if(is.null(lambda) && is.null(sp)) {
-    stop("Set optimize = TRUE if no lambda or sp arguments specified")
+      stop("Set optimize = TRUE if no lambda or sp arguments specified")
     }
     # if(!is.null(sp) && length(sp) != length(unique(o$obs$y))){
     #   stop("Argument `sp` must be a vector of length equal to the number of unique values of DV. \n
@@ -652,7 +679,7 @@ binless.tidyvpcobj <- function(o, optimize = TRUE, optimization.interval = c(0,7
   }
   
   #if binless categorical, check that sp length = number of unique categories of y
-
+  
   method <- list(method = "binless",
                  optimize = optimize,
                  optimization.interval = optimization.interval,
@@ -663,6 +690,7 @@ binless.tidyvpcobj <- function(o, optimize = TRUE, optimization.interval = c(0,7
   
   update(o, vpc.method = method)
 }
+
 
 #' Prediction corrected Visual Predictive Check (pcVPC)
 #' 
@@ -745,6 +773,7 @@ predcorrect.tidyvpcobj <- function(o, pred, data=o$data, ..., log=FALSE) {
   update(o, predcor=TRUE, predcor.log=log, pred=pred )
 }
 
+
 #' No pred correction for Visual Predictive Check (VPC)
 #' 
 #' Optional function to use indicating no pred correction for VPC. 
@@ -761,6 +790,7 @@ nopredcorrect.tidyvpcobj <- function(o, ...) {
   update(o, predcor=FALSE)
 }
 
+
 #' Compute VPC statistics
 #' 
 #' Compute predictional interval statistics for VPC
@@ -770,9 +800,11 @@ nopredcorrect.tidyvpcobj <- function(o, ...) {
 #' @param vpc.type Character specifying type of VPC e.g.
 #'   \code{"continuous"}(Default), \code{"categorical"}
 #' @param qpred Numeric vector of length 3 specifying quantile prediction
-#'   interval. Only applicable for \code{vpc.type = "continuous"}
+#'   interval, default is \strong{c(0.05, 0.5, 0.95)}. Only applicable for
+#'   \code{vpc.type = "continuous"}
 #' @param ... Other arguments to include
-#' @param conf.level Numeric specifying confidence level
+#' @param conf.level Numeric specifying confidence level, default is
+#'   \strong{0.9}
 #' @param quantile.type Numeric indicating quantile type. See
 #'   \code{\link[stats]{quantile}}
 #' @return Updates \code{tidyvpcobj} with \code{stats} \code{data.table} object
@@ -795,7 +827,7 @@ vpcstats <- function(o, ...) UseMethod("vpcstats")
 
 #' @rdname vpcstats
 #' @export
-vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpred=c(0.05, 0.5, 0.95), ..., conf.level=0.95, quantile.type=7) {
+vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpred=c(0.05, 0.5, 0.95), ..., conf.level=0.9, quantile.type=7) {
   
   type <- match.arg(vpc.type)
   method <- o$vpc.method
@@ -807,7 +839,7 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
   . <- list
   qconf <- c(0, 0.5, 1) + c(1, 0, -1)*(1 - conf.level)/2
   
-
+  
   obs      <- o$obs
   sim      <- o$sim
   predcor  <- o$predcor
@@ -829,7 +861,7 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
     
     #categorical binless vpcstats() ----
     if(method$method == "binless"){
-      xobs     <- obs$x
+      xobs <- obs$x
       xsim <- sim$x
       sp <- method$sp
       
@@ -838,9 +870,9 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
       # obs ----
       obs <- obs[, fastDummies::dummy_columns(obs, select_columns = "y")]
       
-      setnames(obs, paste0("y_", ylvls), paste0("prob", ylvls))
+      setnames(obs, paste0("y_", ylvls), paste0("prop", ylvls))
       pobs <- melt(obs, id.vars = c(names(strat), "x"),
-                   measure.vars = paste0("prob", ylvls),
+                   measure.vars = paste0("prop", ylvls),
                    variable.name = "pname", value.name = "y")
       
       pobs.split <- split(pobs, by = c(names(strat),"pname"), sorted = TRUE)
@@ -884,10 +916,10 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
       
       sim <- sim[, fastDummies::dummy_columns(sim, select_columns = "y")]
       
-      setnames(sim, paste0("y_", ylvls), paste0("prob", ylvls))
+      setnames(sim, paste0("y_", ylvls), paste0("prop", ylvls))
       
       psim <- melt(sim, id.vars = c(names(.stratrepl), "x"),
-                   measure.vars = paste0("prob", ylvls),
+                   measure.vars = paste0("prop", ylvls),
                    variable.name = "pname", value.name = "y")
       
       #Coerce y to double, or else data.table will attempt to coerce to integer and precision is lost
@@ -918,7 +950,7 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
       
       stats <- unique(pobs[ppsim, on=names(.stratbinquant)])
       setkeyv(stats, c(names(strat), "x"))
-        
+      
     } else {
       #categorical binning vpcstats() ----
       if (is.null(stratbin)) {
@@ -932,18 +964,18 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
       
       obs <- obs[, fastDummies::dummy_columns(obs, select_columns = "y")]
       pobs <- obs[, lapply(.SD, mean, na.rm=TRUE), by=stratbin, .SDcols=paste0("y_", ylvls)] 
-      setnames(pobs, paste0("y_", ylvls), paste0("prob", ylvls))
+      setnames(pobs, paste0("y_", ylvls), paste0("prop", ylvls))
       pobs <- melt(pobs, id.vars = names(stratbin),
-                   measure.vars = paste0("prob", ylvls),
+                   measure.vars = paste0("prop", ylvls),
                    variable.name = "pname", value.name = "y")
       
       sim <- sim[, fastDummies::dummy_columns(sim, select_columns = "y")]
       
       psim <- sim[, lapply(.SD, mean, na.rm=TRUE), by=.stratbinrepl, .SDcols=paste0("y_", ylvls)] 
       
-      setnames(psim, paste0("y_", ylvls), paste0("prob", ylvls))
+      setnames(psim, paste0("y_", ylvls), paste0("prop", ylvls))
       psim <- melt(psim, id.vars = names(.stratbinrepl),
-                   measure.vars = paste0("prob", ylvls),
+                   measure.vars = paste0("prop", ylvls),
                    variable.name = "pname", value.name = "y")
       
       .stratbinquant <- psim[, !c("repl", "y")]
@@ -962,8 +994,8 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
     update(o, stats=stats, conf.level=conf.level, vpc.type = type, vpc.method = method)
     
   } else {  # continuous vpcstats ----
-    if(method$method == "binless") {
-      .binlessvpcstats(o, qpred=qpred, conf.level=conf.level, quantile.type=quantile.type, vpc.type = type, vpc.method = method) 
+    if (method$method == "binless") {
+      .binlessvpcstats(o, qpred=qpred, conf.level=conf.level, quantile.type=quantile.type, vpc.type = type, vpc.method = method)
     } else {
       
       if (is.null(stratbin)) {
@@ -992,6 +1024,91 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
         y <- quantile(y, probs=probs, type=type, names=FALSE, na.rm=TRUE)
         setNames(as.list(y), qname)
       }
+      
+      
+      #######################################################################
+      ####### START OF DATA MANIPULATION FOR censoring + predcorrect ########
+      #######################################################################
+      # Adjust simulated data to include blq information
+      if (isTRUE(predcor) && !is.null(obs$blq) && any(obs$blq) && (!is.null(o$blqCond) | !is.null(o$alqCond))) {
+        blqsim  <- FALSE
+        lloqsim <- -Inf
+        alqsim  <- FALSE
+        uloqsim <- Inf
+        
+        if (!is.null(blqCond)) blqsim  <- rlang::eval_tidy(blqCond, o$simdata)
+        if (!is.null(mylloq))  lloqsim <- rlang::eval_tidy(mylloq, o$simdata)
+        if (!is.null(alqCond)) alqsim  <- rlang::eval_tidy(alqCond, o$simdata)
+        if (!is.null(myuloq))  uloqsim <- rlang::eval_tidy(myuloq, o$simdata)
+        
+        .blqsim  <- blqsim
+        .lloqsim <- lloqsim
+        .alqsim  <- alqsim
+        .uloqsim <- uloqsim
+        o$simdata[, blq  := rep(.blqsim, len=.N)]
+        o$simdata[, lloq := rep(.lloqsim, len=.N)]
+        o$simdata[, alq  := rep(.alqsim, len=.N)]
+        o$simdata[, uloq := rep(.uloqsim, len=.N)]
+      }
+      
+      # Filter data if blq censoring and precorr are performed in combination
+      if (isTRUE(predcor) && !is.null(obs$blq) && any(obs$blq) && !is.null(o$blqCond)) {
+        # Create blq vector from o$simdata
+        blqsim <- o$simdata$blq
+        .blqsim <- blqsim
+        
+        # Add blq column to sim
+        sim[, blq := rep(.blqsim, len=.N)]
+        
+        # Add blq column to stratbin and .stratbinrepl
+        stratbin[, blq := obs$blq]
+        .stratbinrepl[, blq := sim$blq]
+        
+        # Filter blq = TRUE rows from both obs and sim
+        obs <- obs[!(blq)]
+        sim <- sim[!(blq)]
+        
+        # Filter blq = TRUE rows from both stratbin and .stratbinrepl
+        stratbin      <- stratbin[!(blq)]
+        .stratbinrepl <- .stratbinrepl[!(blq)]
+        
+        # Remove the newly added columns (DV and blq) from sim, stratbin and .stratbinrepl
+        sim[, blq := NULL]
+        stratbin[, blq := NULL]
+        .stratbinrepl[, blq := NULL]
+      }
+      
+      # Filter data if alq censoring and precorr are performed in combination
+      if (isTRUE(predcor) && !is.null(obs$alq) && any(obs$alq) && !is.null(o$alqCond)) {
+        # Create alq vector from o$simdata
+        alqsim <- o$simdata$alq
+        .alqsim <- alqsim
+        
+        # Add alq column to sim
+        sim[, alq := rep(.alqsim, len=.N)]
+        
+        # Add alq column to stratbin and .stratbinrepl
+        stratbin[, alq := obs$alq]
+        .stratbinrepl[, alq := sim$alq]
+        
+        # Filter alq = TRUE rows from both obs and sim
+        obs <- obs[!(alq)]
+        sim <- sim[!(alq)]
+        
+        # Filter alq = TRUE rows from both stratbin and .stratbinrepl
+        stratbin      <- stratbin[!(alq)]
+        .stratbinrepl <- .stratbinrepl[!(alq)]
+        
+        # Remove the newly added columns (DV and alq) from sim, stratbin and .stratbinrepl
+        sim[, blq := NULL]
+        stratbin[, alq := NULL]
+        .stratbinrepl[, alq := NULL]
+      }
+      #####################################################################
+      ####### END OF DATA MANIPULATION FOR censoring + predcorrect ########
+      #####################################################################
+      
+      
       
       if (isTRUE(predcor)) {
         qobs <- obs[, myquant1(ypc, probs=qpred, blq=blq,   alq=alq),   by=stratbin]
@@ -1038,16 +1155,10 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
       
       # Exponentiate DV related variables if lnDV = TRUE
       if(isTRUE(o$lnDV)){
-        stats$y  <- exp(stats$y)
-        stats$lo <- exp(stats$lo)
-        stats$md <- exp(stats$md)
-        stats$hi <- exp(stats$hi)
-        
-        # stats <- stats %>% 
-        #   dplyr::mutate(y  = exp(y),
-        #                 lo = exp(lo),
-        #                 md = exp(md),
-        #                 hi = exp(hi))
+        stats <- stats[, y  := exp(y)]
+        stats <- stats[, lo := exp(lo)]
+        stats <- stats[, md := exp(md)]
+        stats <- stats[, hi := exp(hi)]
       }
       
       update(o, stats=stats, pctblq=pctblq, pctalq=pctalq, conf.level=conf.level, vpc.type = type)
@@ -1134,91 +1245,99 @@ print.tidyvpcobj <- function(x, ...) {
   
   if (!is.null(obs$blq) && any(obs$blq)) {
     if(is.null(o$strat)) {
-    sim[, lloq := rep(obs$lloq, len=.N)]
-    sim[, blq := (y < lloq)]
-    setorder(obs, cols = x)
-    cprop.obs <- obs[, cprop := cumsum(blq) / 1:length(blq)]
-    
-    sic.cprop <- function(llam) {
-      a <- AIC(
-        rqss(
-          cprop ~ 
-            qss(x, lambda=exp(llam)), 
-          tau=0.5, na.action=na.exclude, data = cprop.obs
-        ),
-        k=-1
+      sim[, lloq := rep(obs$lloq, len=.N)]
+      sim[, blq := (y < lloq)]
+      setorder(obs, cols = x)
+      cprop.obs <- obs[, cprop := cumsum(blq) / 1:length(blq)]
+      
+      sic.cprop <- function(llam) {
+        a <- AIC(
+          rqss(
+            cprop ~ 
+              qss(x, lambda=exp(llam)), 
+            tau=0.5, na.action=na.exclude, data = cprop.obs
+          ),
+          k=-1
+        )
+      }
+      llam.med.cprop <- optimize(sic.cprop, interval=c(0, 7))$min
+      
+      med.obs.cprop <- rqss(
+        cprop ~ qss(x, lambda=exp(llam.med.cprop)), 
+        tau=0.50, data = cprop.obs
       )
-    }
-    llam.med.cprop <- optimize(sic.cprop, interval=c(0, 7))$min
-    
-    med.obs.cprop <- rqss(
-      cprop ~ qss(x, lambda=exp(llam.med.cprop)), 
-      tau=0.50, data = cprop.obs
-    )
-    cprop.obs$med <- fitted(med.obs.cprop)
-    
-    setorder(sim, repl, x)[, cprop := cumsum(blq) / 1:length(blq), by=list(repl)]
-    
-    suppressWarnings(sim[, rqssmed := fitted(rqss(cprop ~ qss(x, lambda = exp(llam.med.cprop)),
-                                                      tau = 0.5, na.action = na.exclude, .SD)), by = .(repl)])  
-    
-    u.x <- unique(cprop.obs$x) #%#
-    med.obs.cprop <- tapply(cprop.obs$med, cprop.obs$x, median)
-    med.sims.blq    <- tapply(sim$rqssmed, sim$x, median)
-    med.sims.blq.lb <- tapply(sim$rqssmed, sim$x, quantile, probs=c(qconf[[1]]))
-    med.sims.blq.ub <- tapply(sim$rqssmed, sim$x, quantile, probs=c(qconf[[3]]))
-    pctblq <- data.table(cbind(u.x,med.obs.cprop, med.sims.blq.lb, med.sims.blq, med.sims.blq.ub))
-    
-    setnames(pctblq, c("x", "y", "lo", "md", "hi"))
+      cprop.obs$med <- fitted(med.obs.cprop)
+      
+      setorder(sim, repl, x)[, cprop := cumsum(blq) / 1:length(blq), by=list(repl)]
+      
+      suppressWarnings(sim[, rqssmed := fitted(rqss(cprop ~ qss(x, lambda = exp(llam.med.cprop)),
+                                                    tau = 0.5, na.action = na.exclude, .SD)), by = .(repl)])  
+      
+      u.x <- unique(cprop.obs$x) #%#
+      med.obs.cprop <- tapply(cprop.obs$med, cprop.obs$x, median)
+      med.sims.blq    <- tapply(sim$rqssmed, sim$x, median)
+      med.sims.blq.lb <- tapply(sim$rqssmed, sim$x, quantile, probs=c(qconf[[1]]))
+      med.sims.blq.ub <- tapply(sim$rqssmed, sim$x, quantile, probs=c(qconf[[3]]))
+      pctblq <- data.table(cbind(u.x,med.obs.cprop, med.sims.blq.lb, med.sims.blq, med.sims.blq.ub))
+      
+      setnames(pctblq, c("x", "y", "lo", "md", "hi"))
     } else {
-        strat <- o$strat
-        strat.split <- split(obs, strat)
-        strat.split <- strat.split[lapply(strat.split,NROW)>0]
-        x.strat <- c("x", names(strat))
-        sim[, lloq := rep(obs$lloq, len=.N), by = names(strat)]
-        sim[, blq := (y < lloq)]
-        stratx.binless <- obs[, list(x, o$strat)]
-        stratxrepl <- data.table(stratx.binless, sim[, .(repl)])
-        strat.split.sim <- split(sim, strat) 
-        strat.split.sim <- strat.split.sim[lapply(strat.split.sim,NROW)>0] 
-        sic.strat.cprop <- function(llam){
-          a <- AIC(
-            rqss(
-              cprop ~
-                qss(x, lambda=exp(llam)),
-              tau=.5, na.action=na.exclude, data = strat.split[[i]]
-            ),
-            k=-1
-          )
-        }
-        llam.strat.med.cprop <- vector("list", length(strat.split))
-        for (i in seq_along(strat.split)) {
-          setorder(strat.split[[i]], cols = x)
-          strat.split[[i]] <- strat.split[[i]][, cprop := cumsum(blq) / 1:length(blq)]
-          llam.strat.med.cprop[[i]]   <- strat.split[[i]][, .(llam.med = optimize(sic.strat.cprop,  interval=c(0, 7))$min)][,.(med = unlist(llam.med))]
-          strat.split[[i]][, c.rqssmed := fitted(rqss(cprop ~ qss(x, lambda = exp(llam.strat.med.cprop[[i]][[1]])),tau= .5, na.action = na.exclude, data = strat.split[[i]]))]
-        }
-        
-        obs.cprop <- rbindlist(strat.split)
-        obs.cprop <- setnames(obs.cprop[, lapply(.SD, median, na.rm = TRUE), by = x.strat, .SDcols = "c.rqssmed"], "c.rqssmed", "y")
-       
-        for (i in seq_along(strat.split.sim)) {
-          setorder(strat.split.sim[[i]], cols = repl, x)
-          strat.split.sim[[i]] <- strat.split.sim[[i]][, cprop := cumsum(blq) / 1:length(blq), by = .(repl)]
-          strat.split.sim[[i]][, c.rqssmed := fitted(rqss(cprop ~ qss(x, lambda = exp(llam.strat.med.cprop[[i]][[1]])),tau= .5, na.action = na.exclude, .SD)), by = .(repl)]
-        }
-        
-        sim.cprop <- rbindlist(strat.split.sim)
-        sim.med <- setnames(sim.cprop[, lapply(.SD, median, na.rm = TRUE), by = x.strat, .SDcols = "c.rqssmed"], "c.rqssmed", "md")
-        sim.lb <- setnames(sim.cprop[, lapply(.SD, quantile, probs = qconf[[1]]), by = x.strat, .SDcols = "c.rqssmed"], "c.rqssmed", "lo")
-        sim.ub <- setnames(sim.cprop[, lapply(.SD, quantile, probs = qconf[[3]]), by = x.strat, .SDcols = "c.rqssmed"], "c.rqssmed", "hi")
-        
-        pctblq <- obs.cprop[sim.med, on = x.strat]
-        pctblq <- pctblq[sim.lb, on = x.strat]
-        pctblq <- pctblq[sim.ub, on = x.strat]
+      strat <- o$strat
+      strat.split <- split(obs, strat)
+      strat.split <- strat.split[lapply(strat.split,NROW)>0]
+      x.strat <- c("x", names(strat))
+      sim[, lloq := rep(obs$lloq, len=.N), by = names(strat)]
+      sim[, blq := (y < lloq)]
+      stratx.binless <- obs[, list(x, o$strat)]
+      stratxrepl <- data.table(stratx.binless, sim[, .(repl)])
+      strat.split.sim <- split(sim, strat) 
+      strat.split.sim <- strat.split.sim[lapply(strat.split.sim,NROW)>0] 
+      sic.strat.cprop <- function(llam){
+        a <- AIC(
+          rqss(
+            cprop ~
+              qss(x, lambda=exp(llam)),
+            tau=.5, na.action=na.exclude, data = strat.split[[i]]
+          ),
+          k=-1
+        )
+      }
+      llam.strat.med.cprop <- vector("list", length(strat.split))
+      for (i in seq_along(strat.split)) {
+        setorder(strat.split[[i]], cols = x)
+        strat.split[[i]] <- strat.split[[i]][, cprop := cumsum(blq) / 1:length(blq)]
+        llam.strat.med.cprop[[i]]   <- strat.split[[i]][, .(llam.med = optimize(sic.strat.cprop,  interval=c(0, 7))$min)][,.(med = unlist(llam.med))]
+        strat.split[[i]][, c.rqssmed := fitted(rqss(cprop ~ qss(x, lambda = exp(llam.strat.med.cprop[[i]][[1]])),tau= .5, na.action = na.exclude, data = strat.split[[i]]))]
+      }
+      
+      obs.cprop <- rbindlist(strat.split)
+      obs.cprop <- setnames(obs.cprop[, lapply(.SD, median, na.rm = TRUE), by = x.strat, .SDcols = "c.rqssmed"], "c.rqssmed", "y")
+      
+      for (i in seq_along(strat.split.sim)) {
+        setorder(strat.split.sim[[i]], cols = repl, x)
+        strat.split.sim[[i]] <- strat.split.sim[[i]][, cprop := cumsum(blq) / 1:length(blq), by = .(repl)]
+        strat.split.sim[[i]][, c.rqssmed := fitted(rqss(cprop ~ qss(x, lambda = exp(llam.strat.med.cprop[[i]][[1]])),tau= .5, na.action = na.exclude, .SD)), by = .(repl)]
+      }
+      
+      sim.cprop <- rbindlist(strat.split.sim)
+      sim.med <- setnames(sim.cprop[, lapply(.SD, median, na.rm = TRUE), by = x.strat, .SDcols = "c.rqssmed"], "c.rqssmed", "md")
+      sim.lb <- setnames(sim.cprop[, lapply(.SD, quantile, probs = qconf[[1]]), by = x.strat, .SDcols = "c.rqssmed"], "c.rqssmed", "lo")
+      sim.ub <- setnames(sim.cprop[, lapply(.SD, quantile, probs = qconf[[3]]), by = x.strat, .SDcols = "c.rqssmed"], "c.rqssmed", "hi")
+      
+      pctblq <- obs.cprop[sim.med, on = x.strat]
+      pctblq <- pctblq[sim.lb, on = x.strat]
+      pctblq <- pctblq[sim.ub, on = x.strat]
     }
   } else {
     pctblq <- NULL
+  }
+  
+  # Exponentiate DV related variables if lnDV = TRUE
+  if(isTRUE(o$lnDV)){
+    stats <- stats[, y  := exp(y)]
+    stats <- stats[, lo := exp(lo)]
+    stats <- stats[, md := exp(md)]
+    stats <- stats[, hi := exp(hi)]
   }
   
   update(o, stats = stats, pctblq = pctblq, vpc.type = vpc.type)
@@ -1234,22 +1353,22 @@ print.tidyvpcobj <- function(x, ...) {
 #' @export
 
 runShinyVPC <- function() {
-    packagesCRAN <- c("remotes", "shiny", "backports", "DT", "ggplot2", "rlang", "shinyAce", "shinydashboard", "shinydashboardPlus", "shinyjs", "shinycssloaders", "shinyWidgets")
-    cat("In order to run Shiny VPC, the following packages are required: ", paste0("\n",packagesCRAN))
-    ANSWER <- readline("Enter y/n to install any missing packages and run Shiny VPC: ")
-    if (substr(ANSWER, 1, 1) == "y") {
-      cat("Installing Packages...")
+  packagesCRAN <- c("remotes", "shiny", "backports", "DT", "ggplot2", "rlang", "shinyAce", "shinydashboard", "shinydashboardPlus", "shinyjs", "shinycssloaders", "shinyWidgets")
+  cat("In order to run Shiny VPC, the following packages are required: ", paste0("\n",packagesCRAN))
+  ANSWER <- readline("Enter y/n to install any missing packages and run Shiny VPC: ")
+  if (substr(ANSWER, 1, 1) == "y") {
+    cat("Installing Packages...")
     for(i in packagesCRAN) {
       if(system.file(package = i) == "") {
         install.packages(i)
       }
     }
-      if(system.file(package = "shinymeta") == "") {
-        remotes::install_github("rstudio/shinymeta")
-      }
-      shiny::runGitHub("shiny-vpc", "jameswcraig")
-    } else {
-      cat("Required packages must be installed to execute runShinyVPC()")
+    if(system.file(package = "shinymeta") == "") {
+      remotes::install_github("rstudio/shinymeta")
+    }
+    shiny::runGitHub("shiny-vpc", "jameswcraig")
+  } else {
+    cat("Required packages must be installed to execute runShinyVPC()")
   }
   
   
@@ -1631,7 +1750,7 @@ check_order <- function(obs, sim, tol=1e-5) {
 
 
 binlessaugment <- function(o, qpred = c(0.05, 0.50, 0.95), interval = c(0,7), loess.ypc = FALSE, ...) { 
-
+  
   l.ypc <- strat.split <- y <- NULL
   
   qpred <- sort(qpred)
@@ -1926,13 +2045,13 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL, ...)
 # Dispatches AIC.gam method
 .gam_optimize <- function(sp, y, x, data){
   suppressWarnings(
-  AIC(gam(y ~ s(x, k = 1), sp = sp, family = "binomial", data = data))
+    AIC(gam(y ~ s(x, k = 1), sp = sp, family = "binomial", data = data))
   )
 }
 
 .fitcatgam <- function(y, x, sp){
   suppressWarnings(
-  fitted(gam(y ~ s(x, k = 1), family = "binomial", sp = c(sp)))
+    fitted(gam(y ~ s(x, k = 1), family = "binomial", sp = c(sp)))
   )
 }
 

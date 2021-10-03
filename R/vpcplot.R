@@ -48,6 +48,9 @@
 #'   \strong{"cadetblue"}
 #' @param color.obs.stat Color for the percentiles of the observed data for
 #'   continuous vpc. Default is \strong{"red"}
+#' @param lty.obs.stat A character vector of linetypes for the percentiles, from
+#'   low to high of the observed data for continuous vpc. Default is
+#'   \strong{c("dashed","solid","dashed")}
 #' @param color.sim.stat A character vector of colors for the percentiles and
 #'   the confidence intervals, from low to high of the simulated data for
 #'   continuous vpc. Default is \strong{c("cadetblue", "red", "cadetblue")}
@@ -91,7 +94,8 @@ vpcplot.tidyvpcobj <- function(x, ...,
                                cat.obs.color = "red",
                                cat.fct.obs.color = "red", cat.fct.sim.color = "cadetblue",
                                show.points = FALSE, color.points = "cadetblue", 
-                               color.obs.stat = "red", color.sim.stat = c("cadetblue", "red", "cadetblue"), 
+                               color.obs.stat = "red", lty.obs.stat = c("dashed","solid","dashed"),
+                               color.sim.stat = c("cadetblue", "red", "cadetblue"), 
                                xlab = NA, ylab = NA, legend.position = "top", 
                                facet = FALSE, facet.scales = "free", facet.label = FALSE, 
                                logy = FALSE, smooth = TRUE,
@@ -121,13 +125,18 @@ vpcplot.tidyvpcobj <- function(x, ...,
   if (vpc.type == "continuous") {
     #### Fixed by CA ####
     
+    fillTitle   <- "%s%% CI of predicted percentiles"
+    colLtyTitle <- "Observed percentiles"
+    
     # Filter data if needed
     if (only.median & !only.outer.pcnl) {
-      vpc$stats <- vpc$stats %>% filter(qname %in% levels(qname)[2]) %>% droplevels()
+      vpc$stats   <- vpc$stats[qname %in% levels(qname)[2]] %>% droplevels()
+      fillTitle   <- "%s%% CI of predicted percentile"
+      colLtyTitle <- "Observed percentile"
     }
     
     if (!only.median & only.outer.pcnl) {
-      vpc$stats <- vpc$stats %>% filter(!qname %in% levels(qname)[2]) %>% droplevels()
+      vpc$stats <- vpc$stats[!qname %in% levels(qname)[2]] %>% droplevels()
     }
     
     # Set xlab and ylab
@@ -149,40 +158,97 @@ vpcplot.tidyvpcobj <- function(x, ...,
     myCols        <- rep(color.obs.stat,3)
     names(myCols) <- qlvls
     
-    myLty         <- c("dashed","solid","dashed")
+    myLty         <- lty.obs.stat
     names(myLty)  <- qlvls
+    
+    myShape        <- c(19,8,NA)
+    names(myShape) <- c("Observation","Outlier","good")
     
     if (show.stats) {
       if (!is.null(vpc$rqss.obs.fits)) {
         myData <- vpc$stats
+        
+        # Add flag for outliers
         if(PI.identify.outlier){
-          myData$outLier <- ifelse(myData$y < myData$lo | myData$y > myData$hi, 1, 0)
+          myData <- myData[, outLier := ifelse(is.na(y), "good", ifelse(y<lo | y>hi, "Outlier", "good"))]
         }
         
+        # Start the plot object
         g <- ggplot2::ggplot(myData, ggplot2::aes(x=x)) +
           ggplot2::geom_ribbon(ggplot2::aes(ymin=lo, ymax=hi, fill=qname, col=qname, group=qname), alpha=0.2, col=NA) +
-          # ggplot2::geom_line(ggplot2::aes(y=md, col=qname, group=qname)) +
-          ggplot2::geom_line(ggplot2::aes(y=y, linetype=qname, color=qname), size=1) +
-          ggplot2::geom_point(data=myData[myData$outLier==1,], ggplot2::aes(x=x, y=y), color=color.obs.stat, shape=8, size=3) +
-          ggplot2::scale_fill_manual(
-            name=sprintf("%s%% CI of predicted percentiles", 100*vpc$conf.level),
-            values=myFill,
-            breaks=qlvls,
-            labels=qlbls) +
+          ggplot2::geom_line(ggplot2::aes(y=y, linetype=qname, color=qname), size=1)
+        
+        # Plot outliers
+        if(PI.identify.outlier){
+          g <- g + 
+            ggplot2::geom_point(data = filter(myData,outLier!="good"), ggplot2::aes(y=y, shape=outLier), color = color.obs.stat, size = 3)
+        }
+        
+        # Plot observed data points
+        if (show.points) {
+          points.dat <- copy(vpc$obs)
+          if (isTRUE(vpc$predcor)) {
+            if(isTRUE(vpc$loess.ypc)) {
+              points.dat[, y := l.ypc]
+            } else {
+              points.dat[, y := ypc]
+            }
+          }
+          
+          if(isTRUE(vpc$lnDV)) points.dat[, y := exp(y)]
+          
+          points.dat <- points.dat[!(blq|alq)]
+          g <- g + ggplot2::geom_point(data=points.dat[, fct := "Observation"], ggplot2::aes(x=x, y=y, shape=fct), color = color.points, size=1, alpha=0.4)
+        }
+        
+        # Adjust legends
+        g <- g + ggplot2::scale_fill_manual(
+          name=sprintf(fillTitle, 100*vpc$conf.level),
+          values=myFill,
+          breaks=qlvls,
+          labels=qlbls) +
           ggplot2::scale_color_manual(
-            name="Observed percentiles",
+            name=colLtyTitle,
             values=myCols,
             breaks=qlvls,
             labels=qlbls) +
           ggplot2::scale_linetype_manual(
-            name="Observed percentiles",
+            name=colLtyTitle,
             values=myLty,
             breaks=qlvls,
             labels=qlbls) +
-          ggplot2::guides(
-            fill=ggplot2::guide_legend(order=2),
-            color=ggplot2::guide_legend(order=1),
-            linetype=ggplot2::guide_legend(order=1))
+          ggplot2::scale_shape_manual(
+            name = NULL,
+            values = myShape)
+        
+        if(PI.identify.outlier & show.points){
+          g <- g +
+            ggplot2::guides(
+              shape=ggplot2::guide_legend(override.aes = list(color=c(color.points,color.obs.stat), size = c(3,3)), order=1),
+              color=ggplot2::guide_legend(order=2),
+              linetype=ggplot2::guide_legend(order=2),
+              fill=ggplot2::guide_legend(order=3))
+        }else if(PI.identify.outlier & !show.points){
+          g <- g +
+            ggplot2::guides(
+              shape=ggplot2::guide_legend(override.aes = list(color=color.obs.stat, size=3), order=1),
+              color=ggplot2::guide_legend(order=2),
+              linetype=ggplot2::guide_legend(order=2),
+              fill=ggplot2::guide_legend(order=3))
+        }else if(!PI.identify.outlier & show.points){
+          g <- g +
+            ggplot2::guides(
+              shape=ggplot2::guide_legend(override.aes = list(color=color.points, size=3), order=1),
+              color=ggplot2::guide_legend(order=2),
+              linetype=ggplot2::guide_legend(order=2),
+              fill=ggplot2::guide_legend(order=3))
+        }else{
+          g <- g +
+            ggplot2::guides(
+              color=ggplot2::guide_legend(order=1),
+              linetype=ggplot2::guide_legend(order=1),
+              fill=ggplot2::guide_legend(order=2))
+        }
       } else {
         if(smooth){
           myData <- vpc$stats
@@ -203,47 +269,127 @@ vpcplot.tidyvpcobj <- function(x, ...,
           myData <- vpc$stats[bininfo(vpc), on=onVar]
         }
         
+        # Add flag for outliers
         if(PI.identify.outlier){
-          myData$outLier <- ifelse(myData$y < myData$lo | myData$y > myData$hi, 1, 0)
+          myData <- myData[, outLier := ifelse(is.na(y), "good", ifelse(y<lo | y>hi, "Outlier", "good"))]
         }
         
+        # Start the plot object
         g <- ggplot2::ggplot(myData, ggplot2::aes(x = xbin))
         
+        # Create smooth or bin boxes
         if(smooth){
-          g <- g + ggplot2::geom_ribbon(ggplot2::aes(ymin=lo, ymax=hi, fill=qname, col=qname, group=qname), alpha=0.2, col=NA)
+          g <- g + 
+            ggplot2::geom_ribbon(ggplot2::aes(ymin=lo, ymax=hi, fill=qname, col=qname, group=qname), alpha=0.2, col=NA)
         }else{
-          g <- g + ggplot2::geom_rect(aes(xmin = xleft, xmax = xright, ymin = lo, ymax = hi, fill = qname, col = qname, group = qname), alpha = 0.3, col = NA)
+          g <- g + 
+            ggplot2::geom_rect(aes(xmin = xleft, xmax = xright, ymin = lo, ymax = hi, fill = qname, col = qname, group = qname), alpha = 0.3, col = NA)
         }
         
-        g <- g + 
-          # ggplot2::geom_line(ggplot2::aes(y=md, col=qname, group=qname)) +
-          ggplot2::geom_line(ggplot2::aes(y=y, linetype=qname, color = qname), size=1) +
-          ggplot2::geom_point(data = myData[myData$outLier==1,], ggplot2::aes(y=y), color = color.obs.stat, shape = 8, size=3) +
-          ggplot2::scale_fill_manual(
-            name=sprintf("%s%% CI of predicted percentiles", 100*vpc$conf.level),
-            values=myFill,
-            breaks=qlvls,
-            labels=qlbls) +
+        # Add simulated percentiles
+        g <- g + ggplot2::geom_line(ggplot2::aes(y=y, linetype=qname, color = qname), size=1)
+        
+        # Plot outliers
+        if(PI.identify.outlier){
+          g <- g + 
+            ggplot2::geom_point(data = filter(myData,outLier!="good"), ggplot2::aes(y=y, shape=outLier), color = color.obs.stat, size = 3)
+        }
+        
+        # Plot observed data points
+        if (show.points) {
+          points.dat <- copy(vpc$obs)
+          if (isTRUE(vpc$predcor)) {
+            if(isTRUE(vpc$loess.ypc)) {
+              points.dat[, y := l.ypc]
+            } else {
+              points.dat[, y := ypc]
+            }
+          }
+          
+          if(isTRUE(vpc$lnDV)) points.dat[, y := exp(y)]
+          
+          points.dat <- points.dat[!(blq|alq)]
+          g <- g + ggplot2::geom_point(data=points.dat[, fct := "Observation"], ggplot2::aes(x=x, y=y, shape=fct), color = color.points, size=1, alpha=0.4)
+        }
+        
+        # Adjust legends
+        g <- g + ggplot2::scale_fill_manual(
+          name=sprintf(fillTitle, 100*vpc$conf.level),
+          values=myFill,
+          breaks=qlvls,
+          labels=qlbls) +
           ggplot2::scale_color_manual(
-            name="Observed percentiles",
+            name=colLtyTitle,
             values=myCols,
             breaks=qlvls,
             labels=qlbls) +
           ggplot2::scale_linetype_manual(
-            name="Observed percentiles",
+            name=colLtyTitle,
             values=myLty,
             breaks=qlvls,
             labels=qlbls) +
-          ggplot2::guides(
-            fill=ggplot2::guide_legend(order=2),
-            color=ggplot2::guide_legend(order=1),
-            linetype=ggplot2::guide_legend(order=1))
+          ggplot2::scale_shape_manual(
+            name = NULL,
+            values = myShape)
+        
+        if(PI.identify.outlier & show.points){
+          g <- g +
+            ggplot2::guides(
+              shape=ggplot2::guide_legend(override.aes = list(color=c(color.points,color.obs.stat), size = c(3,3)), order=1),
+              color=ggplot2::guide_legend(order=2),
+              linetype=ggplot2::guide_legend(order=2),
+              fill=ggplot2::guide_legend(order=3))
+        }else if(PI.identify.outlier & !show.points){
+          g <- g +
+            ggplot2::guides(
+              shape=ggplot2::guide_legend(override.aes = list(color=color.obs.stat, size=3), order=1),
+              color=ggplot2::guide_legend(order=2),
+              linetype=ggplot2::guide_legend(order=2),
+              fill=ggplot2::guide_legend(order=3))
+        }else if(!PI.identify.outlier & show.points){
+          g <- g +
+            ggplot2::guides(
+              shape=ggplot2::guide_legend(override.aes = list(color=color.points, size=3), order=1),
+              color=ggplot2::guide_legend(order=2),
+              linetype=ggplot2::guide_legend(order=2),
+              fill=ggplot2::guide_legend(order=3))
+        }else{
+          g <- g +
+            ggplot2::guides(
+              color=ggplot2::guide_legend(order=1),
+              linetype=ggplot2::guide_legend(order=1),
+              fill=ggplot2::guide_legend(order=2))
+        }
       }
     } else {
       g <- ggplot2::ggplot(vpc$strat)
+      
+      if (show.points) {
+        points.dat <- copy(vpc$obs)
+        if (isTRUE(vpc$predcor)) {
+          if(isTRUE(vpc$loess.ypc)) {
+            points.dat[, y := l.ypc]
+          } else {
+            points.dat[, y := ypc]
+          }
+        }
+        
+        if(isTRUE(vpc$lnDV)) points.dat[, y := exp(y)]
+        
+        points.dat <- points.dat[!(blq|alq)]
+        g <- g + ggplot2::geom_point(data=points.dat[, fct := "Observation"], ggplot2::aes(x=x, y=y, shape=fct), color = color.points, size=1, alpha=0.4)
+        
+        g <- g + 
+          ggplot2::scale_shape_manual(
+            name = NULL,
+            values = myShape
+          ) +
+          ggplot2::guides(
+            shape=ggplot2::guide_legend(override.aes = list(color=color.points, size=3), order=1))
+      }
     }
     
-    g <- g + # eval(parse(text = paste0(custom.theme, "()"))) +
+    g <- g + 
       ggplot2::theme(
         legend.key.width=ggplot2::unit(2, "lines"),
         legend.position=legend.position,
@@ -252,21 +398,7 @@ vpcplot.tidyvpcobj <- function(x, ...,
         legend.margin=margin(t = 0, unit='cm')) +
       ggplot2::labs(x=xlab, y=ylab)
     
-    if (show.points) {
-      points.dat <- copy(vpc$obs)
-      if (isTRUE(vpc$predcor)) {
-        if(isTRUE(vpc$loess.ypc)) {
-          points.dat[, y := l.ypc]
-        } else {
-          points.dat[, y := ypc]
-        }
-      }
-      
-      if(isTRUE(vpc$lnDV)) points.dat[, y := exp(y)]
-      
-      points.dat <- points.dat[!(blq|alq)]
-      g <- g + ggplot2::geom_point(data=points.dat, ggplot2::aes(x=x, y=y), color = color.points, size=1, alpha=0.4)
-    }
+    
     
     if (show.boundaries) {
       if(is.null(vpc$rqss.obs.fits)) {
@@ -301,7 +433,7 @@ vpcplot.tidyvpcobj <- function(x, ...,
     #### Fixed by CA ####
     # Set factor levels if specified
     if(!is.null(cat.levels)){
-      cat.levels  <- paste0("prob",cat.levels)
+      cat.levels  <- paste0("prop",cat.levels)
       
       if(!any(levels(vpc$stats$pname) %in% cat.levels)) stop("At least one of the values in cat.levels must match one of the category levels that are present in the data.\n")
       
@@ -309,7 +441,7 @@ vpcplot.tidyvpcobj <- function(x, ...,
       
       if(length(cat.levels) != length(cat.labels)) stop("Length of cat.levels does not match the length of cat.labels.\n")
       
-      if(!is.null(cat.labels.color) && length(cat.labels) != length(cat.labels.color)) stop("Length of cat.levels does not match the length of cat.labels.color.\n")
+      if(!is.null(cat.labels.color) && length(cat.levels) != length(cat.labels.color)) stop("Length of cat.levels does not match the length of cat.labels.color.\n")
       
       length(levels(vpc$stats$pname))
       
@@ -326,7 +458,7 @@ vpcplot.tidyvpcobj <- function(x, ...,
     #### Fixed by CA ####
     # Set xlab and ylab
     if(!is.null(ylab)){
-      if(is.na(ylab)) ylab <- sprintf("Observed/Simulated probabilities with %s%% CI", 100*vpc$conf.level)
+      if(is.na(ylab)) ylab <- sprintf("Observed/Simulated proportions with %s%% CI", 100*vpc$conf.level)
     }
     if(!is.null(xlab)){
       if(is.na(xlab)) xlab <- "Time"

@@ -11,11 +11,17 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 options(datatable.print.nrows = 8)
 library(pmxvpc)
+suppressPackageStartupMessages(library(pmxdata, lib.loc = "~/R/R-3.5.3/extraPackages/pmxdata_1.0.5/"))
 library(tidyverse)
 library(magrittr)
 library(data.table)
+library(ggpubr)
 set.seed(1014)
+
+# render("pmxvpc_cont.Rmd", output_format = "pdf_document", output_file = "pmxvpc_cont.pdf")
+# render("pmxvpc_cont.Rmd", output_format = "html_document", output_file = "pmxvpc_cont.html")
 ```
+
 
 # Introduction
 
@@ -36,7 +42,6 @@ set.seed(1014)
 * An observed dataset that includes x & y variables, typically TIME & DV.
 
 * A simulated dataset that includes x & y variables, typically TIME & DV.\
-
 
 
 **Additional options that may be used prior to the calculation of VPC statistics:**
@@ -79,10 +84,41 @@ set.seed(1014)
 * By using ggplot2 graphics engine to visualize the results of the VPC.
 
 
+## Read observed and simulated data using `pmxdata` package
+
+In this section, we will demonstrate how to read the observed and the simulated data files using `pmxdata` package, as it is implemented in the report template. Later these imported data objects can be used in the `pmxvpc` package.
+
+```{r message=FALSE}
+finalRun          <- 7
+finalVPCRun       <- 7
+modDevDir         <- system.file("extdata","REP-data", package="pmxvpc")
+FactorsColorsDir  <- system.file("extdata","REP-data", package="pmxvpc")
+FactorsColorsFile <- "FactorsColors.csv"
+
+### Read observed data from xptab (output from NONMEM estimation step)
+finalGOFdata <- pmxdata::gof_data(runno          = finalRun,
+                                  modDevDir      = modDevDir,
+                                  fileType       = "xptab",
+                                  asCsv          = FALSE,
+                                  factorFilename = file.path(FactorsColorsDir,FactorsColorsFile))
+
+odata <- pmxdata::plot_data(finalGOFdata, addFactors = TRUE)
+
+### Read simulation data (output from NONMEM simulation step)
+finalSIMdata <- pmxdata::sim_obj(runno          = finalVPCRun,
+                                 modDevDir      = modDevDir,
+                                 fileType       = "vpctab",
+                                 asCsv          = FALSE,
+                                 factorFilename = file.path(FactorsColorsDir,FactorsColorsFile))
+
+sdata <- pmxdata::sim_data(finalSIMdata, addFactors = TRUE)
+sdata <- sdata %>% filter(EVID==0) 
+```
+
 
 # Example data
 
-To explore the functionality of `pmxvpc`, we'll use an altered version of obs_data(`vpc::simple_data$obs`) & sim_data(`vpc::simple_data$sim`) from the vpc package. These datasets contains all necessary variables to explore the functionality of `pmxvpc` including:
+There are two data sets, (i) `obs_data` for observed data, and (ii) `sim_data` for simulated data, which will be used to explore the functionality of `pmxvpc` package. These data sets contains all necessary variables to explore the functionality of `pmxvpc` including:
 
 * DV (y variable)
 
@@ -112,6 +148,14 @@ To explore the functionality of `pmxvpc`, we'll use an altered version of obs_da
 
 See `pmxvpc::obs_data` and `pmxvpc::sim_data` for example data structure.\
 
+
+## Example data sets
+
+In this vignettes, the example data sets available within `pmxvpc` package will be used for the examples here onwards. There are two  example data sets available within this package for continuous vpc:
+
+* obs_data -- observed data for continuous vpc
+
+* sim_data -- simulated data for continuous vpc\
 
 
 ## Snapshot of the example observed data
@@ -444,6 +488,38 @@ vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
 ```
 
 
+## Special data requirement for simultaneous use of `censoring` and `predcorrect`
+
+If `censoring` and `predcorrect` options are used in combination, after the implementations of the prediction correction, the real and simulated observations outside the boundaries of lloq and uloq are removed for statistical calculations.
+
+In this case, both observed and simulated data must contain the data variables used for the censoring.\
+
+
+```{r fig.width = 9, fig.height = 6, out.width=450, warning=FALSE}
+library(ggplot2)
+
+# Create copies of the example data
+my_obs_data <- copy(obs_data)
+my_sim_data <- copy(sim_data)
+
+# Create STUDY variable in the simulated data
+my_sim_data$STUDY <- rep(my_obs_data$STUDY, nrow(sim_data)/nrow(obs_data))
+
+# Create study specific LLOQ variable in both observed and simulated data
+my_obs_data$LLOQ <- my_obs_data[, ifelse(STUDY == "Study A", 50, 25)]
+my_sim_data$LLOQ <- my_sim_data[, ifelse(STUDY == "Study A", 50, 25)]
+
+
+vpc <- observed(my_obs_data, x = TIME, yobs = DV) %>% 
+  simulated(my_sim_data, ysim = DV) %>% 
+  stratify(~GENDER) %>% 
+  binning(bin = NTIME) %>% 
+  predcorrect(pred=PRED) %>% 
+  vpcstats()
+```
+
+
+
 
 ## `vpcplot()`
 
@@ -484,7 +560,7 @@ vpcplot(vpc, smooth = FALSE)
 ```
 
 
-Plot VPC results using `vpcplot()`) and add LLOQ information using external `ggplot` code\
+Plot VPC results using `vpcplot()` and add LLOQ information using external `ggplot` code\
 
 ```{r warning = FALSE, fig.width = 9, fig.height = 6, out.width=450}
 obs_data$LLOQ <- obs_data[, ifelse(STUDY == "Study A", 50, 25)]
@@ -546,6 +622,7 @@ While the built in `vpcplot()` function make it easy to quickly visualize the de
 ```{r fig.width = 9, fig.height = 6, out.width=450, warning=FALSE}
 library(ggplot2)
 obs_data$LLOQ <- obs_data[, ifelse(STUDY == "Study A", 50, 25)]
+
 
 vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
   simulated(sim_data, ysim = DV) %>%
@@ -727,3 +804,36 @@ ggplot(vpc$pctblq) +
   geom_line(aes(x = xbin, y = md), color = "red") +
   labs(x= "TIME", y= "% BLQ")
 ```
+
+
+
+
+The example below shows that we can combine two different vpc related plots into one using ggarrange. In the top row, plot VPC results using `vpcplot()` and add LLOQ information using external `ggplot` code., while in the bottom row plot the percentage of data below the limit of quantification across bins.\
+
+```{r warning = FALSE, fig.width = 9, fig.height = 6, out.width=450}
+obs_data$LLOQ <- obs_data[, ifelse(STUDY == "Study A", 50, 25)]
+
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
+  simulated(sim_data, ysim = DV) %>% 
+  censoring(blq = DV < LLOQ, lloq = LLOQ) %>% 
+  stratify(~STUDY) %>% 
+  binning(bin = NTIME) %>% 
+  vpcstats(qpred = c(0.1, 0.5, 0.9))
+
+p1 <- vpcplot(vpc) + 
+  geom_hline(data = unique(vpc$data[, .(LLOQ), by = "STUDY"]),
+             aes(yintercept=LLOQ), linetype="dotted", size=1) + 
+  geom_text(data = unique(vpc$data[, .(LLOQ), by = "STUDY"]),
+            aes(x = 10, y = LLOQ, label = paste("LLOQ", LLOQ, sep = "="), ),
+            vjust = 2, hjust = 1)
+
+p2 <- ggplot(vpc$pctblq) +
+  facet_grid(~STUDY) +
+  geom_ribbon(aes(x = xbin, ymin= lo, ymax = hi), fill = "red", alpha = .2) +
+  geom_line(aes(x = xbin, y = y)) +
+  geom_line(aes(x = xbin, y = md), color = "red") +
+  labs(x= "TIME", y= "% BLQ")
+
+ggpubr::ggarrange(p1, p2, nrow = 2, heights = c(3, 1))
+```
+

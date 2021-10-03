@@ -8,7 +8,7 @@
 vpcstats(o, ...)
 
 \method{vpcstats}{tidyvpcobj}(o, vpc.type = c("continuous",
-  "categorical"), qpred = c(0.05, 0.5, 0.95), ..., conf.level = 0.95,
+  "categorical"), qpred = c(0.05, 0.5, 0.95), ..., conf.level = 0.9,
   quantile.type = 7)
 }
 \arguments{
@@ -20,9 +20,11 @@ vpcstats(o, ...)
 \code{"continuous"}(Default), \code{"categorical"}}
 
 \item{qpred}{Numeric vector of length 3 specifying quantile prediction
-interval. Only applicable for \code{vpc.type = "continuous"}}
+interval, default is \strong{c(0.05, 0.5, 0.95)}. Only applicable for
+\code{vpc.type = "continuous"}}
 
-\item{conf.level}{Numeric specifying confidence level}
+\item{conf.level}{Numeric specifying confidence level, default is
+\strong{0.9}}
 
 \item{quantile.type}{Numeric indicating quantile type. See
 \code{\link[stats]{quantile}}}

@@ -14,6 +14,7 @@ vpcplot(x, ...)
   cat.obs.color = "red", cat.fct.obs.color = "red",
   cat.fct.sim.color = "cadetblue", show.points = FALSE,
   color.points = "cadetblue", color.obs.stat = "red",
+  lty.obs.stat = c("dashed", "solid", "dashed"),
   color.sim.stat = c("cadetblue", "red", "cadetblue"), xlab = NA,
   ylab = NA, legend.position = "top", facet = FALSE,
   facet.scales = "free", facet.label = FALSE, logy = FALSE,
@@ -79,6 +80,10 @@ default is \strong{FALSE}}
 
 \item{color.obs.stat}{Color for the percentiles of the observed data for
 continuous vpc. Default is \strong{"red"}}
+
+\item{lty.obs.stat}{A character vector of linetypes for the percentiles, from
+low to high of the observed data for continuous vpc. Default is
+\strong{c("dashed","solid","dashed")}}
 
 \item{color.sim.stat}{A character vector of colors for the percentiles and
 the confidence intervals, from low to high of the simulated data for

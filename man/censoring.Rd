@@ -15,20 +15,33 @@ censoring(o, ...)
 
 \item{...}{Other arguments to include}
 
-\item{blq}{blq variable if present in observed data}
+\item{blq}{logical variable based on DV value to derive a logical TRUE/FALSE
+column in the data, e.g. \code{blq = DV < 10}, where 10 is the
+user-specified LLOQ value. LLOQ value can also be specified using lloq
+column in the data, e.g. \code{blq = DV < LLOQ}, where LLOQ is a column
+present in both observed and simulated data with the lloq value(s). For
+complex lloq definition (e.g. study specific or compound specific), user
+must use the latter option (LLOQ value predefined in a data column) instead
+of providing a complex logical expression.}
 
-\item{lloq}{lloq variable if present in observed data. Use numeric to specify lloq value}
+\item{lloq}{lloq variable if present in observed data. Either use numeric to
+specify lloq value (e.g. \code{lloq = 10}) or specify a column in both
+observed and simulated data that contains lloq value(s) (e.g. \code{lloq =
+LLOQ})}
 
 \item{alq}{logical variable indicating above limit of quantification}
 
-\item{uloq}{number or numeric variable in data indicating the upper limit of quantification}
+\item{uloq}{number or numeric variable in data indicating the upper limit of
+quantification}
 
 \item{data}{observed data supplied in \code{observed()} function}
 }
 \value{
-Updates \code{obs} \code{data.frame} in \code{tidypcobj} with censored values for observed data which includes \code{lloq} and \code{uloq} specified 
- values for lower/upper limit of quantification. Logicals for \code{blq} and \code{alq} are returned which indicate whether the DV value lies below/above limit 
- of quantification.
+Updates \code{obs} \code{data.frame} in \code{tidypcobj} with
+  censored values for observed data which includes \code{lloq} and
+  \code{uloq} specified values for lower/upper limit of quantification.
+  Logicals for \code{blq} and \code{alq} are returned which indicate whether
+  the DV value lies below/above limit of quantification.
 }
 \description{
 Censoring observed data for Visual Predictive Check (VPC)
@@ -45,9 +58,10 @@ vpc <- observed(obs_data, x=TIME, y=DV) \%>\%
     binning(bin = "pam", nbins = 5) \%>\%
     vpcstats()
 
-#Using LLOQ variable in data with different values of LLOQ by Study:
+# Using LLOQ variable in data with different values of LLOQ by Study:
 
 obs_data$LLOQ <- obs_data[, ifelse(STUDY == "Study A", 50, 25)]
+sim_data$LLOQ <- sim_data[, ifelse(STUDY == "Study A", 50, 25)]
 
 vpc <- observed(obs_data, x=TIME, y=DV) \%>\%
     simulated(sim_data, y=DV) \%>\%
