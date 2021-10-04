@@ -1036,10 +1036,10 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
         alqsim  <- FALSE
         uloqsim <- Inf
         
-        if (!is.null(blqCond)) blqsim  <- rlang::eval_tidy(blqCond, o$simdata)
-        if (!is.null(mylloq))  lloqsim <- rlang::eval_tidy(mylloq, o$simdata)
-        if (!is.null(alqCond)) alqsim  <- rlang::eval_tidy(alqCond, o$simdata)
-        if (!is.null(myuloq))  uloqsim <- rlang::eval_tidy(myuloq, o$simdata)
+        if (!is.null(o$blqCond)) blqsim  <- rlang::eval_tidy(o$blqCond, o$simdata)
+        # if (!is.null(o$mylloq))  lloqsim <- rlang::eval_tidy(o$mylloq, o$simdata)
+        if (!is.null(o$alqCond)) alqsim  <- rlang::eval_tidy(o$alqCond, o$simdata)
+        # if (!is.null(o$myuloq))  uloqsim <- rlang::eval_tidy(o$myuloq, o$simdata)
         
         .blqsim  <- blqsim
         .lloqsim <- lloqsim
