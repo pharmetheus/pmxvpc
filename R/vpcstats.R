@@ -1074,6 +1074,7 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
         
         # Remove the newly added columns (DV and blq) from sim, stratbin and .stratbinrepl
         sim[, blq := NULL]
+        o$.stratbin[, blq := NULL]
         stratbin[, blq := NULL]
         .stratbinrepl[, blq := NULL]
       }
@@ -1101,6 +1102,7 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
         
         # Remove the newly added columns (DV and alq) from sim, stratbin and .stratbinrepl
         sim[, blq := NULL]
+        o$.stratbin[, blq := NULL]
         stratbin[, alq := NULL]
         .stratbinrepl[, alq := NULL]
       }

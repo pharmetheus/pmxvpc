@@ -512,6 +512,7 @@ my_sim_data$LLOQ <- my_sim_data[, ifelse(STUDY == "Study A", 50, 25)]
 
 vpc <- observed(my_obs_data, x = TIME, yobs = DV) %>% 
   simulated(my_sim_data, ysim = DV) %>% 
+  censoring(BLQ = (DV < LLOQ), lloq = LLOQ) %>% 
   stratify(~GENDER) %>% 
   binning(bin = NTIME) %>% 
   predcorrect(pred=PRED) %>% 
@@ -547,7 +548,7 @@ vpcplot(vpc, logy = TRUE)
 ```
 
 
-Plot VPC results using rectangles without smooth (set `smooth = FALSE` inside `vpcplot()`)\
+Plot VPC results using smooth (set `smooth = TRUE` inside `vpcplot()`)\
 
 ```{r warning = FALSE, fig.width = 9, fig.height = 6, out.width=450}
 vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
@@ -556,7 +557,7 @@ vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
   binning(bin = NTIME) %>% 
   vpcstats()
 
-vpcplot(vpc, smooth = FALSE)
+vpcplot(vpc, smooth = TRUE)
 ```
 
 
