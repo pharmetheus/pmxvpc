@@ -77,15 +77,29 @@
 #'   \strong{FALSE}
 #' @param PI.identify.outlier if \strong{TRUE} the outlying percentiles of the
 #'   observations are shown. Default is \strong{FALSE}.
+#' @param add.stamp if \strong{TRUE} adds a stamp with the source directory and
+#'   time of generation at the bottom of the plot using \code{\link{add_stamp}}
+#'   function. Default is \strong{FALSE}. If there is any variable defined in
+#'   the global environment with the same name, ie. \code{add.stamp}, this
+#'   argument will assume the globally defined value of \code{add.stamp}, unless
+#'   \code{add.stamp} argument is explicitly defined when this function is
+#'   called.
+#' @param ... is the additional optional arguments compatible with
+#'   \code{\link{add_stamp}}
+#'   
 #' @return A `ggplot` object.
+#' 
 #' @seealso \code{ggplot}
+#' 
 #' @export vpcplot
+#' 
+
 vpcplot <- function(x, ...) UseMethod("vpcplot")
 
 #' @rdname vpcplot
 #' @export
 
-vpcplot.tidyvpcobj <- function(x, ..., 
+vpcplot.tidyvpcobj <- function(x,
                                show.boundaries = TRUE, 
                                show.stats = !is.null(x$stats), 
                                only.median = FALSE, 
@@ -110,7 +124,17 @@ vpcplot.tidyvpcobj <- function(x, ...,
                                facet.label = FALSE, 
                                logy = FALSE, 
                                smooth = FALSE,
-                               PI.identify.outlier = FALSE) {
+                               PI.identify.outlier = FALSE,
+                               add.stamp = FALSE,
+                               ...) {
+  
+  # Adjust add.stamp if needed
+  if ("add.stamp" %in% ls(envir = .GlobalEnv) & missing(add.stamp)){
+    add.stamp <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    add.stamp
+  }
+  
   
   xbin <- lo <- hi <- qname <- md <- y <- xleft <- xright <- ypc <- l.ypc <- bin <- blq <- alq <- pname <-  NULL
   . <- list
@@ -570,6 +594,11 @@ vpcplot.tidyvpcobj <- function(x, ...,
         legend.margin = margin(t = 0, unit='cm')) +
       ggplot2::labs(x = xlab, y = ylab)
   }
+  
+  if(add.stamp){
+    g <- add_stamp(g, print = print, ...)
+  }
+  
   g
 }
 
