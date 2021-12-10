@@ -7,9 +7,16 @@
 \usage{
 binless(o, ...)
 
-\method{binless}{tidyvpcobj}(o, optimize = TRUE,
-  optimization.interval = c(0, 7), loess.ypc = FALSE, lambda = NULL,
-  span = NULL, sp = NULL, ...)
+\method{binless}{tidyvpcobj}(
+  o,
+  optimize = TRUE,
+  optimization.interval = c(0, 7),
+  loess.ypc = FALSE,
+  lambda = NULL,
+  span = NULL,
+  sp = NULL,
+  ...
+)
 }
 \arguments{
 \item{o}{tidyvpc object}

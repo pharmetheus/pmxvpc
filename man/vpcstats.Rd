@@ -7,9 +7,14 @@
 \usage{
 vpcstats(o, ...)
 
-\method{vpcstats}{tidyvpcobj}(o, vpc.type = c("continuous",
-  "categorical"), qpred = c(0.05, 0.5, 0.95), ..., conf.level = 0.9,
-  quantile.type = 7)
+\method{vpcstats}{tidyvpcobj}(
+  o,
+  vpc.type = c("continuous", "categorical"),
+  qpred = c(0.05, 0.5, 0.95),
+  ...,
+  conf.level = 0.9,
+  quantile.type = 7
+)
 }
 \arguments{
 \item{o}{tidyvpc object}

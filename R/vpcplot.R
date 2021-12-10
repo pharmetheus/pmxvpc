@@ -87,6 +87,8 @@
 #' @param ... is the additional optional arguments compatible with
 #'   \code{\link{add_stamp}}
 #'   
+#'   @importFrom PhRame add_stamp
+#'   
 #' @return A `ggplot` object.
 #' 
 #' @seealso \code{ggplot}
@@ -596,7 +598,7 @@ vpcplot.tidyvpcobj <- function(x,
   }
   
   if(add.stamp){
-    g <- add_stamp(g, print = print, ...)
+    g <- add_stamp(g, ...)
   }
   
   g

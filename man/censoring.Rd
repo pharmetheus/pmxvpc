@@ -7,8 +7,7 @@
 \usage{
 censoring(o, ...)
 
-\method{censoring}{tidyvpcobj}(o, blq, lloq, alq, uloq, data = o$data,
-  ...)
+\method{censoring}{tidyvpcobj}(o, blq, lloq, alq, uloq, data = o$data, ...)
 }
 \arguments{
 \item{o}{tidyvpc object}

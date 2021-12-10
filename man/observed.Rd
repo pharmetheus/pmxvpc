@@ -7,8 +7,18 @@
 \usage{
 observed(o, ...)
 
-\method{observed}{data.frame}(o, x, yobs, pred = NULL, blq = NULL,
-  lloq = -Inf, alq = NULL, uloq = Inf, logDV = FALSE, ...)
+\method{observed}{data.frame}(
+  o,
+  x,
+  yobs,
+  pred = NULL,
+  blq = NULL,
+  lloq = -Inf,
+  alq = NULL,
+  uloq = Inf,
+  logDV = FALSE,
+  ...
+)
 }
 \arguments{
 \item{o}{data.frame or data.table of observation data}

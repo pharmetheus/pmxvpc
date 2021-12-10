@@ -7,21 +7,44 @@
 \usage{
 vpcplot(x, ...)
 
-\method{vpcplot}{tidyvpcobj}(x, ..., show.boundaries = TRUE,
-  show.stats = !is.null(x$stats), only.median = FALSE,
-  only.outer.pcnl = FALSE, cat.levels = NULL, cat.labels = NULL,
-  cat.labels.color = NULL, cat.labels.lty = NULL,
-  cat.obs.color = "red", cat.fct.obs.color = "red",
-  cat.fct.sim.color = "cadetblue", show.points = FALSE,
-  color.points = "cadetblue", color.obs.stat = "red",
+\method{vpcplot}{tidyvpcobj}(
+  x,
+  show.boundaries = TRUE,
+  show.stats = !is.null(x$stats),
+  only.median = FALSE,
+  only.outer.pcnl = FALSE,
+  cat.levels = NULL,
+  cat.labels = NULL,
+  cat.labels.color = NULL,
+  cat.labels.lty = NULL,
+  cat.obs.color = "red",
+  cat.fct.obs.color = "red",
+  cat.fct.sim.color = "cadetblue",
+  show.points = FALSE,
+  color.points = "cadetblue",
+  color.obs.stat = "red",
   lty.obs.stat = c("dashed", "solid", "dashed"),
-  color.sim.stat = c("cadetblue", "red", "cadetblue"), xlab = NA,
-  ylab = NA, legend.position = "top", facet = FALSE,
-  facet.scales = "free", facet.label = FALSE, logy = FALSE,
-  smooth = TRUE, PI.identify.outlier = FALSE)
+  color.sim.stat = c("cadetblue", "red", "cadetblue"),
+  xlab = NA,
+  ylab = NA,
+  legend.position = "top",
+  facet = FALSE,
+  facet.scales = "free",
+  facet.label = FALSE,
+  logy = FALSE,
+  smooth = FALSE,
+  PI.identify.outlier = FALSE,
+  add.stamp = FALSE,
+  ...
+)
 }
 \arguments{
 \item{x}{A VPC object.}
+
+\item{...}{is the additional optional arguments compatible with
+\code{\link{add_stamp}}
+
+@importFrom PhRame add_stamp}
 
 \item{show.boundaries}{If \code{TRUE} the bin boundary be displayed, default
 is \strong{TRUE}}
@@ -116,10 +139,18 @@ is \strong{FALSE}.}
 \item{smooth}{if \code{TRUE} the plotting is performed using smooth by
 connecting bin midpoints. If \code{FALSE} shows bins as rectangular boxes.
 This option is availabe only for continuous vpc with binning. Default is
-\strong{TRUE}}
+\strong{FALSE}}
 
 \item{PI.identify.outlier}{if \strong{TRUE} the outlying percentiles of the
 observations are shown. Default is \strong{FALSE}.}
+
+\item{add.stamp}{if \strong{TRUE} adds a stamp with the source directory and
+time of generation at the bottom of the plot using \code{\link{add_stamp}}
+function. Default is \strong{FALSE}. If there is any variable defined in
+the global environment with the same name, ie. \code{add.stamp}, this
+argument will assume the globally defined value of \code{add.stamp}, unless
+\code{add.stamp} argument is explicitly defined when this function is
+called.}
 }
 \value{
 A `ggplot` object.

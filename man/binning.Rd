@@ -7,8 +7,19 @@
 \usage{
 binning(o, ...)
 
-\method{binning}{tidyvpcobj}(o, bin, data = o$data, xbin = "xmedian",
-  centers, breaks, nbins, altx, stratum = NULL, by.strata = TRUE, ...)
+\method{binning}{tidyvpcobj}(
+  o,
+  bin,
+  data = o$data,
+  xbin = "xmedian",
+  centers,
+  breaks,
+  nbins,
+  altx,
+  stratum = NULL,
+  by.strata = TRUE,
+  ...
+)
 }
 \arguments{
 \item{o}{tidyvpc object}
