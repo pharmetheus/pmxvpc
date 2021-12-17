@@ -32,7 +32,8 @@ Suggests:
     vpc,
     ggpubr,
     rmarkdown,
-    testthat (>= 2.1.0)
+    testthat (>= 2.1.0),
+	PhRame
 License: PMX
 LazyData: true
 Encoding: UTF-8
