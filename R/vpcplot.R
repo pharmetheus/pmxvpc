@@ -558,10 +558,10 @@ vpcplot.tidyvpcobj <- function(x,
                color = guide_legend(order = 1)) +
         ggplot2::theme(legend.box = "horizontal")
     }else{
-      if(is.null(cat.labels.color))  myCols <- .get_colors(length(levels(vpc$stats$pname)))
+      if(is.null(cat.labels.color))  myCols <- pmxvpc:::.get_colors(length(levels(vpc$stats$pname)))
       if(!is.null(cat.labels.color)) myCols <- cat.labels.color
       
-      if(is.null(cat.labels.lty))  myLty <- .get_lines(length(levels(vpc$stats$pname)))
+      if(is.null(cat.labels.lty))  myLty <- pmxvpc:::.get_lines(length(levels(vpc$stats$pname)))
       if(!is.null(cat.labels.lty)) myLty <- cat.labels.lty
       
       g <- g + 
