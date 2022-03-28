@@ -71,8 +71,7 @@ observed.data.frame <- function(o,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
@@ -136,8 +135,7 @@ simulated.tidyvpcobj <- function(o,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
@@ -227,8 +225,7 @@ censoring.tidyvpcobj <- function(o, blq, lloq, alq, uloq, data=o$data,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
@@ -368,8 +365,7 @@ stratify.tidyvpcobj <- function(o, formula, data=o$data,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
@@ -494,8 +490,7 @@ binning.tidyvpcobj <- function(o, bin, data=o$data, xbin="xmedian", centers, bre
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
@@ -765,8 +760,7 @@ binless.tidyvpcobj <- function(o, optimize = TRUE, optimization.interval = c(0,7
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
@@ -877,8 +871,7 @@ predcorrect.tidyvpcobj <- function(o, pred, data=o$data, log=FALSE,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
@@ -941,8 +934,7 @@ nopredcorrect.tidyvpcobj <- function(o,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
@@ -1001,8 +993,7 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
@@ -1362,8 +1353,7 @@ update.tidyvpcobj <- function(object,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
@@ -1394,8 +1384,7 @@ print.tidyvpcobj <- function(x,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
@@ -1428,8 +1417,7 @@ print.tidyvpcobj <- function(x,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
@@ -1671,8 +1659,7 @@ bininfo.tidyvpcobj <- function(o, by.strata=o$bin.by.strata,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
@@ -1757,8 +1744,7 @@ cut_at <- function(breaks,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))
@@ -1792,8 +1778,7 @@ nearest <- function(centers,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))
@@ -1824,8 +1809,7 @@ bin_by_ntile <- function(nbins,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))
@@ -1856,8 +1840,7 @@ bin_by_eqcut <- function(nbins,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))
@@ -1887,8 +1870,7 @@ bin_by_pam <- function(nbins,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))
@@ -1921,8 +1903,7 @@ bin_by_classInt <- function(style, nbins=NULL,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))
@@ -2002,8 +1983,7 @@ check_order <- function(obs, sim, tol=1e-5,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))
@@ -2039,8 +2019,7 @@ check_order <- function(obs, sim, tol=1e-5,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))
@@ -2080,8 +2059,7 @@ check_order <- function(obs, sim, tol=1e-5,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
@@ -2111,8 +2089,7 @@ check_order <- function(obs, sim, tol=1e-5,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))
@@ -2152,8 +2129,7 @@ check_order <- function(obs, sim, tol=1e-5,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
@@ -2183,8 +2159,7 @@ check_order <- function(obs, sim, tol=1e-5,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))
@@ -2224,8 +2199,7 @@ check_order <- function(obs, sim, tol=1e-5,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
@@ -2245,7 +2219,7 @@ check_order <- function(obs, sim, tol=1e-5,
 
 binlessaugment <- function(o, qpred = c(0.05, 0.50, 0.95), interval = c(0,7), loess.ypc = FALSE,
                            save.script = FALSE,
-                           logName = NULL.
+                           logName = NULL,
                            ...) {
   
   # Adjust save.script if needed
@@ -2256,8 +2230,7 @@ binlessaugment <- function(o, qpred = c(0.05, 0.50, 0.95), interval = c(0,7), lo
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
@@ -2427,8 +2400,7 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
@@ -2586,8 +2558,7 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))
@@ -2610,8 +2581,7 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))
@@ -2635,8 +2605,7 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))
@@ -2676,8 +2645,7 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))
@@ -2707,6 +2675,23 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
 
 # Internal Function
 .fitsim <- function(sim, llam.qpred, span = NULL, qpred, qconf, l.ypc = FALSE, log = FALSE, 
+                    save.script = FALSE,
+                    logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   . <- list
   rqsslo <- rqssmed <- rqsshi <- y <- pred <- repl <- NULL
   qnames <- paste0("q", as.character(qpred))
@@ -2760,8 +2745,7 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))
@@ -2843,8 +2827,7 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))
@@ -2877,8 +2860,7 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
@@ -2914,8 +2896,7 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))
@@ -2942,8 +2923,7 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))
@@ -2971,8 +2951,7 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))
@@ -2998,8 +2977,7 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))

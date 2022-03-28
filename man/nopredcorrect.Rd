@@ -7,7 +7,7 @@
 \usage{
 nopredcorrect(o, ...)
 
-\method{nopredcorrect}{tidyvpcobj}(o, ...)
+\method{nopredcorrect}{tidyvpcobj}(o, save.script = FALSE, logName = NULL, ...)
 }
 \arguments{
 \item{o}{tidyvpcobj}

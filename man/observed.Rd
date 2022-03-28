@@ -17,6 +17,8 @@ observed(o, ...)
   alq = NULL,
   uloq = Inf,
   logDV = FALSE,
+  save.script = FALSE,
+  logName = NULL,
   ...
 )
 }

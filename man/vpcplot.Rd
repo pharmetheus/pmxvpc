@@ -35,6 +35,8 @@ vpcplot(x, ...)
   smooth = FALSE,
   PI.identify.outlier = FALSE,
   add.stamp = FALSE,
+  save.script = FALSE,
+  logName = NULL,
   ...
 )
 }
@@ -42,9 +44,7 @@ vpcplot(x, ...)
 \item{x}{A VPC object.}
 
 \item{...}{is the additional optional arguments compatible with
-\code{\link{add_stamp}}
-
-@importFrom PhRame add_stamp}
+\code{\link{add_stamp}}}
 
 \item{show.boundaries}{If \code{TRUE} the bin boundary be displayed, default
 is \strong{TRUE}}
@@ -151,6 +151,10 @@ the global environment with the same name, ie. \code{add.stamp}, this
 argument will assume the globally defined value of \code{add.stamp}, unless
 \code{add.stamp} argument is explicitly defined when this function is
 called.}
+
+\item{save.script}{If \strong{TRUE} adds a stamp with the source directory and
+time of generation at the bottom of the plot using \code{\link{add_stamp}}
+function. Default is \strong{FALSE}.}
 }
 \value{
 A `ggplot` object.

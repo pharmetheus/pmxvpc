@@ -7,7 +7,15 @@
 \usage{
 npde(o, ...)
 
-\method{npde}{tidyvpcobj}(o, id, data = o$data, smooth = FALSE, ...)
+\method{npde}{tidyvpcobj}(
+  o,
+  id,
+  data = o$data,
+  smooth = FALSE,
+  save.script = FALSE,
+  logName = NULL,
+  ...
+)
 }
 \arguments{
 \item{o}{A tidyvpc object.}

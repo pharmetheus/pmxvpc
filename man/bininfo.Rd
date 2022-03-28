@@ -7,7 +7,13 @@
 \usage{
 bininfo(o, ...)
 
-\method{bininfo}{tidyvpcobj}(o, by.strata = o$bin.by.strata, ...)
+\method{bininfo}{tidyvpcobj}(
+  o,
+  by.strata = o$bin.by.strata,
+  save.script = FALSE,
+  logName = NULL,
+  ...
+)
 }
 \arguments{
 \item{o}{An object.}

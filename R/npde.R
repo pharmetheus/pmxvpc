@@ -60,8 +60,7 @@ npde.tidyvpcobj <- function(o,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))

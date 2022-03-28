@@ -11,9 +11,11 @@ vpcstats(o, ...)
   o,
   vpc.type = c("continuous", "categorical"),
   qpred = c(0.05, 0.5, 0.95),
-  ...,
   conf.level = 0.9,
-  quantile.type = 7
+  quantile.type = 7,
+  save.script = FALSE,
+  logName = NULL,
+  ...
 )
 }
 \arguments{

@@ -4,7 +4,7 @@
 \alias{print.tidyvpcobj}
 \title{Print a \code{tidyvpcobj}.}
 \usage{
-\method{print}{tidyvpcobj}(x, ...)
+\method{print}{tidyvpcobj}(x, save.script = FALSE, logName = NULL, ...)
 }
 \arguments{
 \item{x}{An object.}

@@ -18,6 +18,8 @@ binning(o, ...)
   altx,
   stratum = NULL,
   by.strata = TRUE,
+  save.script = FALSE,
+  logName = NULL,
   ...
 )
 }

@@ -143,8 +143,7 @@ vpcplot.tidyvpcobj <- function(x,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
@@ -637,7 +636,7 @@ vpcplot.tidyvpcobj <- function(x,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          as.character() %>% 
                          str_remove("()")), 
                   as.list(environment()))
@@ -680,8 +679,7 @@ vpcplot.tidyvpcobj <- function(x,
   }
   
   if(save.script){
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>% 
+    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
                          str_remove("()")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))
