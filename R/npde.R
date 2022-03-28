@@ -44,8 +44,29 @@ npde <- function(o, ...) UseMethod("npde")
 
 #' @rdname npde
 #' @export
-npde.tidyvpcobj <- function(o, id, data=o$data, smooth=FALSE, ...) {
-
+npde.tidyvpcobj <- function(o,
+                            id,
+                            data = o$data,
+                            smooth = FALSE,
+                            save.script = FALSE,
+                            logName = NULL,
+                            ...) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
+  
   obs <- rn <- y <- iter <- NULL
   
   if (missing(id)) {

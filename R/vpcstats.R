@@ -50,7 +50,34 @@ observed <- function(o, ...) UseMethod("observed")
 
 #' @rdname observed
 #' @export
-observed.data.frame <- function(o, x, yobs, pred=NULL, blq=NULL, lloq=-Inf, alq=NULL, uloq=Inf, logDV = FALSE, ...) {
+observed.data.frame <- function(o,
+                                x,
+                                yobs,
+                                pred = NULL,
+                                blq = NULL,
+                                lloq = -Inf,
+                                alq = NULL,
+                                uloq = Inf,
+                                logDV = FALSE,
+                                save.script = FALSE,
+                                logName = NULL,
+                                ...) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
+  
   data <- o
   
   x    <- rlang::eval_tidy(rlang::enquo(x),    data)
@@ -94,7 +121,28 @@ simulated <- function(o, ...) UseMethod("simulated")
 
 #' @rdname simulated
 #' @export
-simulated.tidyvpcobj <- function(o, data, ysim, ...) {
+simulated.tidyvpcobj <- function(o,
+                                 data,
+                                 ysim,
+                                 save.script = FALSE,
+                                 logName = NULL,
+                                 ...) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
+  
   simdata <- copy(data)
   simdata <- setDT(simdata)
   
@@ -166,7 +214,26 @@ censoring <- function(o, ...) UseMethod("censoring")
 
 #' @rdname censoring
 #' @export
-censoring.tidyvpcobj <- function(o, blq, lloq, alq, uloq, data=o$data, ...) {
+censoring.tidyvpcobj <- function(o, blq, lloq, alq, uloq, data=o$data,
+                                 save.script = FALSE,
+                                 logName = NULL,
+                                 ...) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
+  
   if (missing(blq)) {
     blqCond <- NULL
     blq     <- o$obs$blq
@@ -288,7 +355,26 @@ stratify <- function(o, ...) UseMethod("stratify")
 #' @method stratify tidyvpcobj
 #' @rdname stratify
 #' @export
-stratify.tidyvpcobj <- function(o, formula, data=o$data, ...) {
+stratify.tidyvpcobj <- function(o, formula, data=o$data,
+                                save.script = FALSE,
+                                logName = NULL,
+                                ...) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
+  
   if (!inherits(formula, "formula")) {
     stop("Expecting a formula")
   }
@@ -395,7 +481,26 @@ binning <- function(o, ...) UseMethod("binning")
 
 #' @rdname binning
 #' @export
-binning.tidyvpcobj <- function(o, bin, data=o$data, xbin="xmedian", centers, breaks, nbins, altx, stratum=NULL, by.strata=TRUE,  ...) {
+binning.tidyvpcobj <- function(o, bin, data=o$data, xbin="xmedian", centers, breaks, nbins, altx, stratum=NULL, by.strata=TRUE,
+                               save.script = FALSE,
+                               logName = NULL,
+                               ...) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
+  
   keep <- i <- NULL
   . <- list
   
@@ -647,7 +752,26 @@ binless <- function(o, ...) UseMethod("binless")
 
 #' @rdname binless
 #' @export
-binless.tidyvpcobj <- function(o, optimize = TRUE, optimization.interval = c(0,7), loess.ypc = FALSE,  lambda = NULL, span = NULL, sp = NULL, ...) {
+binless.tidyvpcobj <- function(o, optimize = TRUE, optimization.interval = c(0,7), loess.ypc = FALSE,  lambda = NULL, span = NULL, sp = NULL,
+                               save.script = FALSE,
+                               logName = NULL,
+                               ...) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
+  
   
   if(class(o) != "tidyvpcobj") {
     stop("No tidyvpcobj found, observed(...) %>% simulated(...) must be called prior to binless()")
@@ -740,7 +864,25 @@ predcorrect <- function(o, ...) UseMethod("predcorrect")
 
 #' @rdname predcorrect
 #' @export
-predcorrect.tidyvpcobj <- function(o, pred, data=o$data, ..., log=FALSE) { 
+predcorrect.tidyvpcobj <- function(o, pred, data=o$data, log=FALSE,
+                                   save.script = FALSE,
+                                   logName = NULL,
+                                   ...) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
   
   ypc <- y <- NULL
   
@@ -786,7 +928,26 @@ nopredcorrect <- function(o, ...) UseMethod("nopredcorrect")
 
 #' @rdname nopredcorrect
 #' @export
-nopredcorrect.tidyvpcobj <- function(o, ...) {
+nopredcorrect.tidyvpcobj <- function(o,
+                                     save.script = FALSE,
+                                     logName = NULL,
+                                     ...) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
+  
   update(o, predcor=FALSE)
 }
 
@@ -827,7 +988,25 @@ vpcstats <- function(o, ...) UseMethod("vpcstats")
 
 #' @rdname vpcstats
 #' @export
-vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpred=c(0.05, 0.5, 0.95), ..., conf.level=0.9, quantile.type=7) {
+vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpred=c(0.05, 0.5, 0.95), conf.level=0.9, quantile.type=7,
+                                save.script = FALSE,
+                                logName = NULL,
+                                ...) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
   
   type <- match.arg(vpc.type)
   method <- o$vpc.method
@@ -1170,7 +1349,26 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
 
 
 #' @export
-update.tidyvpcobj <- function(object, ...) {
+update.tidyvpcobj <- function(object,
+                              save.script = FALSE,
+                              logName = NULL,
+                              ...) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
+  
   args <- list(...)
   for (i in names(args)) {
     object[[i]] <- args[[i, exact=TRUE]]
@@ -1183,7 +1381,26 @@ update.tidyvpcobj <- function(object, ...) {
 #' @param ... Further arguments can be specified but are ignored.
 #' @return Returns \code{x} invisibly.
 #' @export
-print.tidyvpcobj <- function(x, ...) {
+print.tidyvpcobj <- function(x,
+                             save.script = FALSE,
+                             logName = NULL,
+                             ...) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
+  
   if (!is.null(x$sim)) {
     nrep <- nrow(x$sim)/nrow(x$obs)
     if (isTRUE(x$predcor)) {
@@ -1198,7 +1415,26 @@ print.tidyvpcobj <- function(x, ...) {
   invisible(x)
 }
 
-.binlessvpcstats <-  function(o, qpred=c(0.05, 0.5, 0.95), ..., conf.level=0.95, quantile.type=7, vpc.type){
+.binlessvpcstats <-  function(o, qpred=c(0.05, 0.5, 0.95), conf.level=0.95, quantile.type=7, vpc.type,
+                              save.script = FALSE,
+                              logName = NULL,
+                              ...) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
+  
   y <- x <- blq <- fit <- . <- repl <- cprop <- rqssmed <- llam.med <- c.rqssmed <-  NULL
   
   obs.fits <- o$rqss.obs.fits
@@ -1422,7 +1658,26 @@ bininfo <- function(o, ...) UseMethod("bininfo")
 #' @param by.strata Should the calculations be done by strata? Defaults to what
 #'  was specified when the binning was done.
 #' @export
-bininfo.tidyvpcobj <- function(o, by.strata=o$bin.by.strata, ...) {
+bininfo.tidyvpcobj <- function(o, by.strata=o$bin.by.strata,
+                               save.script = FALSE,
+                               logName = NULL,
+                               ...) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
+  
   
   x <- xmin <- xmax <- bin <- NULL
   
@@ -1490,7 +1745,25 @@ NULL
 
 #' @rdname binningfunctions
 #' @export
-cut_at <- function(breaks) {
+cut_at <- function(breaks,
+                   save.script = FALSE,
+                   logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   breaks <- .check_breaks(breaks)
   function(x, ..., right=FALSE) {
     breaks <- .resolve_breaks(breaks, ...)
@@ -1507,7 +1780,25 @@ cut_at <- function(breaks) {
 
 #' @rdname binningfunctions
 #' @export
-nearest <- function(centers) {
+nearest <- function(centers, 
+                    save.script = FALSE,
+                    logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   centers <- .check_centers(centers)
   function(x, ...) {
     centers <- .resolve_centers(centers, ...)
@@ -1521,7 +1812,25 @@ nearest <- function(centers) {
 
 #' @rdname binningfunctions
 #' @export
-bin_by_ntile <- function(nbins) {
+bin_by_ntile <- function(nbins, 
+                         save.script = FALSE,
+                         logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   nbins <- .check_nbins(nbins)
   function(x, ...) {
     nbins <- .resolve_nbins(nbins, ...)
@@ -1535,7 +1844,25 @@ bin_by_ntile <- function(nbins) {
 
 #' @rdname binningfunctions
 #' @export
-bin_by_eqcut <- function(nbins) {
+bin_by_eqcut <- function(nbins, 
+                         save.script = FALSE,
+                         logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   nbins <- .check_nbins(nbins)
   function(x, ..., quantile.type=7) {
     nbins <- .resolve_nbins(nbins, ...)
@@ -1548,7 +1875,25 @@ bin_by_eqcut <- function(nbins) {
 
 #' @rdname binningfunctions
 #' @export
-bin_by_pam <- function(nbins) {
+bin_by_pam <- function(nbins, 
+                       save.script = FALSE,
+                       logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   has_cluster <- requireNamespace("cluster", quietly=TRUE)
   if (!has_cluster) {
     stop("Package 'cluster' is required to use the binning method. Please install it.")
@@ -1564,7 +1909,25 @@ bin_by_pam <- function(nbins) {
 
 #' @rdname binningfunctions
 #' @export
-bin_by_classInt <- function(style, nbins=NULL) {
+bin_by_classInt <- function(style, nbins=NULL, 
+                            save.script = FALSE,
+                            logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   has_classInt <- requireNamespace("classInt", quietly=TRUE)
   if (!has_classInt) {
     stop("Package 'classInt' is required to use the binning method. Please install it.")
@@ -1627,7 +1990,25 @@ bin_by_classInt <- function(style, nbins=NULL) {
 #' check_order(obs_data[, .(ID, TIME)], sim_data[, .(ID, TIME)])
 #' }
 #' @export
-check_order <- function(obs, sim, tol=1e-5) {
+check_order <- function(obs, sim, tol=1e-5, 
+                        save.script = FALSE,
+                        logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   if (nrow(sim) %% nrow(obs) != 0) {
     stop("Rows in sim is not a multiple of rows in obs")
   }
@@ -1646,7 +2027,25 @@ check_order <- function(obs, sim, tol=1e-5) {
 
 
 # Internal function
-.check_centers <- function(centers) {
+.check_centers <- function(centers, 
+                           save.script = FALSE,
+                           logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   if (is.data.frame(centers)) {
     centers <- as.data.table(centers)
     if (is.null(centers$centers)) {
@@ -1668,7 +2067,26 @@ check_order <- function(obs, sim, tol=1e-5) {
 }
 
 # Internal function
-.resolve_centers <- function(centers, ...) {
+.resolve_centers <- function(centers,
+                             save.script = FALSE,
+                             logName = NULL,
+                             ...) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
+  
   if (is.data.table(centers)) {
     keycols <- key(centers)
     key <- as.data.table(list(...)[keycols])
@@ -1681,7 +2099,25 @@ check_order <- function(obs, sim, tol=1e-5) {
 }
 
 # Internal function
-.check_breaks <- function(breaks) {
+.check_breaks <- function(breaks, 
+                          save.script = FALSE,
+                          logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   if (is.data.frame(breaks)) {
     breaks <- as.data.table(breaks)
     if (is.null(breaks$breaks)) {
@@ -1703,7 +2139,26 @@ check_order <- function(obs, sim, tol=1e-5) {
 }
 
 # Internal function
-.resolve_breaks <- function(breaks, ...) {
+.resolve_breaks <- function(breaks,
+                            save.script = FALSE,
+                            logName = NULL,
+                            ...) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
+  
   if (is.data.table(breaks)) {
     keycols <- key(breaks)
     key <- as.data.table(list(...)[keycols])
@@ -1716,7 +2171,25 @@ check_order <- function(obs, sim, tol=1e-5) {
 }
 
 # Internal function
-.check_nbins <- function(nbins) {
+.check_nbins <- function(nbins, 
+                         save.script = FALSE,
+                         logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   if (is.data.frame(nbins)) {
     nbins <- as.data.table(nbins)
     if (is.null(nbins$nbins)) {
@@ -1738,7 +2211,26 @@ check_order <- function(obs, sim, tol=1e-5) {
 }
 
 # Internal function
-.resolve_nbins <- function(nbins, ...) {
+.resolve_nbins <- function(nbins,
+                           save.script = FALSE,
+                           logName = NULL,
+                           ...) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
+  
   if (is.data.table(nbins)) {
     keycols <- key(nbins)
     key <- as.data.table(list(...)[keycols])
@@ -1751,7 +2243,25 @@ check_order <- function(obs, sim, tol=1e-5) {
 }
 
 
-binlessaugment <- function(o, qpred = c(0.05, 0.50, 0.95), interval = c(0,7), loess.ypc = FALSE, ...) { 
+binlessaugment <- function(o, qpred = c(0.05, 0.50, 0.95), interval = c(0,7), loess.ypc = FALSE,
+                           save.script = FALSE,
+                           logName = NULL.
+                           ...) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
   
   l.ypc <- strat.split <- y <- NULL
   
@@ -1904,7 +2414,26 @@ binlessaugment <- function(o, qpred = c(0.05, 0.50, 0.95), interval = c(0,7), lo
 }
 
 
-binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL, ...){
+binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
+                       save.script = FALSE,
+                       logName = NULL,
+                       ...) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
+  
   y <- l.ypc <- repl <- NULL  
   . <- list
   qpred <- o$qpred
@@ -2045,20 +2574,74 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL, ...)
 # Internal Functions ----
 
 # Dispatches AIC.gam method
-.gam_optimize <- function(sp, y, x, data){
+.gam_optimize <- function(sp, y, x, data, 
+                          save.script = FALSE,
+                          logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   suppressWarnings(
     AIC(gam(y ~ s(x, k = 1), sp = sp, family = "binomial", data = data))
   )
 }
 
-.fitcatgam <- function(y, x, sp){
+.fitcatgam <- function(y, x, sp, 
+                       save.script = FALSE,
+                       logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   suppressWarnings(
     fitted(gam(y ~ s(x, k = 1), family = "binomial", sp = c(sp)))
   )
 }
 
 #Below function used for fitting rqss
-.fitobs <- function(obs, llam.qpred, qpred, l.ypc = FALSE) {
+.fitobs <- function(obs, llam.qpred, qpred, l.ypc = FALSE, 
+                    save.script = FALSE,
+                    logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   rqsslo <- rqssmed <- rqsshi <- NULL
   qnames <- paste0("q", as.character(qpred))
   
@@ -2081,7 +2664,25 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL, ...)
 }
 
 # Internal Function
-.fitobs.strat <- function(strat.split, x.strat, llam.qpred, qpred, l.ypc = FALSE) {
+.fitobs.strat <- function(strat.split, x.strat, llam.qpred, qpred, l.ypc = FALSE, 
+                          save.script = FALSE,
+                          logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   rqsslo <- rqssmed <- rqsshi <- NULL
   qnames <- paste0("q", as.character(qpred))
   
@@ -2105,7 +2706,7 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL, ...)
 }
 
 # Internal Function
-.fitsim <- function(sim, llam.qpred, span = NULL, qpred, qconf, l.ypc = FALSE, log = FALSE) {
+.fitsim <- function(sim, llam.qpred, span = NULL, qpred, qconf, l.ypc = FALSE, log = FALSE, 
   . <- list
   rqsslo <- rqssmed <- rqsshi <- y <- pred <- repl <- NULL
   qnames <- paste0("q", as.character(qpred))
@@ -2147,7 +2748,25 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL, ...)
 }
 
 # Internal Function
-.fitsim.strat <- function(strat.split.sim, x.strat, llam.qpred, span = NULL, qpred, qconf, l.ypc = FALSE, log = FALSE) {
+.fitsim.strat <- function(strat.split.sim, x.strat, llam.qpred, span = NULL, qpred, qconf, l.ypc = FALSE, log = FALSE,
+                          save.script = FALSE,
+                          logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   . <- list
   rqsslo <- rqssmed <- rqsshi <- y <- pred <- repl <- NULL
   qnames <- paste0("q", as.character(qpred))
@@ -2212,7 +2831,25 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL, ...)
 
 
 # Internal function for optimizing loess fit
-.aicc.loess <- function(fit){
+.aicc.loess <- function(fit,
+                        save.script = FALSE,
+                        logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   #compute AIC_C for a LOESS fit, from:
   #Hurvich, C.M., Simonoff, J.S., and Tsai, C. L. 1998. Smoothing
   #parameter selection in nonparametric regression using an improved
@@ -2227,7 +2864,26 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL, ...)
 }
 
 # Internal function for optimizing loess fit
-.autoloess <- function(fit, span=c(.1, .9), ...){
+.autoloess <- function(fit, span=c(.1, .9),
+                       save.script = FALSE,
+                       logName = NULL,
+                       ...) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
+  
   #compute loess fit which has span minimizes AIC_C
   #fit = loess fit; span parameter value doesn't matter
   #span = a two-value vector representing the minimum and maximum span values
@@ -2246,7 +2902,25 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL, ...)
 }
 
 # Internal function for returning optimized span by strata
-.getspan <- function(x) {
+.getspan <- function(x, 
+                     save.script = FALSE,
+                     logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   span <- vector("list", length(x))
   for (i in seq_along(x)) {
     span[[i]] <- x[[i]]$span
@@ -2256,7 +2930,25 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL, ...)
 }
 
 # Internal function for returning l.ypc fits by strata
-.getfitted <- function(x) {
+.getfitted <- function(x, 
+                       save.script = FALSE,
+                       logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   fits <- vector("list", length(x))
   for (i in seq_along(x)) {
     fits[[i]] <- as.data.table(x[[i]]$loess[[1]]$fit$fitted)
@@ -2267,7 +2959,25 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL, ...)
 }
 
 
-.getfit <- function(x) {
+.getfit <- function(x, 
+                    save.script = FALSE,
+                    logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   fit <- vector("list", length(x))
   for (i in seq_along(x)) {
     fit[[i]] <- x[[i]]$loess[[1]]$fit
@@ -2276,7 +2986,25 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL, ...)
   return(fit)
 }
 
-.isCensored <- function(obs) {
+.isCensored <- function(obs, 
+                        save.script = FALSE,
+                        logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   if(!is.null(obs$blq) && any(obs$blq)){
     ret <- TRUE
   } else if (!is.null(obs$alq) && any(obs$alq)){

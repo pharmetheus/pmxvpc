@@ -84,6 +84,9 @@
 #'   argument will assume the globally defined value of \code{add.stamp}, unless
 #'   \code{add.stamp} argument is explicitly defined when this function is
 #'   called.
+#' @param save.script If \strong{TRUE} adds a stamp with the source directory and
+#'   time of generation at the bottom of the plot using \code{\link{add_stamp}}
+#'   function. Default is \strong{FALSE}. 
 #' @param ... is the additional optional arguments compatible with
 #'   \code{\link{add_stamp}}
 #'   
@@ -128,7 +131,24 @@ vpcplot.tidyvpcobj <- function(x,
                                smooth = FALSE,
                                PI.identify.outlier = FALSE,
                                add.stamp = FALSE,
+                               save.script = FALSE,
+                               logName = NULL,
                                ...) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
   
   # Adjust add.stamp if needed
   if ("add.stamp" %in% ls(envir = .GlobalEnv) & missing(add.stamp)){
@@ -136,7 +156,6 @@ vpcplot.tidyvpcobj <- function(x,
   }else{
     add.stamp
   }
-  
   
   xbin <- lo <- hi <- qname <- md <- y <- xleft <- xright <- ypc <- l.ypc <- bin <- blq <- alq <- pname <-  NULL
   . <- list
@@ -606,7 +625,25 @@ vpcplot.tidyvpcobj <- function(x,
 
 
 
-.get_colors <- function(n){
+.get_colors <- function(n,
+                        save.script = FALSE,
+                        logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   if(n <= 1){
     colors <- "black"
     # stop("Levels must be greater than 1")
@@ -631,7 +668,25 @@ vpcplot.tidyvpcobj <- function(x,
 
 
 
-.get_lines <- function(n){
+.get_lines <- function(n, 
+                       save.script = FALSE,
+                       logName = NULL) {
+  
+  # Adjust save.script if needed
+  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("add.stamp", envir = .GlobalEnv)
+  }else{
+    save.script
+  }
+  
+  if(save.script){
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>% 
+                         str_remove("()")), 
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   if(n <= 1){
     lines <- "solid"
     # stop("Levels must be greater than 1")
