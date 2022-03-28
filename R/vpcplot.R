@@ -174,7 +174,7 @@ vpcplot.tidyvpcobj <- function(x,
   
   has_ggplot2 <- requireNamespace("ggplot2", quietly=TRUE)
   if (!has_ggplot2) {
-    stop("Package 'ggplot2' is required for plotting. Please install it to use this method.")
+    stop("Package \"ggplot2\" is required for plotting. Please install it to use this method.")
   }
   
   if (vpc.type == "continuous") {
@@ -450,7 +450,7 @@ vpcplot.tidyvpcobj <- function(x,
         legend.position=legend.position,
         legend.box = "vertical", 
         legend.title = element_text(size = rel(0.85)),
-        legend.margin=margin(t = 0, unit='cm')) +
+        legend.margin=margin(t = 0, unit="cm")) +
       ggplot2::labs(x=xlab, y=ylab)
     
     
@@ -458,9 +458,9 @@ vpcplot.tidyvpcobj <- function(x,
     if (show.boundaries) {
       if(is.null(vpc$rqss.obs.fits)) {
         if (!is.null(vpc$strat)) {
-          boundaries <- bininfo(vpc)[, .(x=sort(unique(c(xleft, xright)))), by=names(vpc$strat)]
+          boundaries <- pmxvpc:::bininfo(vpc)[, .(x=sort(unique(c(xleft, xright)))), by=names(vpc$strat)]
         } else {
-          boundaries <- bininfo(vpc)[, .(x=sort(unique(c(xleft, xright))))]
+          boundaries <- pmxvpc:::bininfo(vpc)[, .(x=sort(unique(c(xleft, xright))))]
         }
         
         g <- g + ggplot2::geom_rug(data=boundaries, ggplot2::aes(x=x), sides="t", size=1)
@@ -611,7 +611,7 @@ vpcplot.tidyvpcobj <- function(x,
         legend.direction = "horizontal",
         legend.key.size = unit(.90, "cm"),
         legend.title = element_text(size = rel(0.85)),
-        legend.margin = margin(t = 0, unit='cm')) +
+        legend.margin = margin(t = 0, unit="cm")) +
       ggplot2::labs(x = xlab, y = ylab)
   }
   

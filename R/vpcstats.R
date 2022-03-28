@@ -570,7 +570,7 @@ binning.tidyvpcobj <- function(o, bin, data=o$data, xbin="xmedian", centers, bre
       if (!by.strata && is.data.frame(centers)) {
         stop("by.strata must be TRUE when centers is a data.frame")
       }
-      bin <- nearest(centers)
+      bin <- pmxvpc:::nearest(centers)
     } else if (bin == "breaks") {
       if (missing(breaks)) {
         stop("breaks must be specified to use this binning method")
@@ -578,27 +578,27 @@ binning.tidyvpcobj <- function(o, bin, data=o$data, xbin="xmedian", centers, bre
       if (!by.strata && is.data.frame(breaks)) {
         stop("by.strata must be TRUE when breaks is a data.frame")
       }
-      bin <- cut_at(breaks)
+      bin <- pmxvpc:::cut_at(breaks)
     } else if (bin == "ntile") {
       if (missing(nbins)) {
         stop("nbins must be specified to use this binning method")
       }
-      bin <- bin_by_ntile(nbins)
+      bin <- pmxvpc:::bin_by_ntile(nbins)
     } else if (bin == "eqcut") {
       if (missing(nbins)) {
         stop("nbins must be specified to use this binning method")
       }
-      bin <- bin_by_eqcut(nbins)
+      bin <- pmxvpc:::bin_by_eqcut(nbins)
     } else if (bin == "pam") {
       if (missing(nbins)) {
         stop("nbins must be specified to use this binning method")
       }
-      bin <- bin_by_pam(nbins)
+      bin <- pmxvpc:::bin_by_pam(nbins)
     } else if (bin %in% known.classInt.styles) {
       if (missing(nbins)) {
         nbins <- NULL
       }
-      bin <- bin_by_classInt(bin, nbins)
+      bin <- pmxvpc:::bin_by_classInt(bin, nbins)
     } else {
       stop(sprintf("Unknown binning method: %s", bin))
     }
@@ -641,7 +641,7 @@ binning.tidyvpcobj <- function(o, bin, data=o$data, xbin="xmedian", centers, bre
   if (is.numeric(xbin)) {
     xbin <- data.table(xbin=xbin)[, .(xbin = unique(xbin)), by=stratbin]
   } else if (is.character(xbin) && length(xbin) == 1) {
-    bi <- bininfo(o)
+    bi <- pmxvpc:::bininfo(o)
     xbin <- data.table(bi[, names(stratbin), with=FALSE], xbin=bi[[xbin]])
   } else if (is.function(xbin)) {
     xbin <- data.table(x=x)[, .(xbin = xbin(x)), by=stratbin]
@@ -1018,12 +1018,13 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
   strat    <- o$strat
   
   if(method$method == "binless" && type == "continuous"){
-    o <- binlessaugment(o, qpred = qpred, interval =  method$optimization.interval, loess.ypc = method$loess.ypc)
-    o <- binlessfit(o, conf.level = conf.level, llam.quant = method$lambda, span = method$span)
+    o <- pmxvpc:::binlessaugment(o, qpred = qpred, interval =  method$optimization.interval, loess.ypc = method$loess.ypc)
+    o <- pmxvpc:::binlessfit(o, conf.level = conf.level, llam.quant = method$lambda, span = method$span)
   }
   
   if(type == "categorical"){
-    if(.isCensored(obs)){
+    isCensoredObs <- pmxvpc:::.isCensored(obs)
+    if(isCensoredObs){
       stop("Censoring not supported for categorical vpc")
     }
     
@@ -1064,7 +1065,7 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
         method$sp <- sp_opt
         
         for(i in seq_along(pobs.split)){
-          pobs.split[[i]][, y := .fitcatgam(y, x, sp = sp_opt[[i]]$sp)]
+          pobs.split[[i]][, y := pmxvpc:::.fitcatgam(y, x, sp = sp_opt[[i]]$sp)]
         }
       } else {
         sp_opt <- method$sp
@@ -1074,7 +1075,7 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
                       "Note: Do not specify a value for strata where not data is available."))
         }
         for(i in seq_along(pobs.split)){
-          pobs.split[[i]][, y := .fitcatgam(y, x, sp = sp_opt[[i]])]
+          pobs.split[[i]][, y := pmxvpc:::.fitcatgam(y, x, sp = sp_opt[[i]])]
         }
       }
       pobs <- rbindlist(pobs.split)
@@ -1102,11 +1103,11 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
       
       if(method$optimize){
         for(i in seq_along(psim.split)){
-          psim.split[[i]][, y := .fitcatgam(y, x, sp = sp_opt[[i]]$sp), by = list(repl)]
+          psim.split[[i]][, y := pmxvpc:::.fitcatgam(y, x, sp = sp_opt[[i]]$sp), by = list(repl)]
         }
       } else {
         for(i in seq_along(psim.split)){
-          psim.split[[i]][, y := .fitcatgam(y, x, sp = sp_opt[[i]]), by = repl]
+          psim.split[[i]][, y := pmxvpc:::.fitcatgam(y, x, sp = sp_opt[[i]]), by = repl]
         }
       }
       
@@ -1165,7 +1166,7 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
     
   } else {  # continuous vpcstats ----
     if (method$method == "binless") {
-      .binlessvpcstats(o, qpred=qpred, conf.level=conf.level, quantile.type=quantile.type, vpc.type = type, vpc.method = method)
+      pmxvpc:::.binlessvpcstats(o, qpred=qpred, conf.level=conf.level, quantile.type=quantile.type, vpc.type = type, vpc.method = method)
     } else {
       
       if (is.null(stratbin)) {
@@ -1341,23 +1342,23 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
 
 #' @export
 update.tidyvpcobj <- function(object,
-                              save.script = FALSE,
-                              logName = NULL,
+                              # save.script = FALSE,
+                              # logName = NULL,
                               ...) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
-                  as.list(environment()), list(...))
-    return(do.call("save_script", argsList))
-  }
+  # # Adjust save.script if needed
+  # if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+  #   save.script <- get("add.stamp", envir = .GlobalEnv)
+  # }else{
+  #   save.script
+  # }
+  # 
+  # if(save.script){
+  #   argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
+  #                        str_remove("()")), 
+  #                 as.list(environment()), list(...))
+  #   return(do.call("save_script", argsList))
+  # }
   
   args <- list(...)
   for (i in names(args)) {
@@ -1372,23 +1373,23 @@ update.tidyvpcobj <- function(object,
 #' @return Returns \code{x} invisibly.
 #' @export
 print.tidyvpcobj <- function(x,
-                             save.script = FALSE,
-                             logName = NULL,
+                             # save.script = FALSE,
+                             # logName = NULL,
                              ...) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
-                  as.list(environment()), list(...))
-    return(do.call("save_script", argsList))
-  }
+  # # Adjust save.script if needed
+  # if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+  #   save.script <- get("add.stamp", envir = .GlobalEnv)
+  # }else{
+  #   save.script
+  # }
+  # 
+  # if(save.script){
+  #   argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
+  #                        str_remove("()")), 
+  #                 as.list(environment()), list(...))
+  #   return(do.call("save_script", argsList))
+  # }
   
   if (!is.null(x$sim)) {
     nrep <- nrow(x$sim)/nrow(x$obs)
@@ -1750,9 +1751,9 @@ cut_at <- function(breaks,
     return(do.call("save_script", argsList))
   }
   
-  breaks <- .check_breaks(breaks)
+  breaks <- pmxvpc:::.check_breaks(breaks)
   function(x, ..., right=FALSE) {
-    breaks <- .resolve_breaks(breaks, ...)
+    breaks <- pmxvpc:::.resolve_breaks(breaks, ...)
     breaks <- sort(unique(breaks))
     if (min(x) < min(breaks)) {
       breaks <- c(min(x), breaks)
@@ -1784,9 +1785,9 @@ nearest <- function(centers,
     return(do.call("save_script", argsList))
   }
   
-  centers <- .check_centers(centers)
+  centers <- pmxvpc:::.check_centers(centers)
   function(x, ...) {
-    centers <- .resolve_centers(centers, ...)
+    centers <- pmxvpc:::.resolve_centers(centers, ...)
     centers <- sort(unique(centers))
     dist <- function(a, b) abs(a - b)
     d <- outer(x, centers, dist)
@@ -1815,9 +1816,9 @@ bin_by_ntile <- function(nbins,
     return(do.call("save_script", argsList))
   }
   
-  nbins <- .check_nbins(nbins)
+  nbins <- pmxvpc:::.check_nbins(nbins)
   function(x, ...) {
-    nbins <- .resolve_nbins(nbins, ...)
+    nbins <- pmxvpc:::.resolve_nbins(nbins, ...)
     
     # Mimic the function from dplyr
     len <- sum(!is.na(x))
@@ -1846,13 +1847,13 @@ bin_by_eqcut <- function(nbins,
     return(do.call("save_script", argsList))
   }
   
-  nbins <- .check_nbins(nbins)
+  nbins <- pmxvpc:::.check_nbins(nbins)
   function(x, ..., quantile.type=7) {
-    nbins <- .resolve_nbins(nbins, ...)
+    nbins <- pmxvpc:::.resolve_nbins(nbins, ...)
     
     # Mimic the function from table1
     breaks <- quantile(x, probs=seq.int(nbins - 1)/nbins, na.rm=TRUE, type=quantile.type)
-    cut_at(breaks)(x)
+    pmxvpc:::cut_at(breaks)(x)
   }
 }
 
@@ -1880,12 +1881,12 @@ bin_by_pam <- function(nbins,
   if (!has_cluster) {
     stop("Package 'cluster' is required to use the binning method. Please install it.")
   }
-  nbins <- .check_nbins(nbins)
+  nbins <- pmxvpc:::.check_nbins(nbins)
   function(x, ...) {
-    nbins <- .resolve_nbins(nbins, ...)
+    nbins <- pmxvpc:::.resolve_nbins(nbins, ...)
     
     centers <- sort(cluster::pam(x, nbins)$medoids)
-    nearest(centers)(x)
+    pmxvpc:::nearest(centers)(x)
   }
 }
 
@@ -1915,12 +1916,12 @@ bin_by_classInt <- function(style, nbins=NULL,
   }
   style <- style
   if (!is.null(nbins)) {
-    nbins <- .check_nbins(nbins)
+    nbins <- pmxvpc:::.check_nbins(nbins)
   }
   function(x, ...) {
     args <- list(var=x, style=style)
     if (!is.null(nbins)) {
-      nbins <- .resolve_nbins(nbins, ...)
+      nbins <- pmxvpc:::.resolve_nbins(nbins, ...)
       args$n <- nbins
     }
     args <- c(args, list(...))
@@ -1944,7 +1945,7 @@ bin_by_classInt <- function(style, nbins=NULL,
     }
     args <- args[!duplicated(args)]
     breaks <- do.call(classInt::classIntervals, args)$brks
-    cut_at(breaks)(x)
+    pmxvpc:::cut_at(breaks)(x)
   }
 }
 
@@ -2259,22 +2260,22 @@ binlessaugment <- function(o, qpred = c(0.05, 0.50, 0.95), interval = c(0,7), lo
       names(loess.mod.strat) <- names(strat.split)
       if(isTRUE(o$predcor.log)) {
         for (i in seq_along(strat.split)) {
-          loess.mod.strat[[i]] <-  .autoloess(loess(pred ~ x, span = .5, data = strat.split[[i]]))
+          loess.mod.strat[[i]] <-  pmxvpc:::.autoloess(loess(pred ~ x, span = .5, data = strat.split[[i]]))
           strat.split[[i]][, lpred := fitted(loess(pred ~ x, span = loess.mod.strat[[i]]$span, na.action = na.exclude))]
           strat.split[[i]][, l.ypc := (lpred - pred) + y]
         }
       } else {
         for (i in seq_along(strat.split)) {
-          loess.mod.strat[[i]] <-  .autoloess(loess(pred ~ x, span = .5, data = strat.split[[i]]))
+          loess.mod.strat[[i]] <-  pmxvpc:::.autoloess(loess(pred ~ x, span = .5, data = strat.split[[i]]))
           strat.split[[i]][, lpred := fitted(loess(pred ~ x, span = loess.mod.strat[[i]]$span, na.action = na.exclude))]
           strat.split[[i]][, l.ypc := (lpred/pred) * y]
         }
       }
-      span <- .getspan(loess.mod.strat)
+      span <- pmxvpc:::.getspan(loess.mod.strat)
     } else {
       pred <- o$pred
       obs <- cbind(obs, pred)
-      loess.mod <-  .autoloess(loess(pred ~ x, span = .5, data = obs))
+      loess.mod <-  pmxvpc:::.autoloess(loess(pred ~ x, span = .5, data = obs))
       lpred <- fitted(loess.mod$fit)
       span <- loess.mod$span
       if (isTRUE(o$predcor.log)) {
@@ -2511,15 +2512,15 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
   
   if (is.null(o$strat)) {
     if (isTRUE(o$loess.ypc)) {
-      rqss.obs.fits <- .fitobs(obs, llam.qpred, qpred, l.ypc = TRUE)
+      rqss.obs.fits <- pmxvpc:::.fitobs(obs, llam.qpred, qpred, l.ypc = TRUE)
       if(isTRUE(o$predcor.log)) {
-        rqss.sim.fits <- .fitsim(sim, llam.qpred, span, qpred, qconf, l.ypc = TRUE, log = TRUE)
+        rqss.sim.fits <- pmxvpc:::.fitsim(sim, llam.qpred, span, qpred, qconf, l.ypc = TRUE, log = TRUE)
       } else {
-        rqss.sim.fits <- .fitsim(sim, llam.qpred, span, qpred, qconf, l.ypc = TRUE)
+        rqss.sim.fits <- pmxvpc:::.fitsim(sim, llam.qpred, span, qpred, qconf, l.ypc = TRUE)
       }
     } else {
-      rqss.obs.fits <- .fitobs(obs, llam.qpred, qpred)
-      rqss.sim.fits <- .fitsim(sim, llam.qpred, qpred = qpred, qconf= qconf)
+      rqss.obs.fits <- pmxvpc:::.fitobs(obs, llam.qpred, qpred)
+      rqss.sim.fits <- pmxvpc:::.fitsim(sim, llam.qpred, qpred = qpred, qconf= qconf)
     }
   } 
   
@@ -2527,15 +2528,15 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
   if(!is.null(o$strat)){
     if(isTRUE(o$loess.ypc)){
       if(isTRUE(o$predcor.log)) {
-        rqss.obs.fits <- .fitobs.strat(strat.split = strat.split, x.strat = x.strat, llam.qpred = llam.qpred, qpred = qpred, l.ypc = TRUE)
-        rqss.sim.fits <- .fitsim.strat(strat.split.sim = strat.split.sim, x.strat = x.strat, llam.qpred = llam.qpred, span = span, qpred = qpred, qconf = qconf, l.ypc = TRUE, log = TRUE)
+        rqss.obs.fits <- pmxvpc:::.fitobs.strat(strat.split = strat.split, x.strat = x.strat, llam.qpred = llam.qpred, qpred = qpred, l.ypc = TRUE)
+        rqss.sim.fits <- pmxvpc:::.fitsim.strat(strat.split.sim = strat.split.sim, x.strat = x.strat, llam.qpred = llam.qpred, span = span, qpred = qpred, qconf = qconf, l.ypc = TRUE, log = TRUE)
       } else {
-        rqss.obs.fits <- .fitobs.strat(strat.split = strat.split, x.strat = x.strat, llam.qpred = llam.qpred, qpred = qpred, l.ypc = TRUE)
-        rqss.sim.fits <- .fitsim.strat(strat.split.sim = strat.split.sim, x.strat = x.strat, llam.qpred = llam.qpred, span = span, qpred = qpred, qconf = qconf, l.ypc = TRUE)
+        rqss.obs.fits <- pmxvpc:::.fitobs.strat(strat.split = strat.split, x.strat = x.strat, llam.qpred = llam.qpred, qpred = qpred, l.ypc = TRUE)
+        rqss.sim.fits <- pmxvpc:::.fitsim.strat(strat.split.sim = strat.split.sim, x.strat = x.strat, llam.qpred = llam.qpred, span = span, qpred = qpred, qconf = qconf, l.ypc = TRUE)
       }
     } else {
-      rqss.obs.fits <- .fitobs.strat(strat.split = strat.split, x.strat = x.strat, llam.qpred = llam.qpred, qpred = qpred)
-      rqss.sim.fits <- .fitsim.strat(strat.split.sim = strat.split.sim, x.strat = x.strat, llam.qpred = llam.qpred, qpred = qpred, qconf = qconf)
+      rqss.obs.fits <- pmxvpc:::.fitobs.strat(strat.split = strat.split, x.strat = x.strat, llam.qpred = llam.qpred, qpred = qpred)
+      rqss.sim.fits <- pmxvpc:::.fitsim.strat(strat.split.sim = strat.split.sim, x.strat = x.strat, llam.qpred = llam.qpred, qpred = qpred, qconf = qconf)
     }
   }
   
@@ -2874,7 +2875,7 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
   stopifnot(inherits(fit, 'loess')) #, length(span) == 2)
   
   #loss function in form to be used by optimize
-  f <- function(span) .aicc.loess(update(fit, span=span))
+  f <- function(span) pmxvpc:::.aicc.loess(update(fit, span=span))
   
   #find best loess according to loss function
   opt.fit  <- update(fit, span=optimize(f, span)$minimum)
