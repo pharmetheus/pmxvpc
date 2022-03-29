@@ -136,14 +136,14 @@ vpcplot.tidyvpcobj <- function(x,
                                ...) {
   
   # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
+  if("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
+    save.script <- get("save.script", envir = .GlobalEnv)
   }else{
     save.script
   }
   
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
+  if(save.script & !str_detect(as.character(match.call()[1]), "_script")){
+    argsList <- c(list(funcName = paste0("pmxvpc:::", as.character(match.call()[1])) %>%
                          str_remove("()")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
@@ -160,7 +160,7 @@ vpcplot.tidyvpcobj <- function(x,
   . <- list
   
   # Check median and outer pclt
-  if (only.median & only.outer.pcnl) stop("Both only.median and only.outer.pcnl can not be TRUE. At least one of these two variables must be FALSE.\n")
+  if (only.median & only.outer.pcnl) stop("Both only.median and only.outer.pcnl can not be TRUE. At least one of these two variables must be FALSE.")
   
   
   vpc <- x
@@ -467,7 +467,7 @@ vpcplot.tidyvpcobj <- function(x,
       }
     }
     
-    if (!is.null(vpc$strat)) names(vpc$strat) <- paste0("`",names(vpc$strat),"`")
+    if (!is.null(vpc$strat)) names(vpc$strat) <- paste0("\"",names(vpc$strat),"\"")
     
     if(facet){
       if (!is.null(vpc$strat)) {
@@ -539,7 +539,7 @@ vpcplot.tidyvpcobj <- function(x,
     
     
     
-    if (!is.null(vpc$strat)) names(vpc$strat) <- paste0("`",names(vpc$strat),"`")
+    if (!is.null(vpc$strat)) names(vpc$strat) <- paste0("\"",names(vpc$strat),"\"")
     
     if(facet){
       if (!is.null(vpc$strat)) {
