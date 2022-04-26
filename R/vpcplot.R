@@ -167,7 +167,9 @@ vpcplot.tidyvpcobj <- function(x,
   
   vpc.type <- vpc$vpc.type
   
-  if(is.null(vpc.type)) vpc.type <- "continuous"
+  if(is.null(vpc.type)){
+    vpc.type <- "continuous"
+  }
   
   qlvls <- levels(vpc$stats$qname)
   qlbls <- paste0(100*as.numeric(sub("^q", "", qlvls)), "%")
@@ -250,7 +252,9 @@ vpcplot.tidyvpcobj <- function(x,
             }
           }
           
-          if(isTRUE(vpc$lnDV)) points.dat[, y := exp(y)]
+          if(isTRUE(vpc$lnDV)){ 
+            points.dat[, y := exp(y)]
+          }
           
           points.dat <- points.dat[!(blq|alq)]
           g <- g + ggplot2::geom_point(data=points.dat[, fct := "Observation"], ggplot2::aes(x=x, y=y, shape=fct), color = color.points, size=1, alpha=0.4)
@@ -520,9 +524,12 @@ vpcplot.tidyvpcobj <- function(x,
     }
     
     
-    if(vpc$vpc.method$method == "binless") xvar <- sym("x")
-    if(vpc$vpc.method$method != "binless") xvar <- sym("xbin")
-    
+    if(vpc$vpc.method$method == "binless"){
+      xvar <- sym("x")
+    }
+    if(vpc$vpc.method$method != "binless"){
+      xvar <- sym("xbin")
+    }
     if(facet){
       g <- ggplot() +
         geom_line(data = vpc$stats %>% mutate(type = "Observed median"), aes(x = !!xvar, y = y, color = type), alpha = 0.7) +
@@ -539,7 +546,9 @@ vpcplot.tidyvpcobj <- function(x,
     
     
     
-    if (!is.null(vpc$strat)) names(vpc$strat) <- paste0("\"",names(vpc$strat),"\"")
+    if (!is.null(vpc$strat)){ 
+      names(vpc$strat) <- paste0("\"",names(vpc$strat),"\"")
+    }
     
     if(facet){
       if (!is.null(vpc$strat)) {
@@ -576,12 +585,19 @@ vpcplot.tidyvpcobj <- function(x,
                color = guide_legend(order = 1)) +
         ggplot2::theme(legend.box = "horizontal")
     }else{
-      if(is.null(cat.labels.color))  myCols <- pmxvpc:::.get_colors(length(levels(vpc$stats$pname)))
-      if(!is.null(cat.labels.color)) myCols <- cat.labels.color
+      if(is.null(cat.labels.color)){
+        myCols <- pmxvpc:::.get_colors(length(levels(vpc$stats$pname)))
+      }
+      if(!is.null(cat.labels.color)){
+        myCols <- cat.labels.color
+      }
       
-      if(is.null(cat.labels.lty))  myLty <- pmxvpc:::.get_lines(length(levels(vpc$stats$pname)))
-      if(!is.null(cat.labels.lty)) myLty <- cat.labels.lty
-      
+      if(is.null(cat.labels.lty)){ 
+        myLty <- pmxvpc:::.get_lines(length(levels(vpc$stats$pname)))
+      }
+      if(!is.null(cat.labels.lty)){
+        myLty <- cat.labels.lty
+      }
       g <- g + 
         scale_color_manual(name = sprintf("Simulated median with %s%% CI",100*vpc$conf.level), 
                            breaks = levels(vpc$stats$pname), 
