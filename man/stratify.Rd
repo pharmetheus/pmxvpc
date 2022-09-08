@@ -7,7 +7,7 @@
 \usage{
 stratify(o, ...)
 
-\method{stratify}{tidyvpcobj}(o, formula, data = o$data, save.script = FALSE, logName = NULL, ...)
+\method{stratify}{tidyvpcobj}(o, formula, data = o$data, ...)
 }
 \arguments{
 \item{o}{tidyvpc object}

@@ -131,20 +131,18 @@ vpcplot.tidyvpcobj <- function(x,
                                smooth = FALSE,
                                PI.identify.outlier = FALSE,
                                add.stamp = FALSE,
-                               save.script = FALSE,
-                               logName = NULL,
                                ...) {
   
-  # Adjust save.script if needed
-  if("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("save.script", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script & !str_detect(as.character(match.call()[1]), "_script")){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", as.character(match.call()[1])) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
   }
@@ -640,21 +638,18 @@ vpcplot.tidyvpcobj <- function(x,
 
 
 
-.get_colors <- function(n,
-                        save.script = FALSE,
-                        logName = NULL) {
+.get_colors <- function(n) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         as.character() %>% 
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -683,20 +678,18 @@ vpcplot.tidyvpcobj <- function(x,
 
 
 
-.get_lines <- function(n, 
-                       save.script = FALSE,
-                       logName = NULL) {
+.get_lines <- function(n) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }

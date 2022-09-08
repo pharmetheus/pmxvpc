@@ -7,7 +7,7 @@
 \usage{
 simulated(o, ...)
 
-\method{simulated}{tidyvpcobj}(o, data, ysim, save.script = FALSE, logName = NULL, ...)
+\method{simulated}{tidyvpcobj}(o, data, ysim, ...)
 }
 \arguments{
 \item{o}{tidyvpcobj}

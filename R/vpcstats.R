@@ -59,23 +59,21 @@ observed.data.frame <- function(o,
                                 alq = NULL,
                                 uloq = Inf,
                                 logDV = FALSE,
-                                save.script = FALSE,
-                                logName = NULL,
                                 ...) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
-                  as.list(environment()), list(...))
-    return(do.call("save_script", argsList))
-  }
+  # save.script functionality
+  # if((!is.null(peek_option("save.script")) && 
+  #     peek_option("save.script") == TRUE) &&
+  #    !str_detect(as.character(match.call()[1]), "_script")){
+  #   
+  #   argsList <- c(list(funcName = match.call()[1] %>%
+  #                        as.character() %>%
+  #                        str_remove(".+:+") %>%
+  #                        str_c("pmxvpc:::", .) %>%
+  #                        str_remove("\\(\\)")),
+  #                 as.list(environment()), list(...))
+  #   return(do.call("save_script", argsList))
+  # }
   
   data <- o
   
@@ -86,6 +84,7 @@ observed.data.frame <- function(o,
   uloq <- rlang::eval_tidy(rlang::enquo(uloq), data)
   blq  <- rlang::eval_tidy(rlang::enquo(blq),  data)
   alq  <- rlang::eval_tidy(rlang::enquo(alq),  data)
+  
   
   obs <- data.table(x, y=yobs, blq, lloq, alq, uloq)
   
@@ -123,24 +122,22 @@ simulated <- function(o, ...) UseMethod("simulated")
 simulated.tidyvpcobj <- function(o,
                                  data,
                                  ysim,
-                                 save.script = FALSE,
-                                 logName = NULL,
                                  ...) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
-                  as.list(environment()), list(...))
-    return(do.call("save_script", argsList))
-  }
-  
+  # # save.script functionality
+  # if((!is.null(peek_option("save.script")) && 
+  #     peek_option("save.script") == TRUE) &&
+  #    !str_detect(as.character(match.call()[1]), "_script")){
+  #   
+  #   argsList <- c(list(funcName = match.call()[1] %>%
+  #                        as.character() %>%
+  #                        str_remove(".+:+") %>%
+  #                        str_c("pmxvpc:::", .) %>%
+  #                        str_remove("\\(\\)")),
+  #                 as.list(environment()), list(...))
+  #   return(do.call("save_script", argsList))
+  # }
+  # 
   simdata <- copy(data)
   simdata <- setDT(simdata)
   
@@ -213,20 +210,18 @@ censoring <- function(o, ...) UseMethod("censoring")
 #' @rdname censoring
 #' @export
 censoring.tidyvpcobj <- function(o, blq, lloq, alq, uloq, data=o$data,
-                                 save.script = FALSE,
-                                 logName = NULL,
                                  ...) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
   }
@@ -353,20 +348,18 @@ stratify <- function(o, ...) UseMethod("stratify")
 #' @rdname stratify
 #' @export
 stratify.tidyvpcobj <- function(o, formula, data=o$data,
-                                save.script = FALSE,
-                                logName = NULL,
                                 ...) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
   }
@@ -478,20 +471,18 @@ binning <- function(o, ...) UseMethod("binning")
 #' @rdname binning
 #' @export
 binning.tidyvpcobj <- function(o, bin, data=o$data, xbin="xmedian", centers, breaks, nbins, altx, stratum=NULL, by.strata=TRUE,
-                               save.script = FALSE,
-                               logName = NULL,
                                ...) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
   }
@@ -748,20 +739,18 @@ binless <- function(o, ...) UseMethod("binless")
 #' @rdname binless
 #' @export
 binless.tidyvpcobj <- function(o, optimize = TRUE, optimization.interval = c(0,7), loess.ypc = FALSE,  lambda = NULL, span = NULL, sp = NULL,
-                               save.script = FALSE,
-                               logName = NULL,
                                ...) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
   }
@@ -859,20 +848,18 @@ predcorrect <- function(o, ...) UseMethod("predcorrect")
 #' @rdname predcorrect
 #' @export
 predcorrect.tidyvpcobj <- function(o, pred, data=o$data, log=FALSE,
-                                   save.script = FALSE,
-                                   logName = NULL,
                                    ...) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
   }
@@ -922,20 +909,18 @@ nopredcorrect <- function(o, ...) UseMethod("nopredcorrect")
 #' @rdname nopredcorrect
 #' @export
 nopredcorrect.tidyvpcobj <- function(o,
-                                     save.script = FALSE,
-                                     logName = NULL,
                                      ...) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
   }
@@ -981,20 +966,18 @@ vpcstats <- function(o, ...) UseMethod("vpcstats")
 #' @rdname vpcstats
 #' @export
 vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpred=c(0.05, 0.5, 0.95), conf.level=0.9, quantile.type=7,
-                                save.script = FALSE,
-                                logName = NULL,
                                 ...) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
   }
@@ -1406,20 +1389,18 @@ print.tidyvpcobj <- function(x,
 }
 
 .binlessvpcstats <-  function(o, qpred=c(0.05, 0.5, 0.95), conf.level=0.95, quantile.type=7, vpc.type,
-                              save.script = FALSE,
-                              logName = NULL,
                               ...) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
   }
@@ -1648,20 +1629,18 @@ bininfo <- function(o, ...) UseMethod("bininfo")
 #'  was specified when the binning was done.
 #' @export
 bininfo.tidyvpcobj <- function(o, by.strata=o$bin.by.strata,
-                               save.script = FALSE,
-                               logName = NULL,
                                ...) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
   }
@@ -1733,20 +1712,18 @@ NULL
 
 #' @rdname binningfunctions
 #' @export
-cut_at <- function(breaks,
-                   save.script = FALSE,
-                   logName = NULL) {
+cut_at <- function(breaks) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -1767,20 +1744,18 @@ cut_at <- function(breaks,
 
 #' @rdname binningfunctions
 #' @export
-nearest <- function(centers, 
-                    save.script = FALSE,
-                    logName = NULL) {
+nearest <- function(centers) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -1798,20 +1773,18 @@ nearest <- function(centers,
 
 #' @rdname binningfunctions
 #' @export
-bin_by_ntile <- function(nbins, 
-                         save.script = FALSE,
-                         logName = NULL) {
+bin_by_ntile <- function(nbins) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -1829,20 +1802,18 @@ bin_by_ntile <- function(nbins,
 
 #' @rdname binningfunctions
 #' @export
-bin_by_eqcut <- function(nbins, 
-                         save.script = FALSE,
-                         logName = NULL) {
+bin_by_eqcut <- function(nbins) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -1859,20 +1830,18 @@ bin_by_eqcut <- function(nbins,
 
 #' @rdname binningfunctions
 #' @export
-bin_by_pam <- function(nbins, 
-                       save.script = FALSE,
-                       logName = NULL) {
+bin_by_pam <- function(nbins) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -1892,20 +1861,18 @@ bin_by_pam <- function(nbins,
 
 #' @rdname binningfunctions
 #' @export
-bin_by_classInt <- function(style, nbins=NULL, 
-                            save.script = FALSE,
-                            logName = NULL) {
+bin_by_classInt <- function(style, nbins=NULL) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -1972,20 +1939,18 @@ bin_by_classInt <- function(style, nbins=NULL,
 #' check_order(obs_data[, .(ID, TIME)], sim_data[, .(ID, TIME)])
 #' }
 #' @export
-check_order <- function(obs, sim, tol=1e-5, 
-                        save.script = FALSE,
-                        logName = NULL) {
+check_order <- function(obs, sim, tol=1e-5) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -2008,20 +1973,18 @@ check_order <- function(obs, sim, tol=1e-5,
 
 
 # Internal function
-.check_centers <- function(centers, 
-                           save.script = FALSE,
-                           logName = NULL) {
+.check_centers <- function(centers) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -2048,20 +2011,18 @@ check_order <- function(obs, sim, tol=1e-5,
 
 # Internal function
 .resolve_centers <- function(centers,
-                             save.script = FALSE,
-                             logName = NULL,
                              ...) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
   }
@@ -2078,20 +2039,18 @@ check_order <- function(obs, sim, tol=1e-5,
 }
 
 # Internal function
-.check_breaks <- function(breaks, 
-                          save.script = FALSE,
-                          logName = NULL) {
+.check_breaks <- function(breaks) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -2118,20 +2077,18 @@ check_order <- function(obs, sim, tol=1e-5,
 
 # Internal function
 .resolve_breaks <- function(breaks,
-                            save.script = FALSE,
-                            logName = NULL,
                             ...) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
   }
@@ -2148,20 +2105,18 @@ check_order <- function(obs, sim, tol=1e-5,
 }
 
 # Internal function
-.check_nbins <- function(nbins, 
-                         save.script = FALSE,
-                         logName = NULL) {
+.check_nbins <- function(nbins) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -2188,20 +2143,18 @@ check_order <- function(obs, sim, tol=1e-5,
 
 # Internal function
 .resolve_nbins <- function(nbins,
-                           save.script = FALSE,
-                           logName = NULL,
                            ...) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
   }
@@ -2219,20 +2172,18 @@ check_order <- function(obs, sim, tol=1e-5,
 
 
 binlessaugment <- function(o, qpred = c(0.05, 0.50, 0.95), interval = c(0,7), loess.ypc = FALSE,
-                           save.script = FALSE,
-                           logName = NULL,
                            ...) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")), 
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
   }
@@ -2389,20 +2340,18 @@ binlessaugment <- function(o, qpred = c(0.05, 0.50, 0.95), interval = c(0,7), lo
 
 
 binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
-                       save.script = FALSE,
-                       logName = NULL,
                        ...) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
   }
@@ -2547,20 +2496,18 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
 # Internal Functions ----
 
 # Dispatches AIC.gam method
-.gam_optimize <- function(sp, y, x, data, 
-                          save.script = FALSE,
-                          logName = NULL) {
+.gam_optimize <- function(sp, y, x, data) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -2570,20 +2517,18 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
   )
 }
 
-.fitcatgam <- function(y, x, sp, 
-                       save.script = FALSE,
-                       logName = NULL) {
+.fitcatgam <- function(y, x, sp) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -2594,20 +2539,18 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
 }
 
 #Below function used for fitting rqss
-.fitobs <- function(obs, llam.qpred, qpred, l.ypc = FALSE, 
-                    save.script = FALSE,
-                    logName = NULL) {
+.fitobs <- function(obs, llam.qpred, qpred, l.ypc = FALSE) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -2634,20 +2577,18 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
 }
 
 # Internal Function
-.fitobs.strat <- function(strat.split, x.strat, llam.qpred, qpred, l.ypc = FALSE, 
-                          save.script = FALSE,
-                          logName = NULL) {
+.fitobs.strat <- function(strat.split, x.strat, llam.qpred, qpred, l.ypc = FALSE) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -2675,20 +2616,18 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
 }
 
 # Internal Function
-.fitsim <- function(sim, llam.qpred, span = NULL, qpred, qconf, l.ypc = FALSE, log = FALSE, 
-                    save.script = FALSE,
-                    logName = NULL) {
+.fitsim <- function(sim, llam.qpred, span = NULL, qpred, qconf, l.ypc = FALSE, log = FALSE) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -2734,20 +2673,18 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
 }
 
 # Internal Function
-.fitsim.strat <- function(strat.split.sim, x.strat, llam.qpred, span = NULL, qpred, qconf, l.ypc = FALSE, log = FALSE,
-                          save.script = FALSE,
-                          logName = NULL) {
+.fitsim.strat <- function(strat.split.sim, x.strat, llam.qpred, span = NULL, qpred, qconf, l.ypc = FALSE, log = FALSE) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -2816,20 +2753,18 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
 
 
 # Internal function for optimizing loess fit
-.aicc.loess <- function(fit,
-                        save.script = FALSE,
-                        logName = NULL) {
+.aicc.loess <- function(fit) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -2849,20 +2784,18 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
 
 # Internal function for optimizing loess fit
 .autoloess <- function(fit, span=c(.1, .9),
-                       save.script = FALSE,
-                       logName = NULL,
                        ...) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
   }
@@ -2885,20 +2818,18 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
 }
 
 # Internal function for returning optimized span by strata
-.getspan <- function(x, 
-                     save.script = FALSE,
-                     logName = NULL) {
+.getspan <- function(x) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")), 
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -2912,20 +2843,18 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
 }
 
 # Internal function for returning l.ypc fits by strata
-.getfitted <- function(x, 
-                       save.script = FALSE,
-                       logName = NULL) {
+.getfitted <- function(x) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -2940,20 +2869,18 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
 }
 
 
-.getfit <- function(x, 
-                    save.script = FALSE,
-                    logName = NULL) {
+.getfit <- function(x){
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -2966,20 +2893,18 @@ binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
   return(fit)
 }
 
-.isCensored <- function(obs, 
-                        save.script = FALSE,
-                        logName = NULL) {
+.isCensored <- function(obs) {
   
-  # Adjust save.script if needed
-  if ("save.script" %in% ls(envir = .GlobalEnv) & missing(save.script)){
-    save.script <- get("add.stamp", envir = .GlobalEnv)
-  }else{
-    save.script
-  }
-  
-  if(save.script){
-    argsList <- c(list(funcName = paste0("pmxvpc:::", match.call()[1]) %>%
-                         str_remove("()")), 
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }

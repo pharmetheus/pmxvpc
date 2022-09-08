@@ -4,7 +4,7 @@
 \alias{check_order}
 \title{Perform a consistency check on observed and simulated data.}
 \usage{
-check_order(obs, sim, tol = 1e-05, save.script = FALSE, logName = NULL)
+check_order(obs, sim, tol = 1e-05)
 }
 \arguments{
 \item{obs, sim}{A `data.frame` with 2 columns (see Details).}

@@ -10,17 +10,17 @@
 \alias{bin_by_classInt}
 \title{Different functions that perform binning.}
 \usage{
-cut_at(breaks, save.script = FALSE, logName = NULL)
+cut_at(breaks)
 
-nearest(centers, save.script = FALSE, logName = NULL)
+nearest(centers)
 
-bin_by_ntile(nbins, save.script = FALSE, logName = NULL)
+bin_by_ntile(nbins)
 
-bin_by_eqcut(nbins, save.script = FALSE, logName = NULL)
+bin_by_eqcut(nbins)
 
-bin_by_pam(nbins, save.script = FALSE, logName = NULL)
+bin_by_pam(nbins)
 
-bin_by_classInt(style, nbins = NULL, save.script = FALSE, logName = NULL)
+bin_by_classInt(style, nbins = NULL)
 }
 \arguments{
 \item{breaks}{A numeric vector of values that designate cut points between bins.}

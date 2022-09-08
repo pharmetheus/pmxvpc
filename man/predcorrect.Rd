@@ -7,15 +7,7 @@
 \usage{
 predcorrect(o, ...)
 
-\method{predcorrect}{tidyvpcobj}(
-  o,
-  pred,
-  data = o$data,
-  log = FALSE,
-  save.script = FALSE,
-  logName = NULL,
-  ...
-)
+\method{predcorrect}{tidyvpcobj}(o, pred, data = o$data, log = FALSE, ...)
 }
 \arguments{
 \item{o}{tidyvpc object}

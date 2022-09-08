@@ -35,8 +35,6 @@ vpcplot(x, ...)
   smooth = FALSE,
   PI.identify.outlier = FALSE,
   add.stamp = FALSE,
-  save.script = FALSE,
-  logName = NULL,
   ...
 )
 }

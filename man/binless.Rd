@@ -15,8 +15,6 @@ binless(o, ...)
   lambda = NULL,
   span = NULL,
   sp = NULL,
-  save.script = FALSE,
-  logName = NULL,
   ...
 )
 }
