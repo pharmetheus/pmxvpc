@@ -90,7 +90,7 @@
 #' @param ... is the additional optional arguments compatible with
 #'   \code{\link{add_stamp}}
 #'   
-#' @importFrom PhRame add_stamp
+#' @import PhRame
 #'   
 #' @return A `ggplot` object.
 #' 

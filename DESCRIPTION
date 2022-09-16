@@ -22,7 +22,8 @@ Imports:
     classInt,
     ggplot2,
     stats,
-    fastDummies
+    fastDummies,
+	PhRame
 Suggests:
     cluster,
     KernSmooth,
@@ -32,8 +33,7 @@ Suggests:
     vpc,
     ggpubr,
     rmarkdown,
-    testthat (>= 2.1.0),
-	PhRame
+    testthat (>= 2.1.0)
 License: PMX
 LazyData: true
 Encoding: UTF-8
