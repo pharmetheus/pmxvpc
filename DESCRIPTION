@@ -1,7 +1,7 @@
 Package: pmxvpc
 Type: Package
 Title: VPC Percentiles and Prediction Intervals
-Version: 0.9.5
+Version: 0.9.6
 Date: 2021-10-04
 Authors@R: c(
       person("Chayan", "Acharya", email = "chayan.acharya@pharmetheus.com",
@@ -23,7 +23,7 @@ Imports:
     ggplot2,
     stats,
     fastDummies,
-	PhRame
+	PhRame (>= 1.1.2)
 Suggests:
     cluster,
     KernSmooth,
