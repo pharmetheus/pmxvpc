@@ -42,9 +42,7 @@ vpcplot(x, ...)
 \item{x}{A VPC object.}
 
 \item{...}{is the additional optional arguments compatible with
-\code{\link{add_stamp}}
-
-@importFrom PhRame add_stamp}
+\code{\link{add_stamp}}}
 
 \item{show.boundaries}{If \code{TRUE} the bin boundary be displayed, default
 is \strong{TRUE}}
