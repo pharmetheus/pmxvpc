@@ -136,8 +136,8 @@ vpcplot.tidyvpcobj <- function(x,
                                ...) {
   
   # save.script functionality
-  if((!is.null(rlang::peek_option("save.script")) && 
-      rlang::peek_option("save.script") == TRUE) &&
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
      !str_detect(as.character(match.call()[1]), "_script")){
     
     argsList <- c(list(funcName = match.call()[1] %>%
@@ -643,8 +643,8 @@ vpcplot.tidyvpcobj <- function(x,
 .get_colors <- function(n) {
   
   # save.script functionality
-  if((!is.null(rlang::peek_option("save.script")) && 
-      rlang::peek_option("save.script") == TRUE) &&
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
      !str_detect(as.character(match.call()[1]), "_script")){
     
     argsList <- c(list(funcName = match.call()[1] %>%
@@ -683,8 +683,8 @@ vpcplot.tidyvpcobj <- function(x,
 .get_lines <- function(n) {
   
   # save.script functionality
-  if((!is.null(rlang::peek_option("save.script")) && 
-      rlang::peek_option("save.script") == TRUE) &&
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
      !str_detect(as.character(match.call()[1]), "_script")){
     
     argsList <- c(list(funcName = match.call()[1] %>%
