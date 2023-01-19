@@ -160,8 +160,9 @@ vpcplot.tidyvpcobj <- function(x,
   . <- list
   
   # Check median and outer pclt
-  if (only.median & only.outer.pcnl) stop("Both only.median and only.outer.pcnl can not be TRUE. At least one of these two variables must be FALSE.")
-  
+  if (only.median & only.outer.pcnl){
+    stop("Both only.median and only.outer.pcnl can not be TRUE. At least one of these two variables must be FALSE.")
+  }
   
   vpc <- x
   
@@ -200,12 +201,16 @@ vpcplot.tidyvpcobj <- function(x,
     if (!is.null(ylab)) {
       if (paste(ylab)=="NA") {
         ylab <- "Concentration"
-        if (isTRUE(vpc$predcor)) ylab <- paste0(ylab, "\nPrediction Corrected")
+        if (isTRUE(vpc$predcor)){
+          ylab <- paste0(ylab, "\nPrediction Corrected")
+        }
       }
     }
     
     if (!is.null(xlab)) {
-      if (paste(xlab)=="NA") xlab <- "Time"
+      if (paste(xlab)=="NA"){
+        xlab <- "Time"
+      }
     }
     
     # Prepare manual legend items
@@ -325,7 +330,8 @@ vpcplot.tidyvpcobj <- function(x,
           }else{
             onVar <- "bin"
           }
-          myData <- vpc$stats[bininfo(vpc), on=onVar]
+          binInfo <- pmxvpc:::bininfo(vpc)
+          myData <- vpc$stats[binInfo, on=onVar]
         }
         
         # Add flag for outliers
@@ -365,7 +371,9 @@ vpcplot.tidyvpcobj <- function(x,
             }
           }
           
-          if(isTRUE(vpc$lnDV)) points.dat[, y := exp(y)]
+          if(isTRUE(vpc$lnDV)){
+            points.dat[, y := exp(y)]
+          }
           
           points.dat <- points.dat[!(blq|alq)]
           g <- g + ggplot2::geom_point(data=points.dat[, fct := "Observation"], ggplot2::aes(x=x, y=y, shape=fct), color = color.points, size=1, alpha=0.4)
@@ -462,16 +470,20 @@ vpcplot.tidyvpcobj <- function(x,
     if (show.boundaries) {
       if(is.null(vpc$rqss.obs.fits)) {
         if (!is.null(vpc$strat)) {
-          boundaries <- pmxvpc:::bininfo(vpc)[, .(x=sort(unique(c(xleft, xright)))), by=names(vpc$strat)]
+          binInfo <- pmxvpc:::bininfo(vpc)
+          boundaries <- binInfo[, .(x=sort(unique(c(xleft, xright)))), by=names(vpc$strat)]
         } else {
-          boundaries <- pmxvpc:::bininfo(vpc)[, .(x=sort(unique(c(xleft, xright))))]
+          binInfo <- pmxvpc:::bininfo(vpc)
+          boundaries <- binInfo[, .(x=sort(unique(c(xleft, xright))))]
         }
         
         g <- g + ggplot2::geom_rug(data=boundaries, ggplot2::aes(x=x), sides="t", size=1)
       }
     }
     
-    if (!is.null(vpc$strat)) names(vpc$strat) <- paste0("\"",names(vpc$strat),"\"")
+    if (!is.null(vpc$strat)){
+      names(vpc$strat) <- paste0("\"",names(vpc$strat),"\"")
+    }
     
     if(facet){
       if (!is.null(vpc$strat)) {
@@ -494,14 +506,18 @@ vpcplot.tidyvpcobj <- function(x,
     if(!is.null(cat.levels)){
       cat.levels  <- paste0("prop",cat.levels)
       
-      if(!any(levels(vpc$stats$pname) %in% cat.levels)) stop("At least one of the values in cat.levels must match one of the category levels that are present in the data.\n")
-      
-      if(nlevels(vpc$stats$pname) != length(cat.levels)) warning("Length of cat.levels does not match the number of categories of the dependent variable. The category levels provided in cat.levels will be used to plot the vpc.\n")
-      
-      if(length(cat.levels) != length(cat.labels)) stop("Length of cat.levels does not match the length of cat.labels.\n")
-      
-      if(!is.null(cat.labels.color) && length(cat.levels) != length(cat.labels.color)) stop("Length of cat.levels does not match the length of cat.labels.color.\n")
-      
+      if(!any(levels(vpc$stats$pname) %in% cat.levels)){
+        stop("At least one of the values in cat.levels must match one of the category levels that are present in the data.\n")
+      }
+      if(nlevels(vpc$stats$pname) != length(cat.levels)){
+        warning("Length of cat.levels does not match the number of categories of the dependent variable. The category levels provided in cat.levels will be used to plot the vpc.\n")
+      }
+      if(length(cat.levels) != length(cat.labels)){
+        stop("Length of cat.levels does not match the length of cat.labels.\n")
+      }
+      if(!is.null(cat.labels.color) && length(cat.levels) != length(cat.labels.color)){
+        stop("Length of cat.levels does not match the length of cat.labels.color.\n")
+      }
       length(levels(vpc$stats$pname))
       
       vpc$stats <- vpc$stats %>% filter(as.character(pname) %in% cat.levels) %>% droplevels()
