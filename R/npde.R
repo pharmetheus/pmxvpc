@@ -44,8 +44,26 @@ npde <- function(o, ...) UseMethod("npde")
 
 #' @rdname npde
 #' @export
-npde.tidyvpcobj <- function(o, id, data=o$data, smooth=FALSE, ...) {
-
+npde.tidyvpcobj <- function(o,
+                            id,
+                            data = o$data,
+                            smooth = FALSE,
+                            ...) {
+  
+  # # save.script functionality
+  # if((!is.null(peek_option("save.script")) && 
+  #     peek_option("save.script") == TRUE) &&
+  #    !str_detect(as.character(match.call()[1]), "_script")){
+  #   
+  #   argsList <- c(list(funcName = match.call()[1] %>%
+  #                        as.character() %>%
+  #                        str_remove(".+:+") %>%
+  #                        str_c("pmxvpc:::", .) %>%
+  #                        str_remove("\\(\\)")),
+  #                 as.list(environment()), list(...))
+  #   return(do.call("save_script", argsList))
+  # }
+  
   obs <- rn <- y <- iter <- NULL
   
   if (missing(id)) {

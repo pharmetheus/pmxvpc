@@ -1,8 +1,8 @@
 Package: pmxvpc
 Type: Package
 Title: VPC Percentiles and Prediction Intervals
-Version: 0.9.7
-Date: 2021-10-04
+Version: 0.9.8
+Date: 2022-10-04
 Authors@R: c(
       person("Chayan", "Acharya", email = "chayan.acharya@pharmetheus.com",
       role = c("aut", "cre"))
@@ -12,7 +12,6 @@ Description: Performes a Visual Predictive Check (VPC) for continuous and catego
     and prediction correction.
 Depends:
     R (>= 3.5.0),
-Imports:
     data.table (>= 1.9.8), 
     magrittr,
     quantreg (>= 5.51),
@@ -32,8 +31,7 @@ Suggests:
     vpc,
     ggpubr,
     rmarkdown,
-    testthat (>= 2.1.0),
-	PhRame
+    testthat (>= 2.1.0)
 License: PMX
 LazyData: true
 Encoding: UTF-8

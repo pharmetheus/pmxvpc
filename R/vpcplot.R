@@ -84,10 +84,15 @@
 #'   argument will assume the globally defined value of \code{add.stamp}, unless
 #'   \code{add.stamp} argument is explicitly defined when this function is
 #'   called.
+#' @param save.script If \strong{TRUE} adds a stamp with the source directory and
+#'   time of generation at the bottom of the plot using \code{\link{add_stamp}}
+#'   function. Default is \strong{FALSE}. 
 #' @param ... is the additional optional arguments compatible with
 #'   \code{\link{add_stamp}}
 #'   
 #' @importFrom PhRame add_stamp
+#' @importFrom withr local_options
+#' @importFrom rlang peek_option
 #'   
 #' @return A `ggplot` object.
 #' 
@@ -130,6 +135,20 @@ vpcplot.tidyvpcobj <- function(x,
                                add.stamp = FALSE,
                                ...) {
   
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
+                  as.list(environment()), list(...))
+    return(do.call("save_script", argsList))
+  }
+  
   # Adjust add.stamp if needed
   if ("add.stamp" %in% ls(envir = .GlobalEnv) & missing(add.stamp)){
     add.stamp <- get("add.stamp", envir = .GlobalEnv)
@@ -137,26 +156,28 @@ vpcplot.tidyvpcobj <- function(x,
     add.stamp
   }
   
-  
   xbin <- lo <- hi <- qname <- md <- y <- xleft <- xright <- ypc <- l.ypc <- bin <- blq <- alq <- pname <-  NULL
   . <- list
   
   # Check median and outer pclt
-  if (only.median & only.outer.pcnl) stop("Both only.median and only.outer.pcnl can not be TRUE. At least one of these two variables must be FALSE.\n")
-  
+  if (only.median & only.outer.pcnl){
+    stop("Both only.median and only.outer.pcnl can not be TRUE. At least one of these two variables must be FALSE.")
+  }
   
   vpc <- x
   
   vpc.type <- vpc$vpc.type
   
-  if(is.null(vpc.type)) vpc.type <- "continuous"
+  if(is.null(vpc.type)){
+    vpc.type <- "continuous"
+  }
   
   qlvls <- levels(vpc$stats$qname)
   qlbls <- paste0(100*as.numeric(sub("^q", "", qlvls)), "%")
   
   has_ggplot2 <- requireNamespace("ggplot2", quietly=TRUE)
   if (!has_ggplot2) {
-    stop("Package 'ggplot2' is required for plotting. Please install it to use this method.")
+    stop("Package \"ggplot2\" is required for plotting. Please install it to use this method.")
   }
   
   if (vpc.type == "continuous") {
@@ -180,12 +201,16 @@ vpcplot.tidyvpcobj <- function(x,
     if (!is.null(ylab)) {
       if (paste(ylab)=="NA") {
         ylab <- "Concentration"
-        if (isTRUE(vpc$predcor)) ylab <- paste0(ylab, "\nPrediction Corrected")
+        if (isTRUE(vpc$predcor)){
+          ylab <- paste0(ylab, "\nPrediction Corrected")
+        }
       }
     }
     
     if (!is.null(xlab)) {
-      if (paste(xlab)=="NA") xlab <- "Time"
+      if (paste(xlab)=="NA"){
+        xlab <- "Time"
+      }
     }
     
     # Prepare manual legend items
@@ -232,7 +257,9 @@ vpcplot.tidyvpcobj <- function(x,
             }
           }
           
-          if(isTRUE(vpc$lnDV)) points.dat[, y := exp(y)]
+          if(isTRUE(vpc$lnDV)){ 
+            points.dat[, y := exp(y)]
+          }
           
           points.dat <- points.dat[!(blq|alq)]
           g <- g + ggplot2::geom_point(data=points.dat[, fct := "Observation"], ggplot2::aes(x=x, y=y, shape=fct), color = color.points, size=1, alpha=0.4)
@@ -303,7 +330,8 @@ vpcplot.tidyvpcobj <- function(x,
           }else{
             onVar <- "bin"
           }
-          myData <- vpc$stats[bininfo(vpc), on=onVar]
+          binInfo <- pmxvpc:::bininfo(vpc)
+          myData <- vpc$stats[binInfo, on=onVar]
         }
         
         # Add flag for outliers
@@ -343,7 +371,9 @@ vpcplot.tidyvpcobj <- function(x,
             }
           }
           
-          if(isTRUE(vpc$lnDV)) points.dat[, y := exp(y)]
+          if(isTRUE(vpc$lnDV)){
+            points.dat[, y := exp(y)]
+          }
           
           points.dat <- points.dat[!(blq|alq)]
           g <- g + ggplot2::geom_point(data=points.dat[, fct := "Observation"], ggplot2::aes(x=x, y=y, shape=fct), color = color.points, size=1, alpha=0.4)
@@ -432,7 +462,7 @@ vpcplot.tidyvpcobj <- function(x,
         legend.position=legend.position,
         legend.box = "vertical", 
         legend.title = element_text(size = rel(0.85)),
-        legend.margin=margin(t = 0, unit='cm')) +
+        legend.margin=margin(t = 0, unit="cm")) +
       ggplot2::labs(x=xlab, y=ylab)
     
     
@@ -440,16 +470,20 @@ vpcplot.tidyvpcobj <- function(x,
     if (show.boundaries) {
       if(is.null(vpc$rqss.obs.fits)) {
         if (!is.null(vpc$strat)) {
-          boundaries <- bininfo(vpc)[, .(x=sort(unique(c(xleft, xright)))), by=names(vpc$strat)]
+          binInfo <- pmxvpc:::bininfo(vpc)
+          boundaries <- binInfo[, .(x=sort(unique(c(xleft, xright)))), by=names(vpc$strat)]
         } else {
-          boundaries <- bininfo(vpc)[, .(x=sort(unique(c(xleft, xright))))]
+          binInfo <- pmxvpc:::bininfo(vpc)
+          boundaries <- binInfo[, .(x=sort(unique(c(xleft, xright))))]
         }
         
         g <- g + ggplot2::geom_rug(data=boundaries, ggplot2::aes(x=x), sides="t", size=1)
       }
     }
     
-    if (!is.null(vpc$strat)) names(vpc$strat) <- paste0("`",names(vpc$strat),"`")
+    if (!is.null(vpc$strat)){
+      names(vpc$strat) <- paste0("\"",names(vpc$strat),"\"")
+    }
     
     if(facet){
       if (!is.null(vpc$strat)) {
@@ -472,14 +506,18 @@ vpcplot.tidyvpcobj <- function(x,
     if(!is.null(cat.levels)){
       cat.levels  <- paste0("prop",cat.levels)
       
-      if(!any(levels(vpc$stats$pname) %in% cat.levels)) stop("At least one of the values in cat.levels must match one of the category levels that are present in the data.\n")
-      
-      if(nlevels(vpc$stats$pname) != length(cat.levels)) warning("Length of cat.levels does not match the number of categories of the dependent variable. The category levels provided in cat.levels will be used to plot the vpc.\n")
-      
-      if(length(cat.levels) != length(cat.labels)) stop("Length of cat.levels does not match the length of cat.labels.\n")
-      
-      if(!is.null(cat.labels.color) && length(cat.levels) != length(cat.labels.color)) stop("Length of cat.levels does not match the length of cat.labels.color.\n")
-      
+      if(!any(levels(vpc$stats$pname) %in% cat.levels)){
+        stop("At least one of the values in cat.levels must match one of the category levels that are present in the data.\n")
+      }
+      if(nlevels(vpc$stats$pname) != length(cat.levels)){
+        warning("Length of cat.levels does not match the number of categories of the dependent variable. The category levels provided in cat.levels will be used to plot the vpc.\n")
+      }
+      if(length(cat.levels) != length(cat.labels)){
+        stop("Length of cat.levels does not match the length of cat.labels.\n")
+      }
+      if(!is.null(cat.labels.color) && length(cat.levels) != length(cat.labels.color)){
+        stop("Length of cat.levels does not match the length of cat.labels.color.\n")
+      }
       length(levels(vpc$stats$pname))
       
       vpc$stats <- vpc$stats %>% filter(as.character(pname) %in% cat.levels) %>% droplevels()
@@ -502,9 +540,12 @@ vpcplot.tidyvpcobj <- function(x,
     }
     
     
-    if(vpc$vpc.method$method == "binless") xvar <- sym("x")
-    if(vpc$vpc.method$method != "binless") xvar <- sym("xbin")
-    
+    if(vpc$vpc.method$method == "binless"){
+      xvar <- sym("x")
+    }
+    if(vpc$vpc.method$method != "binless"){
+      xvar <- sym("xbin")
+    }
     if(facet){
       g <- ggplot() +
         geom_line(data = vpc$stats %>% mutate(type = "Observed median"), aes(x = !!xvar, y = y, color = type), alpha = 0.7) +
@@ -521,7 +562,9 @@ vpcplot.tidyvpcobj <- function(x,
     
     
     
-    if (!is.null(vpc$strat)) names(vpc$strat) <- paste0("`",names(vpc$strat),"`")
+    if (!is.null(vpc$strat)){ 
+      names(vpc$strat) <- paste0("\"",names(vpc$strat),"\"")
+    }
     
     if(facet){
       if (!is.null(vpc$strat)) {
@@ -558,12 +601,19 @@ vpcplot.tidyvpcobj <- function(x,
                color = guide_legend(order = 1)) +
         ggplot2::theme(legend.box = "horizontal")
     }else{
-      if(is.null(cat.labels.color))  myCols <- .get_colors(length(levels(vpc$stats$pname)))
-      if(!is.null(cat.labels.color)) myCols <- cat.labels.color
+      if(is.null(cat.labels.color)){
+        myCols <- pmxvpc:::.get_colors(length(levels(vpc$stats$pname)))
+      }
+      if(!is.null(cat.labels.color)){
+        myCols <- cat.labels.color
+      }
       
-      if(is.null(cat.labels.lty))  myLty <- .get_lines(length(levels(vpc$stats$pname)))
-      if(!is.null(cat.labels.lty)) myLty <- cat.labels.lty
-      
+      if(is.null(cat.labels.lty)){ 
+        myLty <- pmxvpc:::.get_lines(length(levels(vpc$stats$pname)))
+      }
+      if(!is.null(cat.labels.lty)){
+        myLty <- cat.labels.lty
+      }
       g <- g + 
         scale_color_manual(name = sprintf("Simulated median with %s%% CI",100*vpc$conf.level), 
                            breaks = levels(vpc$stats$pname), 
@@ -593,7 +643,7 @@ vpcplot.tidyvpcobj <- function(x,
         legend.direction = "horizontal",
         legend.key.size = unit(.90, "cm"),
         legend.title = element_text(size = rel(0.85)),
-        legend.margin = margin(t = 0, unit='cm')) +
+        legend.margin = margin(t = 0, unit="cm")) +
       ggplot2::labs(x = xlab, y = ylab)
   }
   
@@ -606,7 +656,22 @@ vpcplot.tidyvpcobj <- function(x,
 
 
 
-.get_colors <- function(n){
+.get_colors <- function(n) {
+  
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   if(n <= 1){
     colors <- "black"
     # stop("Levels must be greater than 1")
@@ -631,7 +696,22 @@ vpcplot.tidyvpcobj <- function(x,
 
 
 
-.get_lines <- function(n){
+.get_lines <- function(n) {
+  
+  # save.script functionality
+  if((!is.null(peek_option("save.script")) && 
+      peek_option("save.script") == TRUE) &&
+     !str_detect(as.character(match.call()[1]), "_script")){
+    
+    argsList <- c(list(funcName = match.call()[1] %>%
+                         as.character() %>%
+                         str_remove(".+:+") %>%
+                         str_c("pmxvpc:::", .) %>%
+                         str_remove("\\(\\)")),
+                  as.list(environment()))
+    return(do.call("save_script", argsList))
+  }
+  
   if(n <= 1){
     lines <- "solid"
     # stop("Levels must be greater than 1")
