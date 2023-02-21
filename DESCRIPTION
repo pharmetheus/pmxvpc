@@ -21,7 +21,8 @@ Depends:
     classInt,
     ggplot2,
     stats,
-    fastDummies
+    fastDummies,
+	PhRame
 Suggests:
     cluster,
     KernSmooth,
@@ -36,4 +37,4 @@ License: PMX
 LazyData: true
 Encoding: UTF-8
 VignetteBuilder: knitr
-RoxygenNote: 7.1.2
+RoxygenNote: 7.2.1

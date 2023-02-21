@@ -83,14 +83,11 @@
 #'   the global environment with the same name, ie. \code{add.stamp}, this
 #'   argument will assume the globally defined value of \code{add.stamp}, unless
 #'   \code{add.stamp} argument is explicitly defined when this function is
-#'   called.
-#' @param save.script If \strong{TRUE} adds a stamp with the source directory and
-#'   time of generation at the bottom of the plot using \code{\link{add_stamp}}
-#'   function. Default is \strong{FALSE}. 
+#'   called. 
 #' @param ... is the additional optional arguments compatible with
 #'   \code{\link{add_stamp}}
 #'   
-#' @importFrom PhRame add_stamp
+#' @importFrom PhRame add_stamp save_script
 #' @importFrom withr local_options
 #' @importFrom rlang peek_option
 #'   
