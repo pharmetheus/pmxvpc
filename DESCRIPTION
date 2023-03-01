@@ -11,7 +11,8 @@ Description: Performes a Visual Predictive Check (VPC) for continuous and catego
     type data, while accounting for stratification, censoring,
     and prediction correction.
 Depends:
-    R (>= 3.5.0),
+    R (>= 3.5.0)
+Imports:
     data.table (>= 1.9.8), 
     magrittr,
     quantreg (>= 5.51),
