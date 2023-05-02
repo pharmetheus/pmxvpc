@@ -1228,7 +1228,7 @@ print.tidyvpcobj <- function(x, ...) {
   invisible(x)
 }
 
-.binlessvpcstats <-  function(o, qpred=c(0.05, 0.5, 0.95), conf.level=0.95, quantile.type=7, vpc.type,
+.binlessvpcstats <-  function(o, qpred=c(0.05, 0.5, 0.95), conf.level=0.9, quantile.type=7, vpc.type,
                               ...) {
 
   y <- x <- blq <- fit <- . <- repl <- cprop <- rqssmed <- llam.med <- c.rqssmed <-  NULL
@@ -1968,7 +1968,7 @@ binlessaugment <- function(o, qpred = c(0.05, 0.50, 0.95), interval = c(0,7), lo
 }
 
 
-binlessfit <- function(o, conf.level = .95, llam.quant = NULL, span = NULL,
+binlessfit <- function(o, conf.level = .9, llam.quant = NULL, span = NULL,
                        ...) {
 
   y <- l.ypc <- repl <- NULL  
