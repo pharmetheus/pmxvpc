@@ -54,6 +54,8 @@
 #' @param color.sim.stat A character vector of colors for the percentiles and
 #'   the confidence intervals, from low to high of the simulated data for
 #'   continuous vpc. Default is \strong{c("cadetblue", "red", "cadetblue")}
+#'@param size.sim.stat A number inidicating the size of the lines for percentiles
+#'   and confidence intervals. Default is \strong{0.5}.
 #' @param xlab A character label for the x-axis. To remove x-axis label set
 #'   \code{xlab = NULL}
 #' @param ylab A character label for the y-axis. To remove y-axis label set
@@ -104,34 +106,36 @@ vpcplot <- function(x, ...) UseMethod("vpcplot")
 #' @export
 
 vpcplot.tidyvpcobj <- function(x,
-                               show.boundaries = TRUE, 
-                               show.stats = !is.null(x$stats), 
-                               only.median = FALSE, 
-                               only.outer.pcnl = FALSE, 
-                               cat.levels = NULL, 
-                               cat.labels = NULL, 
-                               cat.labels.color = NULL, 
-                               cat.labels.lty = NULL, 
-                               cat.obs.color = "red",
-                               cat.fct.obs.color = "red", 
-                               cat.fct.sim.color = "cadetblue",
-                               show.points = FALSE, 
-                               color.points = "cadetblue", 
-                               color.obs.stat = "red", 
-                               lty.obs.stat = c("dashed","solid","dashed"),
-                               color.sim.stat = c("cadetblue", "red", "cadetblue"), 
-                               xlab = NA, 
-                               ylab = NA, 
-                               legend.position = "top", 
-                               facet = FALSE, 
-                               facet.scales = "free", 
-                               facet.label = FALSE, 
-                               logy = FALSE, 
-                               smooth = FALSE,
+                               show.boundaries     = TRUE, 
+                               show.stats          = !is.null(x$stats), 
+                               only.median         = FALSE, 
+                               only.outer.pcnl     = FALSE, 
+                               cat.levels          = NULL, 
+                               cat.labels          = NULL, 
+                               cat.labels.color    = NULL, 
+                               cat.labels.lty      = NULL, 
+                               cat.obs.color       = "#F4ADAD",
+                               cat.fct.obs.color   = "#F4ADAD", 
+                               cat.fct.sim.color   = "lightgrey",
+                               show.points         = FALSE, 
+                               color.points        = "black", 
+                               color.obs.stat      = "black",
+                               lty.obs.stat        = c("dashed","solid","dashed"),
+                               color.sim.stat      = c("lightgrey", "#F4ADAD", "lightgrey"), 
+                               alpha.sim.stat      = 0.4,
+                               size.sim.stat       = 0.5,
+                               xlab                = NA, 
+                               ylab                = NA, 
+                               legend.position     = "top", 
+                               facet               = FALSE, 
+                               facet.scales        = "free", 
+                               facet.label         = FALSE, 
+                               logy                = FALSE, 
+                               smooth              = FALSE,
                                PI.identify.outlier = FALSE,
-                               add.stamp = FALSE,
+                               add.stamp           = FALSE,
                                ...) {
-  
+
   # save.script functionality
   if((!is.null(peek_option("save.script")) && 
       peek_option("save.script") == TRUE) &&
@@ -220,7 +224,7 @@ vpcplot.tidyvpcobj <- function(x,
     myLty         <- lty.obs.stat
     names(myLty)  <- qlvls
     
-    myShape        <- c(19,8,NA)
+    myShape        <- c(1,8,NA) ## Changed by NJ
     names(myShape) <- c("Observation","Outlier","good")
     
     if (show.stats) {
@@ -234,8 +238,8 @@ vpcplot.tidyvpcobj <- function(x,
         
         # Start the plot object
         g <- ggplot2::ggplot(myData, ggplot2::aes(x=x)) +
-          ggplot2::geom_ribbon(ggplot2::aes(ymin=lo, ymax=hi, fill=qname, col=qname, group=qname), alpha=0.2, col=NA) +
-          ggplot2::geom_line(ggplot2::aes(y=y, linetype=qname, color=qname), size=1)
+          ggplot2::geom_ribbon(ggplot2::aes(ymin=lo, ymax=hi, fill=qname, col=qname, group=qname), alpha=alpha.sim.stat, col=NA) +
+          ggplot2::geom_line(ggplot2::aes(y=y, linetype=qname, color=qname), size=0.25) ## Changed by NJ
         
         # Plot outliers
         if(PI.identify.outlier){
@@ -342,14 +346,14 @@ vpcplot.tidyvpcobj <- function(x,
         # Create smooth or bin boxes
         if(smooth){
           g <- g + 
-            ggplot2::geom_ribbon(ggplot2::aes(ymin=lo, ymax=hi, fill=qname, col=qname, group=qname), alpha=0.2, col=NA)
+            ggplot2::geom_ribbon(ggplot2::aes(ymin=lo, ymax=hi, fill=qname, col=qname, group=qname), alpha=alpha.sim.stat, col=NA)
         }else{
           g <- g + 
-            ggplot2::geom_rect(aes(xmin = xleft, xmax = xright, ymin = lo, ymax = hi, fill = qname, col = qname, group = qname), alpha = 0.3, col = NA)
+            ggplot2::geom_rect(aes(xmin = xleft, xmax = xright, ymin = lo, ymax = hi, fill = qname, col = qname, group = qname), alpha = alpha.sim.stat, col = NA)
         }
         
         # Add simulated percentiles
-        g <- g + ggplot2::geom_line(ggplot2::aes(y=y, linetype=qname, color = qname), size=1)
+        g <- g + ggplot2::geom_line(ggplot2::aes(y=y, linetype=qname, color = qname), size=0.5) ## Changed by NJ
         
         # Plot outliers
         if(PI.identify.outlier){
@@ -546,13 +550,13 @@ vpcplot.tidyvpcobj <- function(x,
     if(facet){
       g <- ggplot() +
         geom_line(data = vpc$stats %>% mutate(type = "Observed median"), aes(x = !!xvar, y = y, color = type), alpha = 0.7) +
-        geom_ribbon(data = vpc$stats %>% mutate(type = "Simulated median"), aes(x = !!xvar, ymin = lo, ymax = hi, group = pname, fill = type), alpha = 0.2, col = NA) +
+        geom_ribbon(data = vpc$stats %>% mutate(type = "Simulated median"), aes(x = !!xvar, ymin = lo, ymax = hi, group = pname, fill = type), alpha = alpha.sim.stat, col = NA) +
         geom_line(data = vpc$stats %>% mutate(type = "Simulated median"), aes(x = !!xvar, y = md, group = pname, color = type)) +
         geom_point(data = vpc$stats %>% mutate(type = "Observed median"), aes(x = !!xvar, y = y, color = type, fill = type), alpha = 0.6)
     }else{
       g <- ggplot(vpc$stats, aes(x = !!xvar)) +
         geom_line(aes(y = y, linetype = pname), alpha = 0.7, color = cat.obs.color) +
-        geom_ribbon(aes(ymin = lo, ymax = hi, fill = pname, color = pname, group = pname), alpha = 0.1, col = NA) +
+        geom_ribbon(aes(ymin = lo, ymax = hi, fill = pname, color = pname, group = pname), alpha = alpha.sim.stat,col = NA) +
         geom_line(aes(y = md, col = pname, group = pname)) +
         geom_point(aes(x = !!xvar, y = y), alpha = 0.6, color = cat.obs.color)
     }
