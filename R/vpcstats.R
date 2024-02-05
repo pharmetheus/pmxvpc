@@ -1466,7 +1466,7 @@ bininfo.tidyvpcobj <- function(o, by.strata = o$bin.by.strata,
                          as.character() %>%
                          str_remove(".+:+") %>%
                          str_c("pmxvpc:::", .) %>%
-                         str_remove("\\(\\)")),
+                         str_remove("\\(\\)")),scriptDir=get("scriptDir",envir = .GlobalEnv),
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
   }
