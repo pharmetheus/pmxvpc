@@ -189,9 +189,12 @@ vpcplot.tidyvpcobj <- function(x,
     
     # Filter data if needed
     if (only.median & !only.outer.pcnl) {
-      vpc$stats   <- vpc$stats[qname %in% levels(qname)[2]] %>% droplevels()
+      vpc$stats   <- vpc$stats[qname %in% levels(qname)[ceiling(length(levels(qname))/2)]] %>% droplevels()
       fillTitle   <- "%s%% CI of predicted percentile"
       colLtyTitle <- "Observed percentile"
+      color.sim.stat <- color.sim.stat[ceiling(length(color.sim.stat)/2)]
+      qlvls <- qlvls[ceiling(length(qlvls)/2)]
+      qlbls <- qlbls[ceiling(length(qlbls)/2)]
     }
     
     if (!only.median & only.outer.pcnl) {
@@ -218,7 +221,7 @@ vpcplot.tidyvpcobj <- function(x,
     myFill        <- color.sim.stat
     names(myFill) <- qlvls
     
-    myCols        <- rep(color.obs.stat,3)
+    myCols        <- rep(color.obs.stat,length(myFill))
     names(myCols) <- qlvls
     
     myLty         <- lty.obs.stat
