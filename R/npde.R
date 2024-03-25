@@ -59,7 +59,7 @@ npde.tidyvpcobj <- function(o,
   #                        as.character() %>%
   #                        str_remove(".+:+") %>%
   #                        str_c("pmxvpc:::", .) %>%
-  #                        str_remove("\\(\\)")), scriptDir=get("scriptDir",envir = .GlobalEnv),
+  #                        str_remove("\\(\\)")),
   #                 as.list(environment()), list(...))
   #   return(do.call("save_script", argsList))
   # }

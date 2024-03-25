@@ -135,7 +135,7 @@ vpcplot.tidyvpcobj <- function(x,
                                PI.identify.outlier = FALSE,
                                add.stamp           = FALSE,
                                ...) {
-
+  
   # save.script functionality
   if((!is.null(peek_option("save.script")) && 
       peek_option("save.script") == TRUE) &&
@@ -145,7 +145,7 @@ vpcplot.tidyvpcobj <- function(x,
                          as.character() %>%
                          str_remove(".+:+") %>%
                          str_c("pmxvpc:::", .) %>%
-                         str_remove("\\(\\)")),scriptDir=get("scriptDir",envir = .GlobalEnv),
+                         str_remove("\\(\\)")),
                   as.list(environment()), list(...))
     return(do.call("save_script", argsList))
   }
@@ -676,7 +676,7 @@ vpcplot.tidyvpcobj <- function(x,
                          as.character() %>%
                          str_remove(".+:+") %>%
                          str_c("pmxvpc:::", .) %>%
-                         str_remove("\\(\\)")),scriptDir=get("scriptDir",envir = .GlobalEnv),
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
@@ -716,7 +716,7 @@ vpcplot.tidyvpcobj <- function(x,
                          as.character() %>%
                          str_remove(".+:+") %>%
                          str_c("pmxvpc:::", .) %>%
-                         str_remove("\\(\\)")),scriptDir=get("scriptDir",envir = .GlobalEnv),
+                         str_remove("\\(\\)")),
                   as.list(environment()))
     return(do.call("save_script", argsList))
   }
