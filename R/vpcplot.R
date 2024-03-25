@@ -193,12 +193,17 @@ vpcplot.tidyvpcobj <- function(x,
       fillTitle   <- "%s%% CI of predicted percentile"
       colLtyTitle <- "Observed percentile"
       color.sim.stat <- color.sim.stat[ceiling(length(color.sim.stat)/2)]
+      lty.obs.stat <- lty.obs.stat[ceiling(length(lty.obs.stat)/2)]
       qlvls <- qlvls[ceiling(length(qlvls)/2)]
       qlbls <- qlbls[ceiling(length(qlbls)/2)]
     }
     
     if (!only.median & only.outer.pcnl) {
       vpc$stats <- vpc$stats[!qname %in% levels(qname)[2]] %>% droplevels()
+      color.sim.stat <- color.sim.stat[c(1,length(color.sim.stat))]
+      lty.obs.stat <- lty.obs.stat[c(1,length(lty.obs.stat))]
+      qlvls <- qlvls[c(1,length(qlvls))]
+      qlbls <- qlbls[c(1,length(qlbls))]
     }
     
     # Set xlab and ylab

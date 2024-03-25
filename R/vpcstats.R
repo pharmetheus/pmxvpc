@@ -2322,7 +2322,7 @@ binlessfit <- function(o, conf.level = .9, llam.quant = NULL, span = NULL,
 
 # Internal function for returning optimized span by strata
 .getspan <- function(x) {
-
+ 
   span <- vector("list", length(x))
   for (i in seq_along(x)) {
     span[[i]] <- x[[i]]$span
