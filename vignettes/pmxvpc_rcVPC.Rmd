@@ -286,7 +286,7 @@ ggplot(vpc$stats, aes(x = xbin)) +
 
 ## `refcorrectCFB()`
 
-To derive a rcVPC use the `refcorrectCFB()` function. The `refcorrectCFB()` function takes six required arguments to specify: 
+To derive a rcVPC for the change from baseline use the `refcorrectCFB()` function. The `refcorrectCFB()` function takes six required arguments to specify: 
 
 * lb, the lower bound for the change from baseline, e.g., -1 or -100.
 

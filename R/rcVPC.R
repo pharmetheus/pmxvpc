@@ -149,26 +149,8 @@ refcorrectCFB.tidyvpcobj <- function(o,
                                      refdata_PCFB,
                                      simdata=o$simdata,
                                      ...) {
-  
- 
-  if (missing(OCFB)) {
-    OCFB <- o$OCFB
-  } else {
-    OCFB <- rlang::eval_tidy(rlang::enquo(OCFB), simdata)
-  }
-  if (is.null(OCFB)) {
-    stop("No observed change from baseline data item specified")
-  }
-  
-  
-  if (missing(CFB)) {
-    CFB <- o$CFB
-  } else {
-    CFB <- rlang::eval_tidy(rlang::enquo(CFB), simdata)
-  }
-  if (is.null(CFB)) {
-    stop("No simulated change from baseline data item specified")
-  }
+  OCFB<-enquo(OCFB)
+  CFB<-enquo(CFB)
   # Read observed DV
   obsDV<-o$data %>% 
     filter(MDV==0) %>% 
@@ -178,13 +160,15 @@ refcorrectCFB.tidyvpcobj <- function(o,
   sim1<-simdata %>% 
     filter(MDV==0) %>% 
     mutate(ODV=obsDV,
+           oCFB=!!OCFB,
+           sCFB=!!CFB,
            NREF= REP * 1000 + REF)
   # Read PRED of CFB:
   sim2<-sdata_PCFB %>% 
     filter(MDV==0) %>% 
     mutate(NREF= REP * 1000 + REF,
-           CFB=ifelse(CFB==0,0.00001, CFB)) %>%  #Protect against devision with 0 later
-    rename(PREDCFB=CFB) %>% 
+           PREDCFB=!!CFB) %>%  #Protect against devision with 0 later
+    mutate(PREDCFB=ifelse(PREDCFB==0,0.00001, PREDCFB)) %>% 
     select(NREF,PREDCFB)
   # Read simulated DVref & PREDref:
   sim3<-refdata %>% 
@@ -193,14 +177,14 @@ refcorrectCFB.tidyvpcobj <- function(o,
     mutate(NREF= REP * 1000 + REF,
            PREDref=PRED,
            DVref=DV,
-           CFBref=CFB) %>% 
+           CFBref=!!CFB) %>% 
     select(NREF,PREDref,DVref,CFBref) 
   # Read PRED of CFBref:
   sim4<-refdata_PCFB %>%
   filter(MDV==0) %>% 
     mutate(NREF= REP * 1000 + REF,
-           CFB=ifelse( CFB==0,0.00001, CFB)) %>%  #Protect against devision with 0 later
-    rename(PREDrefCFB= CFB) %>% 
+           PREDrefCFB= !!CFB) %>%  #Protect against devision with 0 later
+    mutate(PREDrefCFB= ifelse( PREDrefCFB==0,0.00001, PREDrefCFB)) %>% 
     select(NREF,PREDrefCFB)
   
   merged_data <- merge(merge(sim1, sim2, by = "NREF"), 
@@ -216,9 +200,9 @@ refcorrectCFB.tidyvpcobj <- function(o,
              rpcDVobs   = ODV * (PREDref / PRED),
              lnrpcDVobs = log(rpcDVobs),
 ## Calculate prediction corrected CFB and OCFB:
-             rpcCFB     = lb + (CFB - lb) * ((PREDrefCFB - lb)  /  (PREDCFB - lb)),
+             rpcCFB     = lb + (sCFB - lb) * ((PREDrefCFB - lb)  /  (PREDCFB - lb)),
              lnrpcCFB   = log(rpcCFB - lb),
-             rpcCFBobs  = lb + (OCFB - lb) * ((PREDrefCFB - lb)  / (PREDCFB - lb)),
+             rpcCFBobs  = lb + (oCFB - lb) * ((PREDrefCFB - lb)  / (PREDCFB - lb)),
              lnrpcCFBobs= log(rpcCFBobs - lb))
   
 ## Calculate SD of DV, DVref, CFB, CFBref:
