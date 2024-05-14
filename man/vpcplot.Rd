@@ -17,14 +17,16 @@ vpcplot(x, ...)
   cat.labels = NULL,
   cat.labels.color = NULL,
   cat.labels.lty = NULL,
-  cat.obs.color = "red",
-  cat.fct.obs.color = "red",
-  cat.fct.sim.color = "cadetblue",
+  cat.obs.color = "#F4ADAD",
+  cat.fct.obs.color = "#F4ADAD",
+  cat.fct.sim.color = "lightgrey",
   show.points = FALSE,
-  color.points = "cadetblue",
-  color.obs.stat = "red",
+  color.points = "black",
+  color.obs.stat = "black",
   lty.obs.stat = c("dashed", "solid", "dashed"),
-  color.sim.stat = c("cadetblue", "red", "cadetblue"),
+  color.sim.stat = c("lightgrey", "#F4ADAD", "lightgrey"),
+  alpha.sim.stat = 0.4,
+  size.sim.stat = 0.5,
   xlab = NA,
   ylab = NA,
   legend.position = "top",
@@ -109,6 +111,9 @@ low to high of the observed data for continuous vpc. Default is
 \item{color.sim.stat}{A character vector of colors for the percentiles and
 the confidence intervals, from low to high of the simulated data for
 continuous vpc. Default is \strong{c("cadetblue", "red", "cadetblue")}}
+
+\item{size.sim.stat}{A number inidicating the size of the lines for percentiles
+and confidence intervals. Default is \strong{0.5}.}
 
 \item{xlab}{A character label for the x-axis. To remove x-axis label set
 \code{xlab = NULL}}
