@@ -134,6 +134,7 @@ norefcorrect.tidyvpcobj <- function(o,
   update(o, refcor=FALSE)
 }
 
+
 # Function to calculate rpvcDV and rpvcDVobs for Change from baseline (only on normal scale):
 refcorrectCFB <- function(o, ...) UseMethod("refcorrectCFB")
 
@@ -168,11 +169,16 @@ refcorrectCFB.tidyvpcobj <- function(o,
   if (is.null(CFB)) {
     stop("No simulated change from baseline data item specified")
   }
-
+  # Read observed DV
+  obsDV<-o$data %>% 
+    filter(MDV==0) %>% 
+    pull(DV) %>% 
+    rep(max(o$sim$repl))
   # Read PRED and simulated DV:
   sim1<-simdata %>% 
     filter(MDV==0) %>% 
-    mutate(NREF= REP * 1000 + REF)
+    mutate(ODV=obsDV,
+           NREF= REP * 1000 + REF)
   # Read PRED of CFB:
   sim2<-sdata_PCFB %>% 
     filter(MDV==0) %>% 
