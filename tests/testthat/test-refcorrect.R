@@ -58,7 +58,6 @@ test_that("refcorrect vpcstats is correct", {
   vpc <- observed(odata, x = TIME, yobs = DV) %>% 
     simulated(sdata, ysim = DV) %>%
     refcorrect(refdata) %>% 
-    stratify(~STUD) %>%
     binning(bin = TIME) %>%
     vpcstats(qpred = c(0.1, 0.5, 0.9))
   

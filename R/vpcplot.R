@@ -210,8 +210,8 @@ vpcplot.tidyvpcobj <- function(x,
     if (!is.null(ylab)) {
       if (paste(ylab)=="NA") {
         ylab <- "Concentration"
-        if (isTRUE(vpc$predcor)){
-          ylab <- paste0(ylab, "\nPrediction Corrected")
+        if (isTRUE(vpc$cor)){
+          ylab <- paste0(ylab, "\n",vpc$cortype," Corrected")
         }
       }
     }
@@ -258,7 +258,7 @@ vpcplot.tidyvpcobj <- function(x,
         # Plot observed data points
         if (show.points) {
           points.dat <- copy(vpc$obs)
-          if (isTRUE(vpc$predcor)) {
+          if (isTRUE(vpc$cor)) {
             if(isTRUE(vpc$loess.ypc)) {
               points.dat[, y := l.ypc]
             } else {
@@ -372,7 +372,7 @@ vpcplot.tidyvpcobj <- function(x,
         # Plot observed data points
         if (show.points) {
           points.dat <- copy(vpc$obs)
-          if (isTRUE(vpc$predcor)) {
+          if (isTRUE(vpc$cor)) {
             if(isTRUE(vpc$loess.ypc)) {
               points.dat[, y := l.ypc]
             } else {
@@ -442,7 +442,7 @@ vpcplot.tidyvpcobj <- function(x,
       
       if (show.points) {
         points.dat <- copy(vpc$obs)
-        if (isTRUE(vpc$predcor)) {
+        if (isTRUE(vpc$cor)) {
           if(isTRUE(vpc$loess.ypc)) {
             points.dat[, y := l.ypc]
           } else {

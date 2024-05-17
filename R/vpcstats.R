@@ -440,9 +440,12 @@ binning.tidyvpcobj <- function(o, bin, data=o$data, xbin="xmedian", centers, bre
   # If you don't want to bin on the observed x, you can specify an alternate x for binning
   if (missing(altx)) {
     x <- o$obs$x
-  } else {
+  } else if(o$cortype=="Reference" & !is.null(o$sim$xcor)){
+    x <-o$sim$xcor
+  } else{
     x <- rlang::eval_tidy(rlang::enquo(altx), data)
   }
+  
   
   if (!missing(nbins)) {
     nbins <- rlang::eval_tidy(rlang::enquo(nbins), data)
@@ -692,7 +695,7 @@ binless.tidyvpcobj <- function(o, optimize = TRUE, optimization.interval = c(0,7
     sp <- lapply(sp, function(x) x <- c(sp = x))
   }
   
-  if(loess.ypc && is.null(o$predcor)) {
+  if(loess.ypc && is.null(o$cor)) {
     stop("Use predcorrect() before binless() in order to use LOESS prediction corrected")
   }
   
@@ -793,7 +796,7 @@ predcorrect.tidyvpcobj <- function(o, pred, data=o$data, log=FALSE,
     o$sim[, ypc := (mpred/pred)*y]
   }
   
-  update(o, predcor=TRUE, predcor.log=log, pred=pred )
+  update(o, cor=TRUE, cor.log=log, cortype="Prediction", pred=pred )
 }
 
 
@@ -812,7 +815,7 @@ nopredcorrect <- function(o, ...) UseMethod("nopredcorrect")
 nopredcorrect.tidyvpcobj <- function(o,
                                      ...) {
 
-  update(o, predcor=FALSE)
+  update(o, cor=FALSE)
 }
 
 
@@ -868,7 +871,7 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
   
   obs      <- o$obs
   sim      <- o$sim
-  predcor  <- o$predcor
+  cor      <- o$cor
   stratbin <- o$.stratbin
   xbin     <- o$xbin
   strat    <- o$strat
@@ -1057,7 +1060,7 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
       ####### START OF DATA MANIPULATION FOR censoring + predcorrect ########
       #######################################################################
       # Adjust simulated data to include blq information
-      if (isTRUE(predcor) && !is.null(obs$blq) && any(obs$blq) && (!is.null(o$blqCond) | !is.null(o$alqCond))) {
+      if (isTRUE(cor) && !is.null(obs$blq) && any(obs$blq) && (!is.null(o$blqCond) | !is.null(o$alqCond))) {
         blqsim  <- FALSE
         lloqsim <- -Inf
         alqsim  <- FALSE
@@ -1079,7 +1082,7 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
       }
       
       # Filter data if blq censoring and precorr are performed in combination
-      if (isTRUE(predcor) && !is.null(obs$blq) && any(obs$blq) && !is.null(o$blqCond)) {
+      if (isTRUE(cor) && !is.null(obs$blq) && any(obs$blq) && !is.null(o$blqCond)) {
         # Create blq vector from o$simdata
         blqsim <- o$simdata$blq
         .blqsim <- blqsim
@@ -1107,7 +1110,7 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
       }
       
       # Filter data if alq censoring and precorr are performed in combination
-      if (isTRUE(predcor) && !is.null(obs$alq) && any(obs$alq) && !is.null(o$alqCond)) {
+      if (isTRUE(cor) && !is.null(obs$alq) && any(obs$alq) && !is.null(o$alqCond)) {
         # Create alq vector from o$simdata
         alqsim <- o$simdata$alq
         .alqsim <- alqsim
@@ -1139,7 +1142,7 @@ vpcstats.tidyvpcobj <- function(o, vpc.type =c("continuous", "categorical"), qpr
       
       
       
-      if (isTRUE(predcor)) {
+      if (isTRUE(cor)) {
         qobs <- obs[, myquant1(ypc, probs=qpred, blq=blq,   alq=alq),   by=stratbin]
         qsim <- sim[, myquant1(ypc, probs=qpred, blq=FALSE, alq=FALSE), by=.stratbinrepl]
       } else {
@@ -1216,8 +1219,8 @@ print.tidyvpcobj <- function(x, ...) {
 
   if (!is.null(x$sim)) {
     nrep <- nrow(x$sim)/nrow(x$obs)
-    if (isTRUE(x$predcor)) {
-      cat("Prediction corrected ")
+    if (isTRUE(x$cor)) {
+      cat(paste(x$cortype,"corrected"))
     }
     cat(sprintf("VPC with %d replicates", nrep), "\n")
   }
@@ -1237,7 +1240,7 @@ print.tidyvpcobj <- function(x, ...) {
   sim.fits <- o$rqss.sim.fits
   obs      <- o$obs
   sim      <- o$sim
-  predcor  <- o$predcor
+  cor      <- o$cor
   xbinless <- o$obs$x
   
   if(!is.null(o$strat)) {
@@ -1821,7 +1824,7 @@ binlessaugment <- function(o, qpred = c(0.05, 0.50, 0.95), interval = c(0,7), lo
   
   qpred <- sort(qpred)
   obs <- o$obs
-  log <- o$predcor.log
+  log <- o$cor.log
   
   if(!is.null(o$strat.split)){
     strat.split <- o$strat.split
@@ -1838,7 +1841,7 @@ binlessaugment <- function(o, qpred = c(0.05, 0.50, 0.95), interval = c(0,7), lo
       strat.split <- strat.split[lapply(strat.split,NROW)>0] #added
       loess.mod.strat <- vector("list", length(strat.split))
       names(loess.mod.strat) <- names(strat.split)
-      if(isTRUE(o$predcor.log)) {
+      if(isTRUE(o$cor.log)) {
         for (i in seq_along(strat.split)) {
           loess.mod.strat[[i]] <-  pmxvpc:::.autoloess(loess(pred ~ x, span = .5, data = strat.split[[i]]))
           strat.split[[i]][, lpred := fitted(loess(pred ~ x, span = loess.mod.strat[[i]]$span, na.action = na.exclude))]
@@ -1858,7 +1861,7 @@ binlessaugment <- function(o, qpred = c(0.05, 0.50, 0.95), interval = c(0,7), lo
       loess.mod <-  pmxvpc:::.autoloess(loess(pred ~ x, span = .5, data = obs))
       lpred <- fitted(loess.mod$fit)
       span <- loess.mod$span
-      if (isTRUE(o$predcor.log)) {
+      if (isTRUE(o$cor.log)) {
         obs[, l.ypc := (lpred - pred) + y]
       } else {
         obs[, l.ypc := (lpred/pred) * y]
@@ -2052,7 +2055,7 @@ binlessfit <- function(o, conf.level = .9, llam.quant = NULL, span = NULL,
   }
   
   if(isTRUE(o$loess.ypc) && !is.null(o$strat)) {
-    if(isTRUE(o$predcor.log)) {
+    if(isTRUE(o$cor.log)) {
       for(i in seq_along(strat.split)) {
         strat.split[[i]][, l.ypc := y +  (fitted(loess(pred ~ x, span = span[[i]], na.action = na.exclude, .SD)) - pred)]
       }
@@ -2066,7 +2069,7 @@ binlessfit <- function(o, conf.level = .9, llam.quant = NULL, span = NULL,
   }
   
   if(isTRUE(o$loess.ypc) && is.null(o$strat)) {
-    if(isTRUE(o$predcor.log)) {
+    if(isTRUE(o$cor.log)) {
       obs[, l.ypc := y + (fitted(loess(pred ~ x, span = span, na.action = na.exclude, .SD)) - pred)]
     } else {
       obs[, l.ypc := y * (fitted(loess(pred ~ x, span = span, na.action = na.exclude, .SD)) / pred)]
@@ -2077,7 +2080,7 @@ binlessfit <- function(o, conf.level = .9, llam.quant = NULL, span = NULL,
   if (is.null(o$strat)) {
     if (isTRUE(o$loess.ypc)) {
       rqss.obs.fits <- pmxvpc:::.fitobs(obs, llam.qpred, qpred, l.ypc = TRUE)
-      if(isTRUE(o$predcor.log)) {
+      if(isTRUE(o$cor.log)) {
         rqss.sim.fits <- pmxvpc:::.fitsim(sim, llam.qpred, span, qpred, qconf, l.ypc = TRUE, log = TRUE)
       } else {
         rqss.sim.fits <- pmxvpc:::.fitsim(sim, llam.qpred, span, qpred, qconf, l.ypc = TRUE)
@@ -2091,7 +2094,7 @@ binlessfit <- function(o, conf.level = .9, llam.quant = NULL, span = NULL,
   
   if(!is.null(o$strat)){
     if(isTRUE(o$loess.ypc)){
-      if(isTRUE(o$predcor.log)) {
+      if(isTRUE(o$cor.log)) {
         rqss.obs.fits <- pmxvpc:::.fitobs.strat(strat.split = strat.split, x.strat = x.strat, llam.qpred = llam.qpred, qpred = qpred, l.ypc = TRUE)
         rqss.sim.fits <- pmxvpc:::.fitsim.strat(strat.split.sim = strat.split.sim, x.strat = x.strat, llam.qpred = llam.qpred, span = span, qpred = qpred, qconf = qconf, l.ypc = TRUE, log = TRUE)
       } else {
