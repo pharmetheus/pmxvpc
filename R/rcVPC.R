@@ -52,25 +52,24 @@ refcorrect.tidyvpcobj <- function(o,
                                   simdata=o$simdata,
                                   lnDV=o$lnDV,
                                    ...) {
-# Read observed DV
-  obsDV<-o$data %>% 
-    filter(MDV==0) %>% 
-    pull(DV) %>% 
-    rep(max(o$sim$repl))
+
+  if (!is.null(o$vpc.method)) {
+    stop("refcorrect() should be used before binning()")
+  }
+  # Read observed DV
+  obsDV<-rep(o$obs$y,max(o$sim$repl))
 
 # Read PRED and simulated DV:
  sim1<-simdata %>% 
-   filter(MDV==0) %>% 
-   mutate(ODV= obsDV,
-         NREF= REP * 1000 + REF)
+   mutate(ODV = obsDV,
+          SDV = o$sim$y,
+          NREF = REP * 1000 + REF)
 
 # Read simulated DVref & PREDref:
 sim2<-refdata %>% 
-  filter(MDV==0) %>%   
-  arrange(REP,REF) %>% 
-   mutate(NREF= REP * 1000 + REF,
-          PREDref=PRED,
-          DVref=DV) %>% 
+   mutate(NREF   = REP * 1000 + REF,
+          PREDref= PRED,
+          DVref  = DV) %>% 
    select(NREF,PREDref,DVref) 
  
  merged_data <- merge(sim1, sim2, by = "NREF")
@@ -79,24 +78,24 @@ sim2<-refdata %>%
  if (lnDV) {
    merged_data<-merged_data %>% 
      mutate(lnDVref    = DVref,
-            rpcDV      = DV + (PREDref - PRED),
+            rpcDV      = SDV + (PREDref - PRED),
             lnrpcDV    = rpcDV,
             rpcDVobs   = ODV + (PREDref - PRED),
             lnrpcDVobs = rpcDVobs)
  } else {
    merged_data<-merged_data %>% 
      mutate(lnDVref    = log_protected(DVref),
-            rpcDV      = DV * (PREDref / PRED),
+            rpcDV      = SDV * (PREDref / PRED),
             lnrpcDV    = log(rpcDV),
             rpcDVobs   = ODV * (PREDref / PRED),
             lnrpcDVobs = log(rpcDVobs))
  }
  
 ## Calculate SD of DV, DVref
-  merged_data<-left_join(merged_data,sdX(merged_data,"lnrpcDV", 
-                                         by = "REF"),by = "REF")%>% rename("SDlnrpcDV" = "SD")
-  merged_data<-left_join(merged_data,sdX(merged_data,"lnDVref", 
-                                         by = "REF"),by = "REF")%>% rename("SDlnDVref" = "SD")
+ merged_data<-left_join(merged_data,sdX(merged_data,"lnrpcDV", 
+                                        by = "REF"),by = "REF")%>% rename("SDlnrpcDV" = "SD")
+ merged_data<-left_join(merged_data,sdX(merged_data,"lnDVref", 
+                                        by = "REF"),by = "REF")%>% rename("SDlnDVref" = "SD")
   
   ## Calculate rpvc for DV, ODV:
   if (lnDV) {
@@ -109,10 +108,10 @@ sim2<-refdata %>%
              rpvcDVobs  = exp(log(PREDref) + (lnrpcDVobs - log(PREDref)) * (SDlnDVref /SDlnrpcDV)))
   }
   
-    o$obs[, yrc := merged_data$rpvcDVobs[merged_data$REP==1]]
-    o$sim[, yrc := merged_data$rpvcDV]
+    o$obs[, ypc := merged_data$rpvcDVobs[merged_data$REP==1]]
+    o$sim[, ypc := merged_data$rpvcDV]
   
-  update(o, refcor=TRUE, refcor.log=log)
+  update(o, cor=TRUE, cortype="Reference", cor.log=log)
 }
 
 
@@ -131,7 +130,7 @@ norefcorrect <- function(o, ...) UseMethod("norefcorrect")
 norefcorrect.tidyvpcobj <- function(o,
                                      ...) {
   
-  update(o, refcor=FALSE)
+  update(o, cor=FALSE)
 }
 
 
@@ -141,47 +140,41 @@ refcorrectCFB <- function(o, ...) UseMethod("refcorrectCFB")
 #' @rdname predcorrect
 #' @export
 refcorrectCFB.tidyvpcobj <- function(o,
-                                     OCFB,
                                      CFB,
                                      lb=-1,
-                                     sdata_PCFB,
+                                     PCFB_sdata,
                                      refdata,
-                                     refdata_PCFB,
+                                     PCFB_refdata,
                                      simdata=o$simdata,
                                      ...) {
-  OCFB<-enquo(OCFB)
+  
+  if (!is.null(o$vpc.method)){
+    stop("refcorrectCFB() should be used before binning()")
+  }
+
   CFB<-enquo(CFB)
-  # Read observed DV
-  obsDV<-o$data %>% 
-    filter(MDV==0) %>% 
-    pull(DV) %>% 
-    rep(max(o$sim$repl))
-  # Read PRED and simulated DV:
+  # Read observed CFB
+  obsCFB<-rep(o$obs$y,max(o$sim$repl))
+  # Read simulated CFB:
   sim1<-simdata %>% 
-    filter(MDV==0) %>% 
-    mutate(ODV=obsDV,
-           oCFB=!!OCFB,
-           sCFB=!!CFB,
-           NREF= REP * 1000 + REF)
+    mutate(oCFB = obsCFB,
+           sCFB = o$sim$y,
+           NREF = REP * 1000 + REF)
   # Read PRED of CFB:
-  sim2<-sdata_PCFB %>% 
-    filter(MDV==0) %>% 
-    mutate(NREF= REP * 1000 + REF,
-           PREDCFB=!!CFB) %>%  #Protect against devision with 0 later
-    mutate(PREDCFB=ifelse(PREDCFB==0,0.00001, PREDCFB)) %>% 
+  sim2<-PCFB_sdata %>% 
+    mutate(NREF    = REP * 1000 + REF,
+           PREDCFB = !!CFB) %>%  #Protect against devision with 0 later
+    mutate(PREDCFB = ifelse(PREDCFB==0,0.00001, PREDCFB)) %>% 
     select(NREF,PREDCFB)
-  # Read simulated DVref & PREDref:
+  # Read simulated CFBref:
   sim3<-refdata %>% 
-    filter(MDV==0) %>%
-    arrange(REP,REF) %>% 
-    mutate(NREF= REP * 1000 + REF,
-           PREDref=PRED,
-           DVref=DV,
-           CFBref=!!CFB) %>% 
+    mutate(NREF    = REP * 1000 + REF,
+           PREDref = PRED,
+           DVref   = DV,
+           CFBref  = !!CFB) %>% 
     select(NREF,PREDref,DVref,CFBref) 
   # Read PRED of CFBref:
-  sim4<-refdata_PCFB %>%
-  filter(MDV==0) %>% 
+  sim4<-PCFB_refdata %>%
     mutate(NREF= REP * 1000 + REF,
            PREDrefCFB= !!CFB) %>%  #Protect against devision with 0 later
     mutate(PREDrefCFB= ifelse( PREDrefCFB==0,0.00001, PREDrefCFB)) %>% 
@@ -191,25 +184,16 @@ refcorrectCFB.tidyvpcobj <- function(o,
                        merge(sim4, sim3, by = "NREF"),
                        by = "NREF") 
 
-## Calculate prediction corrected DV and ODV:
+  ## Calculate prediction corrected CFB and OCFB:
     merged_data<-merged_data %>% 
-      mutate(lnDVref    = log_protected(DVref),
-             lnCFBref   = log(CFBref - lb),
-             rpcDV      = DV * (PREDref / PRED),
-             lnrpcDV    = log(rpcDV),
-             rpcDVobs   = ODV * (PREDref / PRED),
-             lnrpcDVobs = log(rpcDVobs),
-## Calculate prediction corrected CFB and OCFB:
+      mutate(lnCFBref   = log(CFBref - lb),
              rpcCFB     = lb + (sCFB - lb) * ((PREDrefCFB - lb)  /  (PREDCFB - lb)),
              lnrpcCFB   = log(rpcCFB - lb),
              rpcCFBobs  = lb + (oCFB - lb) * ((PREDrefCFB - lb)  / (PREDCFB - lb)),
              lnrpcCFBobs= log(rpcCFBobs - lb))
   
-## Calculate SD of DV, DVref, CFB, CFBref:
-  merged_data<-left_join(merged_data,sdX(merged_data,"lnrpcDV", 
-                                         by = "REF"),by = "REF")%>% rename("SDlnrpcDV" = "SD")
-  merged_data<-left_join(merged_data,sdX(merged_data,"lnDVref", 
-                                         by = "REF"),by = "REF")%>% rename("SDlnDVref" = "SD")
+## Calculate SD of CFB, CFBref:
+
   merged_data<-left_join(merged_data,sdX(merged_data,"lnrpcCFB", 
                                          by = "REF"),by = "REF")%>% rename("SDlnrpcCFB" = "SD")
   merged_data<-left_join(merged_data,sdX(merged_data,"lnCFBref", 
@@ -218,15 +202,13 @@ refcorrectCFB.tidyvpcobj <- function(o,
 ## Calculate rpvc for DV, ODV, CFB, OCFB:
     merged_data<-merged_data %>% 
       mutate(SDr        = ifelse(SDlnrpcCFB==SDlnCFBref,1,(SDlnCFBref/SDlnrpcCFB))) %>% 
-      mutate(rpvcDV     = exp(log(PREDref) + (lnrpcDV - log(PREDref)) * (SDlnDVref / SDlnrpcDV)),
-             rpvcDVobs  = exp(log(PREDref) + (lnrpcDVobs - log(PREDref)) * (SDlnDVref /SDlnrpcDV)),
-             rpvcCFB    = lb + exp( log(PREDrefCFB - lb) + (lnrpcCFB-log(PREDrefCFB - lb)) * SDr),
+      mutate(rpvcCFB    = lb + exp( log(PREDrefCFB - lb) + (lnrpcCFB-log(PREDrefCFB - lb)) * SDr),
              rpvcCFBobs = lb + exp( log(PREDrefCFB - lb) + (lnrpcCFBobs-log(PREDrefCFB - lb)) * SDr))
   
-  o$obs[, yrc := merged_data$rpvcCFBobs[merged_data$REP==1]]
-  o$sim[, yrc := merged_data$rpvcCFB]
+  o$obs[, ypc := merged_data$rpvcCFBobs[merged_data$REP==1]]
+  o$sim[, ypc := merged_data$rpvcCFB]
   
-  update(o, refcor=TRUE, refcor.log=log)
+  update(o, cor=TRUE, cortype="Reference", cor.log=log)
 }
 
 
@@ -245,7 +227,7 @@ norefcorrectCFB <- function(o, ...) UseMethod("norefcorrectCFB")
 norefcorrectCFB.tidyvpcobj <- function(o,
                                     ...) {
   
-  update(o, refcor=FALSE)
+  update(o, cor=FALSE)
 }
 
 
