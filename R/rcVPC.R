@@ -110,7 +110,7 @@ sim2<-refdata %>%
   
     o$obs[, ypc := merged_data$rpvcDVobs[merged_data$REP==1]]
     o$sim[, ypc := merged_data$rpvcDV]
-  
+    o$refdata<- refdata
   update(o, cor=TRUE, cortype="Reference", cor.log=log)
 }
 
@@ -207,7 +207,7 @@ refcorrectCFB.tidyvpcobj <- function(o,
   
   o$obs[, ypc := merged_data$rpvcCFBobs[merged_data$REP==1]]
   o$sim[, ypc := merged_data$rpvcCFB]
-  
+  o$refdata<- refdata
   update(o, cor=TRUE, cortype="Reference", cor.log=log)
 }
 

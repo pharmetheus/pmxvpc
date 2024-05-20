@@ -135,7 +135,6 @@ vpcplot.tidyvpcobj <- function(x,
                                PI.identify.outlier = FALSE,
                                add.stamp           = FALSE,
                                ...) {
-  
   # save.script functionality
   if((!is.null(rlang::peek_option("save.script")) && 
       rlang::peek_option("save.script") == TRUE) &&

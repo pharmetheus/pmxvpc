@@ -440,12 +440,9 @@ binning.tidyvpcobj <- function(o, bin, data=o$data, xbin="xmedian", centers, bre
   # If you don't want to bin on the observed x, you can specify an alternate x for binning
   if (missing(altx)) {
     x <- o$obs$x
-  } else if(o$cortype=="Reference" & !is.null(o$sim$xcor)){
-    x <-o$sim$xcor
-  } else{
+  } else {
     x <- rlang::eval_tidy(rlang::enquo(altx), data)
   }
-  
   
   if (!missing(nbins)) {
     nbins <- rlang::eval_tidy(rlang::enquo(nbins), data)
