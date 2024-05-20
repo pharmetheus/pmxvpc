@@ -83,7 +83,7 @@ set.seed(1214)
 |                      |                                       |
 |                      | ER: CP via Emax on Kin                |   
 +----------------------+---------------------------------------+
-| **Doses**            | 100, 200, 400, 600, 800 U s.c. q.w.   |
+| **Doses**            | 100, 200, 400, 600, 800 mg s.c. q.w.  |
 +----------------------+---------------------------------------+
 | **Parameters**       | PK:                                   |
 |                      | CL=0.025L/h, V=10L/h, Ka=0.2h-1       | 
@@ -100,7 +100,7 @@ set.seed(1214)
 +----------------------+---------------------------------------+
 | **Population**       | MRD-study 5 patient x 5 dose levels   | 
 |                      |                                       |
-|                      | Phase-2A 20 patients (DOSE = 600 U)   |
+|                      | Phase-2A 20 patients (DOSE = 600 mg)  |
 |                      |                                       |
 |                      | Baseline body weight range 61-128 kg  |
 +----------------------+---------------------------------------+
@@ -218,7 +218,7 @@ The `refcorrect()` function should be called *before* `binning()`
 ```{r warning = FALSE, message = FALSE}
 rcVPC <- observed(odata, x = TIME, yobs = DV) %>% 
   simulated(sdata, ysim = DV) %>%
-  refcorrect(refdata)
+  refcorrect(refdata = refdata)
 ```
 
 
@@ -229,17 +229,17 @@ Use the available functions in `pmxvpc` as usual, e.g., `stratify()`, `binning()
 ```{r warning = FALSE, message = FALSE}
 rcVPC <- observed(odata, x = TIME, yobs = DV) %>% 
   simulated(sdata, ysim = DV) %>%
-  refcorrect(refdata) %>% 
+  refcorrect(refdata = refdata) %>% 
   binning(bin = TIME) %>%
   vpcstats(qpred = c(0.1, 0.5, 0.9))
 ```
 
 ## Ploting
 
-The `vpcplot()` function is used for plotting the results of the rcVPC calculations. This function returns a `ggplot` object, which can be modified by the user as needed. In the figure, we see rcVPC of PK concentrations versus time. The solid and dashed black lines represent the median, 10th and 90th percentiles of the reference prediction corrected observations; the shaded pink and gray areas represent the 90% CI of the median, 10th and 90th percentiles predicted by the model. While the built in `vpcplot()` function make it easy to quickly visualize the derived rcVPC, the `tidyvpcobj` can be plotted using `ggplot2` for complete plot customization. See `pmxvpc::obs_data` and `pmxvpc::sim_data` for example.
+The `vpcplot()` function is used for plotting the results of the rcVPC calculations. This function returns a `ggplot` object, which can be modified by the user as needed. In the figure, we see rcVPC of PK concentrations versus time. The solid and dashed black lines represent the median, 10th and 90th percentiles of the reference prediction corrected observations; the shaded pink and gray areas represent the 90% CI of the median, 10th and 90th percentiles predicted by the model. While the built in `vpcplot()` function make it easy to quickly visualize the derived rcVPC, the `tidyvpcobj` can be plotted using `ggplot2` for complete plot customization. See `pmxvpc` vignettes.
 
 ```{r figs, fig.width = 10, fig.height = 4, out.width=700, warning = FALSE, message = FALSE}
-vpcplot(rcVPC,logy = T)
+vpcplot(rcVPC, logy = T)
 ```
 
 ## Comparing VPC, pcVPC and rcVPC
@@ -372,16 +372,18 @@ PCFB_refdata <- PCFB_refdata  %>% filter(TYPE==2)
 # create rcVPC object
 rcVPC <- observed(odata, x = TIME, yobs = CODV) %>% 
   simulated(sdata, ysim = CDV) %>%
-  refcorrectCFB(lb=-1,
-                CFB=CDV,
-                PCFB_sdata,
-                refdata,
-                PCFB_refdata) %>% 
+  refcorrectCFB(lb           = -1,
+                CFB          = CDV,
+                PCFB_sdata   = PCFB_sdata,
+                refdata      = refdata,
+                PCFB_refdata = PCFB_refdata) %>% 
   binning(bin = TIME) %>%
   vpcstats(qpred = c(0.1, 0.5, 0.9))
 
 # plot rcVPV 
-vpcplot(rcVPC)
+vpcplot(rcVPC, 
+        ylab="Reference corrected change from baseline weight",
+        smooth = T)
 ```
 
 ## Comparing VPC, pcVPC and rcVPC
@@ -392,7 +394,9 @@ VPC <- observed(odata, x = TIME, yobs = CODV) %>%
   binning(bin = TIME) %>%
   vpcstats(qpred = c(0.1, 0.5, 0.9))
 
-p1<-vpcplot(VPC)
+p1<-vpcplot(VPC,
+            ylab="Change from baseline weight (kg)",
+            smooth = T)
 
 pcVPC <- observed(odata,x = TIME, yobs = CODV) %>% 
   simulated(sdata, ysim = CDV) %>%
@@ -400,9 +404,13 @@ pcVPC <- observed(odata,x = TIME, yobs = CODV) %>%
   predcorrect(pred=PRED) %>% 
   vpcstats(qpred = c(0.1, 0.5, 0.9))
 
-p2<-vpcplot(pcVPC,legend.position= "")
+p2<-vpcplot(pcVPC, 
+            ylab="Prediction corrected change from baseline weight",
+            smooth = T, legend.position= "")
 
-p3<-vpcplot(rcVPC,legend.position= "")
+p3<-vpcplot(rcVPC, 
+            ylab="Reference corrected change from baseline weight",
+            smooth = T, legend.position= "")
 
 ggpubr::ggarrange(p1, p2, p3, nrow = 3,heights = c(1.3,1,1))
 ```
@@ -413,7 +421,7 @@ rcVPC can visually characterize models ability to capture underling exposure-res
 
 All input data should contain plasma concentration data-item to be used as x-axis, and specified in `observed()`.
 
-```{r fig.width = 10, fig.height =10, out.width=700, warning = FALSE, message = FALSE}
+```{r fig.width = 10, fig.height =4, out.width=700, warning = FALSE, message = FALSE}
 finalRun            <- "2"
 finalVPCRun         <- "3"
 PCFB_finalVPCRun    <- "3a"
@@ -429,7 +437,7 @@ finalGOFdata <- pmxdata::gof_data(skip = 0,
                                   factorFilename = file.path(FactorsColorsDir,
                                                              FactorsColorsFile))
 
-odata <- pmxdata::plot_data(finalGOFdata, addFactors = TRUE) %>% filter(TYPE==2) 
+odata <- pmxdata::plot_data(finalGOFdata, addFactors = TRUE) %>% filter(TYPE==2)
 
 ### Read simulation data 
 finalSIMdata <- pmxdata::sim_obj(runno          = finalVPCRun,
@@ -462,7 +470,7 @@ PCFB_sdata <- pmxdata::sim_data(PCFB_finalSIMdata,
                            headerNames = c("REF","REP","PRED","CDV","CP","MDV","TYPE"),
                            addFactors = TRUE)
 
-PCFB_sdata <- PCFB_sdata %>% filter(TYPE==2) 
+PCFB_sdata <- PCFB_sdata %>% filter(TYPE==2)
 
 ### Read simulated reference data 
 finalrefSIMdata <- pmxdata::sim_obj(runno          = finalrefVPCRun,
@@ -480,7 +488,7 @@ refdata <- pmxdata::sim_data(finalrefSIMdata,
                                            "PRED","CP","WTE","BDV2","CDV","CODV"),
                            addFactors = TRUE)
 
-refdata <- refdata %>% filter(TYPE==2) 
+refdata <- refdata %>% filter(TYPE==2) %>% mutate(CP=ifelse(is.na(CP),0,CP))
 
 ### Read simulated reference data with PRED of CFB 
 PCFB_finalrefSIMdata <- pmxdata::sim_obj(runno     = PCFB_finalrefVPCRun,
@@ -495,20 +503,21 @@ PCFB_refdata  <- pmxdata::sim_data(PCFB_finalrefSIMdata,
                            headerNames =  c("REF","REP","PRED","CDV","CP","MDV","TYPE"),
                            addFactors = TRUE)
 
-PCFB_refdata <- PCFB_refdata  %>% filter(TYPE==2) 
+PCFB_refdata <- PCFB_refdata  %>% filter(TYPE==2)
 
 # create rcVPC object
 rcVPC <- observed(odata, x = CP, yobs = CODV) %>% 
   simulated(sdata, ysim = CDV) %>%
-  refcorrectCFB(lb=-1,
-                CFB=CDV,
-                PCFB_sdata,
-                refdata,
-                PCFB_refdata) %>% 
-  binning(bin="jenks",nbins=5) %>%
+  refcorrectCFB(lb           = -1,
+                CFB          = CDV,
+                PCFB_sdata   = PCFB_sdata,
+                refdata      = refdata,
+                PCFB_refdata = PCFB_refdata) %>% 
+  binning(bin = "centers", centers = c(-Inf,0.01,25,50,75,100,150,Inf)) %>%
   vpcstats(qpred = c(0.1, 0.5, 0.9))
 
 # plot rcVPV 
-vpcplot(rcVPC,smooth = T)
-
+vpcplot(rcVPC,
+        ylab="Reference corrected change from baseline weight",
+        xlab ="Plasma concentration (mg/L)")
 ```
