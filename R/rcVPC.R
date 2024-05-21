@@ -63,11 +63,11 @@ refcorrect.tidyvpcobj <- function(o,
  sim1<-simdata %>% 
    mutate(ODV = obsDV,
           SDV = o$sim$y,
-          NREF = REP * 1000 + REF)
+          NREF = REP * 10000 + REF)
 
 # Read simulated DVref & PREDref:
 sim2<-refdata %>% 
-   mutate(NREF   = REP * 1000 + REF,
+   mutate(NREF   = REP * 10000 + REF,
           PREDref= PRED,
           DVref  = DV) %>% 
    select(NREF,PREDref,DVref) 
@@ -159,23 +159,23 @@ refcorrectCFB.tidyvpcobj <- function(o,
   sim1<-simdata %>% 
     mutate(oCFB = obsCFB,
            sCFB = o$sim$y,
-           NREF = REP * 1000 + REF)
+           NREF = REP * 10000 + REF)
   # Read PRED of CFB:
   sim2<-PCFB_sdata %>% 
-    mutate(NREF    = REP * 1000 + REF,
+    mutate(NREF    = REP * 10000 + REF,
            PREDCFB = !!CFB) %>%  #Protect against devision with 0 later
     mutate(PREDCFB = ifelse(PREDCFB==0,0.00001, PREDCFB)) %>% 
     select(NREF,PREDCFB)
   # Read simulated CFBref:
   sim3<-refdata %>% 
-    mutate(NREF    = REP * 1000 + REF,
+    mutate(NREF    = REP * 10000 + REF,
            PREDref = PRED,
            DVref   = DV,
            CFBref  = !!CFB) %>% 
     select(NREF,PREDref,DVref,CFBref) 
   # Read PRED of CFBref:
   sim4<-PCFB_refdata %>%
-    mutate(NREF= REP * 1000 + REF,
+    mutate(NREF= REP * 10000 + REF,
            PREDrefCFB= !!CFB) %>%  #Protect against devision with 0 later
     mutate(PREDrefCFB= ifelse( PREDrefCFB==0,0.00001, PREDrefCFB)) %>% 
     select(NREF,PREDrefCFB)
