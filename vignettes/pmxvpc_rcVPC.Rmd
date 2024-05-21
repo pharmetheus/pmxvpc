@@ -388,7 +388,7 @@ vpcplot(rcVPC,
 
 ## Comparing VPC, pcVPC and rcVPC
 
-```{r fig.width = 10, fig.height =10, out.width=700, warning = FALSE, message = FALSE}
+```{r fig.width = 10, fig.height =12, out.width=700, warning = FALSE, message = FALSE}
 VPC <- observed(odata, x = TIME, yobs = CODV) %>% 
   simulated(sdata, ysim = CDV) %>%
   binning(bin = TIME) %>%
@@ -419,7 +419,7 @@ ggpubr::ggarrange(p1, p2, p3, nrow = 3,heights = c(1.3,1,1))
 
 rcVPC can visually characterize models ability to capture underling exposure-response (ER) relationships for models with delayed effect onset. Thanks to the ability to manipulate the time variable for the reference data, e.g., set TIME to week 16, thus allowing for the visualization of the change from baseline weight vs plasma concentrations at week 16 explicitly, a feature that is not available in regular VPC or pcVPC.
 
-All input data should contain plasma concentration data-item to be used as x-axis, and specified in `observed()`.
+All input data should contain plasma concentration data-item, under the same variable name, e.g., `CP`, to be used as x-axis, and specified in `observed()`.
 
 ```{r fig.width = 10, fig.height =4, out.width=700, warning = FALSE, message = FALSE}
 finalRun            <- "2"
@@ -521,3 +521,4 @@ vpcplot(rcVPC,
         ylab="Reference corrected change from baseline weight",
         xlab ="Plasma concentration (mg/L)")
 ```
+
