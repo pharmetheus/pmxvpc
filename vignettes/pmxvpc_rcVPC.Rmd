@@ -374,7 +374,7 @@ rcVPC <- observed(odata, x = TIME, yobs = CODV) %>%
   simulated(sdata, ysim = CDV) %>%
   refcorrectCFB(lb           = -1,
                 CFB          = CDV,
-                PCFB_sdata   = PCFB_sdata,
+                PCFB_simdata = PCFB_sdata,
                 refdata      = refdata,
                 PCFB_refdata = PCFB_refdata) %>% 
   binning(bin = TIME) %>%
@@ -510,7 +510,7 @@ rcVPC <- observed(odata, x = CP, yobs = CODV) %>%
   simulated(sdata, ysim = CDV) %>%
   refcorrectCFB(lb           = -1,
                 CFB          = CDV,
-                PCFB_sdata   = PCFB_sdata,
+                PCFB_simdata = PCFB_sdata,
                 refdata      = refdata,
                 PCFB_refdata = PCFB_refdata) %>% 
   binning(bin = "centers", centers = c(-Inf,0.01,25,50,75,100,150,Inf)) %>%
