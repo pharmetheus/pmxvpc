@@ -1,12 +1,15 @@
 
 test_that("refcorrect vpcstats is correct", {
   
-  finalRun          <- 2
-  finalVPCRun       <- 3
-  finalrefVPCRun    <- 4
-  modDevDir         <- system.file("extdata","rcVPC/EX1", package="pmxvpc")
+  finalRun          <- 1
+  finalVPCRun       <- 2
+  finalrefVPCRun    <- 3
+  modDevDir         <- system.file("extdata","rcVPC", package="pmxvpc")
   FactorsColorsDir  <- modDevDir 
   FactorsColorsFile <- "FactorsColors.csv"
+  # Col names
+  Cnames=c("REP","REF","STUDY","ID","TIME","TYPE","DOSE","AMT",
+           "ADDL","II","MDV","DV", "PRED","WTE","CP","CSS","CDV")
   
   ### Read observed data 
   finalGOFdata <- pmxdata::gof_data(skip = 0,
@@ -29,10 +32,7 @@ test_that("refcorrect vpcstats is correct", {
   
   sdata <- pmxdata::sim_data(finalSIMdata,
                              header = F,
-                             headerNames = c("REF","REP", "ID", "TIME","ODV", 
-                                             "DV","Y", "AMT", "MDV", "ODOSE",
-                                             "ADDL","II","STUD","TYPE","OPRED",
-                                             "PRED","CP","WTE","BDV2","CDV","CODV"),
+                             headerNames = Cnames,
                              addFactors = TRUE)
   
   sdata <- sdata %>% filter(TYPE==1) 
@@ -47,28 +47,28 @@ test_that("refcorrect vpcstats is correct", {
   
   refdata <- pmxdata::sim_data(finalrefSIMdata,
                                header = F,
-                               headerNames = c("REF","REP", "ID", "TIME","ODV",
-                                               "DV","Y", "AMT", "MDV", "ODOSE",
-                                               "ADDL","II","STUD","TYPE","OPRED",
-                                               "PRED","CP","WTE","BDV2","CDV","CODV"),
+                               headerNames = Cnames,
                                addFactors = TRUE)
   
   refdata <- refdata %>% filter(TYPE==1) 
   
-  vpc <- observed(odata, x = TIME, yobs = DV) %>% 
+  rcVPC <- observed(odata, x = TIME, yobs = DV) %>% 
     simulated(sdata, ysim = DV) %>%
-    refcorrect(refdata) %>% 
+    refcorrect(refdata = refdata, 
+               yref=DV, 
+               xref=TIME, 
+               ypred=PRED) %>% 
     binning(bin = TIME) %>%
     vpcstats(qpred = c(0.1, 0.5, 0.9))
-  
-  location=system.file("extdata/rcVPC/EX1","refcorrect_stats.csv",package="pmxvpc")
+
+  location=system.file("extdata/rcVPC/","rcVPC_stats.csv",package="pmxvpc")
   
   stats <- fread(location)
   stats <- fread(location, colClasses = c(qname = "factor"))
   stats$bin <- as.factor(stats$bin)
-  setkeyv(stats, c(names(vpc$strat), "xbin"))
+  setkeyv(stats, c( "xbin"))
   
   #Check for equality, dispatches to data.table::all.equal method
-  testthat::expect_identical(all.equal(vpc$stats, stats), TRUE)
+  testthat::expect_identical(all.equal(rcVPC$stats, stats), TRUE)
   
 })
