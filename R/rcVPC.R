@@ -21,7 +21,7 @@
 #' 
 #'   vpc <- observed(obs_data, x=TIME, y=DV) %>%
 #'        simulated(sim_data, y=DV) %>%
-#'        refcorrect(refdata = PK_refdata, yref=DV, xref=TIME, ypred=PRED) %>% 
+#'        refcorrect(refdata = ref_data, yref=DV, xref=TIME, ypred=PRED) %>% 
 #'        binning(bin = NTIME) %>%
 #'        vpcstats()
 #'        
@@ -281,9 +281,11 @@ norefcorrect.tidyvpcobj <- function(o,
 #' ref_data    <- ref_data[MDV == 0]
 #' PCFB_rdata  <- PCFB_ref_data[MDV == 0]
 #' 
-#' rcVPC <- observed(odata, x = CP, yobs = CODV) %>% 
+#' rcVPC <- observed(odata, x = CP, yobs = CDV) %>% 
 #'  simulated(sdata, ysim = CDV) %>%
 #'  refcorrectCFB(lb           = -1,
+#'                IDV_ETA      = TRUE,
+#'                xref         = CP,
 #'                yref         = CDV,
 #'                PRED_simdata = PCFB_sdata,
 #'                refdata      = ref_data,
