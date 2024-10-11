@@ -227,7 +227,7 @@ rcVPC <- observed(PK_odata, x = TIME, yobs = DV) %>%
 Use the available functions in `pmxvpc` as usual, e.g., `stratify()`, `binning()` or `vpcstats()` 
 
 ```{r warning = FALSE, message = FALSE}
-rcVPC <- observed(PK_odata, x = TIME, yobs = DV) %>% 
+rcVPC <- observed(PK_odata, x = TIME/168, yobs = DV) %>% 
   simulated(PK_sdata, ysim = DV) %>%
   refcorrect(refdata = PK_refdata, 
              yref=DV, 
@@ -245,7 +245,7 @@ The `vpcplot()` function is used for plotting the results of the rcVPC calculati
 vpcplot(rcVPC,
         smooth = T,
         ylab="Reference corrected plasma concentrations (mg/L)",
-        xlab="Time (h)",
+        xlab="Time (week)",
         logy = T)
 ```
 
@@ -254,7 +254,7 @@ vpcplot(rcVPC,
 To clarify the visual intuitive advantage of rcVPC over regular VPC and pcVPC, we can combine different vpc related plots into one using `ggarrange()`. Note that only with rcVPC, the y-axis is normalized to the prediction of a specific value of reference covariate, e.g., `DOSE == 600`, while the y-axis in pcVPC is normalized with the median prediction in each bin, which can be the predictions of different values of the same covariates in each bin.  
 
 ```{r fig.width = 10, fig.height =12, out.width=700, warning = FALSE, message = FALSE}
-VPC <- observed(PK_odata, x = TIME, yobs = DV) %>% 
+VPC <- observed(PK_odata, x = TIME/168, yobs = DV) %>% 
   simulated(PK_sdata, ysim = DV) %>%
   binning(bin = TIME) %>%
   vpcstats(qpred = c(0.1, 0.5, 0.9))
@@ -265,7 +265,7 @@ p1<-vpcplot(VPC,
             ylab="Plasma concentrations (mg/L)",
             xlab="")
 
-pcVPC <- observed(PK_odata, x = TIME, yobs = DV) %>% 
+pcVPC <- observed(PK_odata, x = TIME/168, yobs = DV) %>% 
   simulated(PK_sdata, ysim = DV) %>%
   binning(bin = TIME) %>%
   predcorrect(pred=PRED) %>% 
@@ -282,7 +282,7 @@ p3<-vpcplot(rcVPC,
             logy = T,
             smooth = T,
             ylab="Reference corrected \nplasma concentrations (mg/L)",
-            xlab="Time (h)",
+            xlab="Time (week)",
             legend.position= "")
 
 ggpubr::ggarrange(p1, p2, p3, nrow = 3,heights = c(1.3,1,1))
@@ -437,10 +437,9 @@ PRED_refdata  <- pmxdata::sim_data(PRED_finalrefSIMdata,
 PD_PRED_refdata <- PRED_refdata  %>% filter(TYPE==2) 
 
 # create rcVPC object
-rcVPC <- observed(PD_odata, x = TIME, yobs = CODV) %>% 
+rcVPC <- observed(PD_odata, x = TIME/168, yobs = CODV) %>% 
   simulated(PD_sdata, ysim = CDV) %>%
-  refcorrectCFB(IDV_ETA      = FALSE,
-                lb           = -1,
+  refcorrectCFB(lb           = -1,
                 yref         = CDV,
                 xref         = TIME,
                 PRED_simdata = PD_PRED_sdata,
@@ -452,14 +451,14 @@ rcVPC <- observed(PD_odata, x = TIME, yobs = CODV) %>%
 # plot rcVPV 
 vpcplot(rcVPC, 
         ylab="Reference corrected \nchange from baseline weight",
-        xlab="Time (h)",
+        xlab="Time (week)",
         smooth = T)
 ```
 
 ## Comparing VPC, pcVPC and rcVPC
 
 ```{r fig.width = 10, fig.height =12, out.width=700, warning = FALSE, message = FALSE}
-VPC <- observed(PD_odata, x = TIME, yobs = CODV) %>% 
+VPC <- observed(PD_odata, x = TIME/168, yobs = CODV) %>% 
   simulated(PD_sdata, ysim = CDV) %>%
   binning(bin = TIME) %>%
   vpcstats(qpred = c(0.1, 0.5, 0.9))
@@ -469,7 +468,7 @@ p1<-vpcplot(VPC,
             xlab="",
             smooth = T)
 
-pcVPC <- observed(PD_odata,x = TIME, yobs = CODV) %>% 
+pcVPC <- observed(PD_odata,x = TIME/168, yobs = CODV) %>% 
   simulated(PD_sdata, ysim = CDV) %>%
   binning(bin = TIME) %>%
   predcorrect(pred=PRED) %>% 
@@ -483,7 +482,7 @@ p2<-vpcplot(pcVPC,
 
 p3<-vpcplot(rcVPC, 
             ylab="Reference corrected \nchange from baseline weight",
-            xlab="Time (h)",
+            xlab="Time (week)",
             smooth = T,
             legend.position= "")
 
