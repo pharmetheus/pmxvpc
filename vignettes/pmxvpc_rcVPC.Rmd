@@ -31,7 +31,7 @@ devtools::load_all(".")
 theme_set(theme_bw())
 ```
 
-# Introduction
+## Introduction
 
 * `pmxvpc` package is heavily influenced by the `tidyvpc` package. Please check documentation for the  [**continuous**](https://bookdown.org/jameswbcraig/tidyvpc_bookdown/) VPC, and the [**categorical**](https://certara.github.io/tidyvpc/articles/tidyvpc_cat.html) VPC for detailed information.
 
@@ -72,7 +72,7 @@ theme_set(theme_bw())
 8. `vpcstats()` is the final function in the piping chain and calculates the statistics needed to plot VPC.
 
 
-#  Case study
+##  Case study
 
 +----------------------+---------------------------------------+
 | **Model**            | PK: 1-comp, first order abs, prop-RUV |
@@ -115,7 +115,7 @@ theme_set(theme_bw())
 
 In this example, two features of the POC-study, ADDL=15 and AMT=600, were selected as the variables for our reference data, and we would like to correct our model predictions of PK and PD profiles using the predictions of the simulated data from the model with the reference data as input.  
 
-# `refcorrect()`
+## refcorrect
 
 ### Read observed, simulated and simulated reference data
 
@@ -249,7 +249,7 @@ vpcplot(rcVPC,
         logy = T)
 ```
 
-## Comparing VPC, pcVPC and rcVPC
+### Comparing VPC, pcVPC and rcVPC
 
 To clarify the visual intuitive advantage of rcVPC over regular VPC and pcVPC, we can combine different vpc related plots into one using `ggarrange()`. Note that only with rcVPC, the y-axis is normalized to the prediction of a specific value of reference covariate, e.g., `DOSE == 600`, while the y-axis in pcVPC is normalized with the median prediction in each bin, which can be the predictions of different values of the same covariates in each bin.  
 
@@ -367,7 +367,7 @@ ggpubr::ggarrange(p1, p2, p3, nrow = 3,heights = c(1.3,1,1))
 <!-- ``` -->
 
 
-# `refcorrectCFB()`
+## refcorrectCFB
 
 To derive a rcVPC for the change from baseline use the `refcorrectCFB()` function. The `refcorrectCFB()` works only with values on normal scale (not log-transformed), the function takes five required arguments to specify: 
 
@@ -455,7 +455,7 @@ vpcplot(rcVPC,
         smooth = T)
 ```
 
-## Comparing VPC, pcVPC and rcVPC
+### Comparing VPC, pcVPC and rcVPC
 
 ```{r fig.width = 10, fig.height =12, out.width=700, warning = FALSE, message = FALSE}
 VPC <- observed(PD_odata, x = TIME/168, yobs = CODV) %>% 
@@ -550,7 +550,7 @@ ggpubr::ggarrange(p1, p2, p3, nrow = 3,heights = c(1.3,1,1))
 <!--         xlab =expression(Reference~corrected~C['trough,ss']~('mg/L')))+ -->
 <!--   xlim(0,150) -->
 <!-- ``` -->
-# `Exposure-Response`
+## Exposure-Response
 
 
 Manipulating time (e.g., setting time to steady state or end of treatment in the reference simulation dataset) is the unique feature, that gives rcVPC the flexibility to visually characterize exposure-response relationships, especially with with delayed effect onset.
@@ -559,7 +559,7 @@ In case of sequential PK/PD modelling, where individual PK parameters are incorp
 
 In this example, when TYPE = 2, STUDY, ADDL and TIME data items in the reference simulation data were set to 2, 15, and 2688 respectively, to normalize the y-axis variable to depict the end of treatment response at week 16 versus $C_{trough,ss}$ showcasing the use of rcVPC as a model diagnostic and an efficient tool for communicating the established underlying ER relationship. 
 
-## Reference correction: STUDY=2, ADDL=15 & TIME=2688
+### Reference correction: STUDY=2, ADDL=15 & TIME=2688
 ```{r fig.width = 10, fig.height =4, out.width=700, warning = FALSE, message = FALSE}
 
 ### Columns names
@@ -631,3 +631,42 @@ vpcplot(rcVPC,
 
 ```
 
+## How to create a reference dataset
+
+Reference data must be based on the observed data to maintain the same dimensions, here we created two reference datasets as follow:
+
+```{r warning = FALSE, message = FALSE, eval=FALSE}
+finalRun          <- 1
+### Read observed data 
+finalGOFdata <- pmxdata::gof_data(skip = 1,
+                         runno= finalRun,
+                          modDevDir= modDevDir,
+                          fileType= "xptab",
+                          asCsv = T,
+                          factorFilename = file.path(FactorsColorsDir,FactorsColorsFile))
+
+odata <- pmxdata::plot_data(finalGOFdata) %>% 
+  mutate(CP=ifelse(is.na(CP),0,CP))
+
+#Create a reference data where the main features of the POC-Study are cosidered the reference values:
+## Reference correction: STUDY=2, ADDL=15 & AMT=600
+ref_data <- odata %>%
+  mutate(AMT = ifelse(MDV==1, 600,0)) %>%
+  mutate(ADDL = ifelse(MDV==1, 15,0)) %>%
+  mutate(STUDY = 2) %>%
+  arrange(REF)
+ 
+write.csv(ref_data,"refdata.csv",row.names = FALSE,quote = FALSE)
+
+#Create a reference data where TIME is manipulated for PD data:
+## Reference correction: STUDY=2, ADDL=15 & TIME=2688
+ref_data_ss<-odata %>% 
+  mutate(TIME = ifelse((TYPE==2 & TIME>0), 2688,TIME)) %>%
+  mutate(ADDL = ifelse(MDV==1, 15,0)) %>%
+  mutate(STUDY = 2) %>%
+  group_by(ID) %>%
+  arrange(ID,TIME,MDV)
+
+write.csv(ref_data_ss, file="refdata2.csv",quote=FALSE, row.names=FALSE, na=".")
+
+```
