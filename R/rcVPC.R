@@ -67,18 +67,18 @@ if (IDV_refcorr) {
                 obs_IDV = obsIDV,
                 sim_IDV = !!IDV,
                 sim_PRED = !!PRED,
-                NREF = REP * 1E9 + REF)
+                NREF = REP * 1E8 + REF)
 
  # Read PRED of IDV:
  sim2<-PRED_simdata %>%
-   dplyr::mutate(NREF= REP * 1E9 + REF,
+   dplyr::mutate(NREF= REP * 1E8 + REF,
                  IDV_PRED= !!IDV) %>%  
    dplyr::select(NREF,IDV_PRED)
  
 
 # Read simulated DVref & PREDref:
 sim3<-refdata %>% 
-  dplyr::mutate(NREF         = REP * 1E9 + REF,
+  dplyr::mutate(NREF         = REP * 1E8 + REF,
                 ref_DV       = !!DV,
                 ref_PRED     = !!PRED,
                 ref_IDV      = !!IDV) %>% 
@@ -86,7 +86,7 @@ sim3<-refdata %>%
 
 # Read PRED of ref_IDV:
 sim4<-PRED_refdata %>%
-  dplyr::mutate(NREF= REP * 1E9 + REF,
+  dplyr::mutate(NREF= REP * 1E8 + REF,
                 ref_IDV_PRED= !!IDV) %>%  
   dplyr::select(NREF,ref_IDV_PRED)
 
@@ -177,11 +177,11 @@ merged_data <- merge(merge(sim1, sim2, by = "NREF"),
                   obs_IDV = obsIDV,
                   sim_IDV = o$sim$x,
                   sim_PRED= !!PRED,
-                  NREF    = REP * 1E9 + REF)
+                  NREF    = REP * 1E8 + REF)
   
   # Read simulated DVref & PREDref:
   sim2<-refdata %>% 
-    dplyr::mutate(NREF         = REP * 1E9 + REF,
+    dplyr::mutate(NREF         = REP * 1E8 + REF,
                   ref_PRED     = !!PRED,
                   ref_DV       = !!DV,
                   ref_IDV      = !!IDV) %>% 
@@ -330,25 +330,25 @@ refcorrectCFB.tidyvpcobj <- function(o,
                 sim_DV = o$sim$y,
                 obs_IDV = obsIDV,
                 sim_IDV = !!IDV,
-                NREF = REP * 1E9 + REF)
+                NREF = REP * 1E8 + REF)
   
   # Read PRED of CFB & IDV:
   sim2<-PRED_simdata %>% 
-    dplyr::mutate(NREF     = REP * 1E9 + REF,
+    dplyr::mutate(NREF     = REP * 1E8 + REF,
                   sim_PRED = !!CFB,
                   IDV_PRED = !!IDV) %>% 
     dplyr::select(NREF, sim_PRED, IDV_PRED)
   
   # Read simulated CFBref:
   sim3<-refdata %>% 
-    dplyr::mutate(NREF     = REP * 1E9 + REF,
+    dplyr::mutate(NREF     = REP * 1E8 + REF,
                   ref_IDV  = !!IDV,
                   ref_DV   = !!CFB) %>% 
     dplyr::select(NREF,ref_IDV,ref_DV)
   
   # Read PRED of ref_CFB and IDV:
   sim4<-PRED_refdata %>%
-    dplyr::mutate(NREF= REP * 1E9 + REF,
+    dplyr::mutate(NREF= REP * 1E8 + REF,
                   ref_PRED = !!CFB,
                   ref_IDV_PRED= !!IDV) %>%  
     dplyr::select(NREF,ref_PRED,ref_IDV_PRED)
@@ -415,24 +415,24 @@ refcorrectCFB.tidyvpcobj <- function(o,
                     sim_DV = o$sim$y,
                     obs_IDV = obsIDV,
                     sim_IDV = !!IDV,
-                    NREF = REP * 1E9 + REF)
+                    NREF = REP * 1E8 + REF)
     
     # Read PRED of CFB & IDV:
     sim2<-PRED_simdata %>% 
-      dplyr::mutate(NREF     = REP * 1E9 + REF,
+      dplyr::mutate(NREF     = REP * 1E8 + REF,
                     sim_PRED = !!CFB) %>% 
       dplyr::select(NREF, sim_PRED)
     
     # Read simulated CFBref:
     sim3<-refdata %>% 
-      dplyr::mutate(NREF     = REP * 1E9 + REF,
+      dplyr::mutate(NREF     = REP * 1E8 + REF,
                     ref_IDV  = !!IDV,
                     ref_DV  = !!CFB) %>% 
       dplyr::select(NREF,ref_IDV,ref_DV)
     
     # Read PRED of ref_CFB:
     sim4<-PRED_refdata %>%
-      dplyr::mutate(NREF= REP * 1E9 + REF,
+      dplyr::mutate(NREF= REP * 1E8 + REF,
                     ref_PRED = !!CFB) %>% 
       dplyr::select(NREF,ref_PRED)
     
