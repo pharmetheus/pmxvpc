@@ -298,6 +298,9 @@ refcorrectCFB <- function(o, ...) UseMethod("refcorrectCFB")
 
 #' @rdname refcorrectCFB
 #' @export
+#' 
+#' @import dplyr
+#'
 refcorrectCFB.tidyvpcobj <- function(o,
                                      yref,
                                      xref,

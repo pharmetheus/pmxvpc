@@ -61,7 +61,7 @@ test_that("refcorrect vpcstats is correct", {
     binning(bin = TIME) %>%
     vpcstats(qpred = c(0.1, 0.5, 0.9))
 
-  location=system.file("extdata/rcVPC/","rcVPC_stats.csv",package="pmxvpc")
+  location=system.file("extdata/rcVPC/", "rcVPC_stats.csv", package = "pmxvpc")
   
   stats <- fread(location)
   stats <- fread(location, colClasses = c(qname = "factor"))

@@ -2,9 +2,12 @@
 % Please edit documentation in R/rcVPC.R
 \name{norefcorrectCFB}
 \alias{norefcorrectCFB}
-\title{norefcorrect}
+\alias{norefcorrectCFB.tidyvpcobj}
+\title{norefcorrectCFB}
 \usage{
 norefcorrectCFB(o, ...)
+
+\method{norefcorrectCFB}{tidyvpcobj}(o, ...)
 }
 \arguments{
 \item{o}{tidyvpcobj}
@@ -12,8 +15,8 @@ norefcorrectCFB(o, ...)
 \item{...}{other arguments to include}
 }
 \description{
-No ref correction for Visual Predictive Check (VPC)
+No ref correction for Visual Predictive Check (VPC) for the change from baseline.
 }
 \details{
-Optional function to use indicating no ref correction for VPC.
+Optional function to use indicating no ref correction for the change from baseline.
 }
