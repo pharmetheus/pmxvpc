@@ -16,6 +16,8 @@ Imports:
     data.table (>= 1.9.8), 
     magrittr,
     dplyr,
+    tidyr,
+    stringr,
     quantreg (>= 5.51),
     rlang (>= 0.3.0), 
     methods,
