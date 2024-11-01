@@ -15,6 +15,7 @@ Depends:
 Imports:
     data.table (>= 1.9.8), 
     magrittr,
+    dplyr,
     quantreg (>= 5.51),
     rlang (>= 0.3.0), 
     methods,
@@ -23,7 +24,7 @@ Imports:
     ggplot2,
     stats,
     fastDummies,
-	PhRame
+	  PhRame
 Suggests:
     cluster,
     KernSmooth,

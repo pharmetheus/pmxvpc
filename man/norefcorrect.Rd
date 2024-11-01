@@ -2,9 +2,12 @@
 % Please edit documentation in R/rcVPC.R
 \name{norefcorrect}
 \alias{norefcorrect}
+\alias{norefcorrect.tidyvpcobj}
 \title{norefcorrect}
 \usage{
 norefcorrect(o, ...)
+
+\method{norefcorrect}{tidyvpcobj}(o, ...)
 }
 \arguments{
 \item{o}{tidyvpcobj}
