@@ -300,6 +300,7 @@ refcorrectCFB <- function(o, ...) UseMethod("refcorrectCFB")
 #' @export
 #' 
 #' @import dplyr
+#' @importFrom tidyr drop_na
 #'
 refcorrectCFB.tidyvpcobj <- function(o,
                                      yref,
@@ -496,11 +497,10 @@ norefcorrectCFB.tidyvpcobj <- function(o,
 
 
 # Function to calculate SD for dependent variables at each independent variable bin:
-sdX  <- function(data=data, y = y, by=x) {
+sdX  <- function(data = data, y = y, by = x) {
   data %>%
-    group_by(.dots = by) %>%
-    summarise_(
-      SD    = interp(~sd(v), v=as.name(y)))
+    group_by(across(by)) %>%
+    summarise(across(all_of(y), ~ sd(.), .names = 'SD'))
 }
 # Function to calculate logarithm with protection against negative numbers:
 log_protected <- function(x) {
