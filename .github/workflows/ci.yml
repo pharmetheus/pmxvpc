@@ -1,0 +1,270 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  # merge_group:
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+
+  lint-check:
+    strategy:
+      fail-fast: false
+      matrix:
+        runs-on: 
+          - ubuntu-22.04
+        r-version:
+          - '4.2.2'
+    runs-on: ${{ matrix.runs-on }}
+
+    steps:
+      - name: Checkout repositories
+        uses: actions/checkout@v5
+
+      - name: Setup R
+        uses: r-lib/actions/setup-r@v2
+        if: ${{ matrix.runs-on != 'self-hosted' }}
+        with:
+          r-version: ${{ matrix.r-version }}
+          use-public-rspm: true
+
+      - name: Install lintr
+        uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: 'any::lintr'
+          install-pandoc: false
+          install-quarto: false
+
+      - name: Run lint
+        run: make check-lint
+
+  format-check:
+    strategy:
+      fail-fast: false
+      matrix:
+        runs-on: 
+          - ubuntu-22.04
+        r-version:
+          - '4.2.2'
+    runs-on: ${{ matrix.runs-on }}
+
+    steps:
+      - name: Checkout repositories
+        uses: actions/checkout@v5
+
+      - name: Setup R
+        uses: r-lib/actions/setup-r@v2
+        if: ${{ matrix.runs-on != 'self-hosted' }}
+        with:
+          r-version: ${{ matrix.r-version }}
+          use-public-rspm: true
+
+      - name: Install styler
+        uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: 'any::styler'
+          install-pandoc: false
+          install-quarto: false
+
+      - name: Enable styler cache
+        run: styler::cache_activate()
+        shell: Rscript {0}
+
+      - name: Determine version and cache location
+        id: styler-cache-keys
+        run: |
+          cat("location=",styler::cache_info(format = "tabular")$location,"\n",file = Sys.getenv("GITHUB_OUTPUT"),append = TRUE,sep = "")
+          cat("styler-version=",as.character(utils::packageVersion("styler")),"\n",file = Sys.getenv("GITHUB_OUTPUT"),append = TRUE,sep = "")
+        shell: Rscript {0}
+
+      - name: Cache styler
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.styler-cache-keys.outputs.location }}
+          key: ${{ matrix.runs-on }}-R-${{ matrix.r-version }}-styler-${{ steps.styler-cache-keys.outputs.styler-version }}-${{ github.event_name == 'merge_group' && 'main' || (github.head_ref || github.ref_name) }}
+          restore-keys: |
+            ${{ matrix.runs-on }}-R-${{ matrix.r-version }}-styler-${{ steps.styler-cache-keys.outputs.styler-version }}-
+            ${{ matrix.runs-on }}-R-${{ matrix.r-version }}-styler-
+            ${{ matrix.runs-on }}-R-${{ matrix.r-version }}-
+
+      - name: Run format check
+        shell: bash
+        run: make check-format-ci
+
+  unit-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        runs-on: 
+          - self-hosted
+        r-version:
+          - '4.2.2'
+    runs-on: ${{ matrix.runs-on }}
+
+    env:
+      LIB_Q: /opt/R/packages/4.2/qualified
+      REPO_UNQ: https://rpkgs.pmx.one/r4.2-unqualified/latest
+      REPO_Q: https://rpkgs.pmx.one/r4.2-qualified/latest
+
+    steps:
+      - name: Add path for R
+        if: ${{ matrix.runs-on == 'self-hosted' }}
+        run: |
+          echo "/opt/R/${{ matrix.r-version }}/bin" >> $GITHUB_PATH
+          echo "/usr/local/bin" >> $GITHUB_PATH
+
+      - name: Checkout repositories
+        uses: actions/checkout@v5
+
+      - name: Neutralize project .Rprofile
+        shell: bash
+        run: '[ -f .Rprofile ] && : > .Rprofile || true'
+
+      - name: Create ephemeral library
+        if: ${{ matrix.runs-on == 'self-hosted' }}
+        shell: bash
+        run: |
+          TEMP_LIB="$RUNNER_TEMP/Rlib-${GITHUB_RUN_ID}"
+          mkdir -p "$TEMP_LIB"
+          echo "R_LIBS_USER=$TEMP_LIB" >> $GITHUB_ENV
+
+      - name: Install dependencies
+        shell: Rscript --no-environ {0}
+        run: |
+          options(repos = c(
+            unqualified = Sys.getenv("REPO_UNQ"),
+            qualified   = Sys.getenv("REPO_Q")
+          ))
+
+          lib <- Sys.getenv("R_LIBS_USER")
+          .libPaths(unique(c(lib, Sys.getenv("LIB_Q"), .libPaths())))
+
+          if (!requireNamespace("remotes", quietly = TRUE)) {
+            install.packages("remotes", lib = lib)
+          }
+
+          remotes::install_deps(
+            dependencies = TRUE,
+            lib = lib,
+            upgrade = "never"
+          )
+
+          if (!requireNamespace("testthat", quietly = TRUE)) {
+            install.packages("testthat", lib = lib)
+          }
+
+      - name: Run unit tests
+        shell: Rscript --no-environ {0}
+        run: |
+          .libPaths(c(Sys.getenv("R_LIBS_USER"), Sys.getenv("LIB_Q"), .libPaths()))
+          testthat::set_max_fails(Inf)
+          testthat::test_local(stop_on_failure=TRUE)
+
+  check-r-package:
+    strategy:
+      fail-fast: false
+      matrix:
+        runs-on: 
+          - self-hosted
+        r-version:
+          - '4.2.2'
+    runs-on: ${{ matrix.runs-on }}
+
+    env:
+      LIB_Q: /opt/R/packages/4.2/qualified
+      REPO_UNQ: https://rpkgs.pmx.one/r4.2-unqualified/latest
+      REPO_Q: https://rpkgs.pmx.one/r4.2-qualified/latest
+
+    steps:
+      - name: Add path for R
+        if: ${{ matrix.runs-on == 'self-hosted' }}
+        run: |
+          echo "/opt/R/${{ matrix.r-version }}/bin" >> $GITHUB_PATH
+          echo "/usr/local/bin" >> $GITHUB_PATH
+
+      - name: Install git-lfs
+        if: ${{ matrix.runs-on == 'self-hosted' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/git-lfs"
+          cd "$RUNNER_TEMP/git-lfs"
+
+          GIT_LFS_VERSION="3.7.1"
+          OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          ARCH="$(uname -m)"
+
+          case "$ARCH" in
+            x86_64|amd64)   ARCH="amd64" ;;
+            aarch64|arm64)  ARCH="arm64" ;;
+            *) echo "Unsupported arch: $ARCH"; exit 1 ;;
+          esac
+
+          TARBALL="git-lfs-${OS}-${ARCH}-v${GIT_LFS_VERSION}.tar.gz"
+          URL="https://github.com/git-lfs/git-lfs/releases/download/v${GIT_LFS_VERSION}/${TARBALL}"
+
+          echo "Downloading ${URL}"
+          curl -fsSL "$URL" -o "$TARBALL"
+          tar -xzf "$TARBALL" --strip-components=1
+
+          echo "$RUNNER_TEMP/git-lfs" >> "$GITHUB_PATH"
+
+          ./git-lfs version
+
+      - name: Checkout repositories
+        uses: actions/checkout@v5
+        with:
+          lfs: 'true'
+
+      - name: Neutralize project .Rprofile
+        shell: bash
+        run: '[ -f .Rprofile ] && : > .Rprofile || true'
+
+      - name: Create ephemeral library
+        if: ${{ matrix.runs-on == 'self-hosted' }}
+        shell: bash
+        run: |
+          TEMP_LIB="$RUNNER_TEMP/Rlib-${GITHUB_RUN_ID}"
+          mkdir -p "$TEMP_LIB"
+          echo "R_LIBS_USER=$TEMP_LIB" >> $GITHUB_ENV
+
+      - name: Install dependencies
+        shell: Rscript --no-environ {0}
+        run: |
+          options(repos = c(
+            unqualified = Sys.getenv("REPO_UNQ"),
+            qualified   = Sys.getenv("REPO_Q")
+          ))
+
+          lib <- Sys.getenv("R_LIBS_USER")
+          .libPaths(unique(c(lib, Sys.getenv("LIB_Q"), .libPaths())))
+
+          if (!requireNamespace("remotes", quietly = TRUE)) {
+            install.packages("remotes", lib = lib)
+          }
+
+          remotes::install_deps(
+            dependencies = TRUE,
+            lib = lib,
+            upgrade = "never"
+          )
+
+      - name: R CMD check
+        shell: bash
+        env:
+          TMPDIR: ${{ runner.temp }}
+          _R_CHECK_FORCE_SUGGESTS_: false
+          _R_CHECK_CRAN_INCOMING_: false
+        run: |
+          export R_LIBS="${R_LIBS_USER}:${LIB_Q}:/opt/R/4.2.2/lib/R/library"
+
+          R --no-environ CMD build .
+          pkg=$(ls -t *.tar.gz | head -n1)
+          echo "Using tarball: $pkg"
+
+          R --no-environ CMD check --no-manual --no-tests "$pkg"

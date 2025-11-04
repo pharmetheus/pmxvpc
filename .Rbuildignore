@@ -3,6 +3,9 @@
 ^\.travis\.yml$
 ^data-raw$
 .git
+^\.gitignore$
+^\.gitattributes$
+^\.github$
 ^cran-comments\.md$
 ^\..*\.swp$
 ^.*\.R\.tmp\.R$
@@ -10,7 +13,7 @@
 ^doc$
 ^Meta$
 ^LICENSE\.md$
-
+^Makefile$
 
 ^_pkgdown\.yml$
 ^docs$
