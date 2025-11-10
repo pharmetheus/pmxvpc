@@ -1,0 +1,260 @@
+name: CD
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*.*.*-dev'
+      - 'v*.*.*-development'
+      # - 'v*.*.*-unqualified'
+      # - 'v*.*.*-qualified'
+      # - 'v*.*.*'
+
+jobs:
+
+  build:
+    if: ${{ github.ref == 'refs/heads/main' }}
+
+    concurrency:
+      group: cd-build-${{ github.ref }}
+      cancel-in-progress: false
+
+    strategy:
+      fail-fast: false
+      matrix:
+        runs-on: 
+          - self-hosted
+        r-version:
+          - '4.2.2'
+
+    runs-on: ${{ matrix.runs-on }}
+
+    steps:
+      - name: Add path for R
+        if: ${{ matrix.runs-on == 'self-hosted' }}
+        run: |
+          echo "/opt/R/4.2.2/bin" >> $GITHUB_PATH
+          echo "/usr/local/bin" >> $GITHUB_PATH
+
+      - name: Install git-lfs
+        if: ${{ matrix.runs-on == 'self-hosted' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/git-lfs"
+          cd "$RUNNER_TEMP/git-lfs"
+
+          GIT_LFS_VERSION="3.7.1"
+          OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          ARCH="$(uname -m)"
+
+          case "$ARCH" in
+            x86_64|amd64)   ARCH="amd64" ;;
+            aarch64|arm64)  ARCH="arm64" ;;
+            *) echo "Unsupported arch: $ARCH"; exit 1 ;;
+          esac
+
+          TARBALL="git-lfs-${OS}-${ARCH}-v${GIT_LFS_VERSION}.tar.gz"
+          URL="https://github.com/git-lfs/git-lfs/releases/download/v${GIT_LFS_VERSION}/${TARBALL}"
+
+          echo "Downloading ${URL}"
+          curl -fsSL "$URL" -o "$TARBALL"
+          tar -xzf "$TARBALL" --strip-components=1
+
+          echo "$RUNNER_TEMP/git-lfs" >> "$GITHUB_PATH"
+
+          ./git-lfs version
+
+      - name: Check out repositories
+        uses: actions/checkout@v5
+        with:
+          lfs: 'true'
+
+      - name: Build source package
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          R CMD build . --no-build-vignettes
+          echo "PKG=$(ls -t *.tar.gz | head -n1)" >> $GITHUB_ENV
+
+      - name: Generate checksums & session info
+        run: |
+          sha256sum "$PKG" | tee SHA256SUMS
+          Rscript -e 'writeLines(capture.output(sessionInfo()), "sessionInfo.txt")'
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.event.repository.name }}-${{ github.sha }}
+          path: |
+            ${{ env.PKG }}
+            SHA256SUMS
+            sessionInfo.txt
+          retention-days: 60
+
+  parse-tag:
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-22.04
+
+    outputs:
+      version: ${{ steps.parse.outputs.version }}
+      environment: ${{ steps.parse.outputs.environment }}
+
+    steps:
+      - name: Parse tag
+        id: parse
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-(dev|development|unqualified|qualified)$ ]]; then
+            VER="${BASH_REMATCH[1]}"
+            ENV="${BASH_REMATCH[2]}"
+            if [[ "$ENV" == dev ]]; then
+              ENV="development"
+            fi
+          elif [[ "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            VER="${BASH_REMATCH[1]}"
+            ENV="qualified"
+          else
+            echo "Unsupported tag format: $TAG"
+            echo "environment=" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+          echo "environment=$ENV" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "Parsed: env=$ENV version=$VER"
+
+  publish:
+    needs: [ 'parse-tag' ]
+    if: ${{ needs.parse-tag.outputs.environment != '' }}
+    runs-on: self-hosted
+    concurrency:
+      group: cd-publish-${{ github.ref }}
+      cancel-in-progress: true
+
+    permissions:
+      contents: write
+      actions: read
+
+    environment: ${{ needs.parse-tag.outputs.environment }}
+
+    env:
+      TARGET_BRANCH: ${{ github.event.repository.default_branch }}
+      VER: ${{ needs.parse-tag.outputs.version }}
+      ENV: ${{ needs.parse-tag.outputs.environment }}
+
+    steps:
+      - name: Add path for R and rspm
+        run: |
+          echo "/opt/R/4.2.2/bin" >> $GITHUB_PATH
+          echo "/usr/local/bin" >> $GITHUB_PATH
+
+      - name: Checkout repositories
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Ensure tag commit is on main
+        run: |
+          git fetch origin "$TARGET_BRANCH" --prune
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" "origin/$TARGET_BRANCH"; then
+            echo "❌ Tag commit is not reachable from origin/$TARGET_BRANCH"
+            exit 1
+          fi
+          echo "✅ Tag commit is on $TARGET_BRANCH"
+
+      - name: Compare version from tag and DESCRIPTION
+        id: ver
+        shell: bash
+        run: |
+          TAG_VER="$VER"
+          DESC_VER=$(Rscript -e 'cat(read.dcf("DESCRIPTION")[1,"Version"])')
+
+          if [ "$TAG_VER" != "$DESC_VER" ]; then
+            echo "❌ Version mismatch: tag=$TAG_VER vs DESCRIPTION=$DESC_VER"
+            exit 1
+          fi
+          echo "✅ Version match: $TAG_VER"
+
+      - name: Find build run
+        id: find-run
+        uses: actions/github-script@v7
+        env:
+          WORKFLOW_ID: "cd.yml"
+        with:
+          script: |
+            const [owner, repo] = process.env.GITHUB_REPOSITORY.split('/');
+            const sha = process.env.GITHUB_SHA;
+            const targetBranch = process.env.TARGET_BRANCH || "main";
+      
+            // List recent runs for the workflow
+            const {data} = await github.rest.actions.listWorkflowRuns({
+              owner, repo, workflow_id: process.env.WORKFLOW_ID,
+              per_page: 50, event: 'push', branch: targetBranch
+            });
+      
+            const run = data.workflow_runs.find(r => r.head_sha === sha && r.status === 'completed' && r.conclusion === 'success');
+            if (!run) {
+              core.setFailed(`❌ No successful build run found for SHA ${sha} on ${targetBranch}`);
+            } else {
+              console.log(`✅ Found run id ${run.id} for commit ${context.sha}`);
+              core.setOutput('run_id', String(run.id));
+            }
+
+      - name: Download build artifact for this commit
+        uses: actions/download-artifact@v4
+        id: download-artifact
+        with:
+          name: ${{ github.event.repository.name }}-${{ github.sha }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.find-run.outputs.run_id }}
+          path: dist
+
+      - name: Verify checksum & locate tarball
+        shell: bash
+        env:
+          DOWNLOAD_PATH: ${{ steps.download-artifact.outputs.download-path }}
+        run: |
+          cd $DOWNLOAD_PATH
+          if ! sha256sum -c SHA256SUMS; then
+            echo "❌ Checksum verification failed"
+            exit 1
+          fi
+          PKG=$(ls -t *.tar.gz | head -n1)
+          echo "PKG=$PKG" >> "$GITHUB_ENV"
+          echo "✅ Using tarball: $PKG"
+
+      - name: Publish to PPM development repo
+        shell: bash
+        env:
+          PACKAGEMANAGER_ADDRESS: https://rpkgs.pmx.one
+          PACKAGEMANAGER_TOKEN: ${{ secrets.RSPM_TOKEN }}
+          DOWNLOAD_PATH: ${{ steps.download-artifact.outputs.download-path }}
+        run: |
+          cd $DOWNLOAD_PATH
+          echo "🚚 Uploading $PKG to $PACKAGEMANAGER_ADDRESS (development) ..."
+          rspm add --source=github-sysdev --path="$PKG"
+          echo "✅ Published $PKG to $PACKAGEMANAGER_ADDRESS (development)"
+
+      - name: Create GitHub Release
+        if: ${{ success() }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          prerelease: ${{ env.ENV != 'qualified' }}
+          make_latest: ${{ env.ENV == 'qualified' }}
+          body: |
+            Published to PPM: ${{ env.ENV }} repo
+            Commit: ${{ github.sha }}
+            Version: ${{ env.VER }}
+            Checksums in SHA256SUMS.
+          files: |
+            dist/${{ env.PKG }}
+            dist/SHA256SUMS
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
