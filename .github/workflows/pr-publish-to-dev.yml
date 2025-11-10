@@ -1,0 +1,189 @@
+name: PR Dev Publish
+
+on:
+  pull_request:
+    types:
+      - labeled
+    branches:
+      - main
+
+concurrency:
+  group: pr-dev-publish-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  PR_LABEL: 'publish-to-dev'
+  PR_NUMBER: ${{ github.event.pull_request.number }}
+
+jobs:
+
+  build:
+    if: ${{ contains(github.event.pull_request.labels.*.name, 'publish-to-dev') }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        runs-on: 
+          - self-hosted
+        r-version:
+          - '4.2.2'
+
+    runs-on: ${{ matrix.runs-on }}
+
+    outputs:
+      dev-ver: ${{ steps.bump.outputs.dev-ver }}
+      build-artifact: ${{ steps.upload-artifact.outputs.artifact-id }}
+      artifact-url: ${{ steps.upload-artifact.outputs.artifact-url }}
+
+    steps:
+      - name: Add path for R
+        if: ${{ matrix.runs-on == 'self-hosted' }}
+        run: |
+          echo "/opt/R/4.2.2/bin" >> $GITHUB_PATH
+          echo "/usr/local/bin" >> $GITHUB_PATH
+
+      - name: Install git-lfs
+        if: ${{ matrix.runs-on == 'self-hosted' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/git-lfs"
+          cd "$RUNNER_TEMP/git-lfs"
+
+          GIT_LFS_VERSION="3.7.1"
+          OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          ARCH="$(uname -m)"
+
+          case "$ARCH" in
+            x86_64|amd64)   ARCH="amd64" ;;
+            aarch64|arm64)  ARCH="arm64" ;;
+            *) echo "Unsupported arch: $ARCH"; exit 1 ;;
+          esac
+
+          TARBALL="git-lfs-${OS}-${ARCH}-v${GIT_LFS_VERSION}.tar.gz"
+          URL="https://github.com/git-lfs/git-lfs/releases/download/v${GIT_LFS_VERSION}/${TARBALL}"
+
+          echo "Downloading ${URL}"
+          curl -fsSL "$URL" -o "$TARBALL"
+          tar -xzf "$TARBALL" --strip-components=1
+
+          echo "$RUNNER_TEMP/git-lfs" >> "$GITHUB_PATH"
+
+          ./git-lfs version
+
+      - name: Check out repositories
+        uses: actions/checkout@v5
+        with:
+          lfs: 'true'
+
+      - name: Bump dev version (ephemeral)
+        id: bump
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE_VER=$(Rscript -e 'cat(read.dcf("DESCRIPTION")[1,"Version"])')
+          DEV_VER="${BASE_VER}-${PR_NUMBER}.${GITHUB_RUN_NUMBER}"
+          Rscript -e 'd <- read.dcf("DESCRIPTION"); d[1,"Version"] <- "'"${DEV_VER}"'"; write.dcf(d, "DESCRIPTION")'
+          echo "dev-ver=$DEV_VER" >> "$GITHUB_OUTPUT"
+
+      - name: Build source package
+        id: build-package
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          R CMD build . --no-build-vignettes
+          echo "pkg=$(ls -t *.tar.gz | head -n1)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        id: upload-artifact
+        with:
+          name: ${{ github.event.repository.name }}-${{ steps.bump.outputs.dev-ver }}
+          path: |
+            ${{ steps.build-package.outputs.pkg }}
+
+  publish:
+    if: ${{ contains(github.event.pull_request.labels.*.name, 'publish-to-dev') }}
+    environment: development
+
+    needs:
+      - build
+
+    runs-on: self-hosted
+
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Add path for rspm
+        run: |
+          echo "/usr/local/bin" >> $GITHUB_PATH
+
+      - name: Check out repositories
+        uses: actions/checkout@v5
+
+      - name: Download build artifact
+        uses: actions/download-artifact@v5
+        id: download-artifact
+        with:
+          artifact-ids: ${{ needs.build.outputs.build-artifact }}
+          path: dist
+
+      - name: Locate tarball
+        shell: bash
+        env:
+          DOWNLOAD_PATH: ${{ steps.download-artifact.outputs.download-path }}
+        run: |
+          cd $DOWNLOAD_PATH
+          PKG=$(ls -t *.tar.gz | head -n1)
+          echo "PKG=$PKG" >> "$GITHUB_ENV"
+          echo "✅ Using tarball: $PKG"
+
+      - name: Publish to PPM development repo
+        shell: bash
+        env:
+          PACKAGEMANAGER_ADDRESS: https://rpkgs.pmx.one
+          PACKAGEMANAGER_TOKEN: ${{ secrets.RSPM_TOKEN }}
+          DOWNLOAD_PATH: ${{ steps.download-artifact.outputs.download-path }}
+        run: |
+          cd $DOWNLOAD_PATH
+          echo "🚚 Uploading $PKG to $PACKAGEMANAGER_ADDRESS (development) ..."
+          rspm add --source=github-sysdev --path="$PKG"
+          echo "✅ Published $PKG to $PACKAGEMANAGER_ADDRESS (development)"
+
+      - name: Comment on PR
+        uses: actions/github-script@v8
+        env:
+          DEV_VER: ${{ needs.build.outputs.dev-ver }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+          URL: ${{ needs.build.outputs.artifact-url }}
+        with:
+          script: |
+            const body = [
+              `:white_check_mark: Published version **${process.env.DEV_VER}** to PPM (development)`,
+              `- Commit: ${process.env.COMMIT}`,
+              `- Artifact: [${process.env.PKG}](${process.env.URL})`
+            ].join('\n');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body
+            });
+
+  remove-label:
+    if: ${{ always() && contains(github.event.pull_request.labels.*.name, 'publish-to-dev') }}
+    needs:
+      - build
+      - publish
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out repositories
+        uses: actions/checkout@v5
+
+      - name: Remove ${{ env.PR_LABEL }} label
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr edit "$PR_NUMBER" --remove-label "$PR_LABEL"
