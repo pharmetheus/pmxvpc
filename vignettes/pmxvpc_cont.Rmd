@@ -11,7 +11,7 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 options(datatable.print.nrows = 8)
 library(pmxvpc)
-suppressPackageStartupMessages(library(pmxdata, lib.loc = "~/R/R-3.5.3/extraPackages/pmxdata_1.0.5/"))
+suppressPackageStartupMessages(library(pmxdata))
 library(tidyverse)
 library(magrittr)
 library(data.table)
