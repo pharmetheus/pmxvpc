@@ -1,15 +1,23 @@
 Package: pmxvpc
 Type: Package
-Title: VPC Percentiles and Prediction Intervals
-Version: 1.1.0
-Date: 2023-02-21
-Authors@R: c(
-      person("Chayan", "Acharya", email = "chayan.acharya@pharmetheus.com",
-      role = c("aut", "cre"))
-    )
-Description: Performes a Visual Predictive Check (VPC) for continuous and categorical
+Title: Proprietary Pharmetheus AB R package for the generation of VPC plots in PMX reports
+Description: Proprietary Pharmetheus AB R package to perform Visual Predictive Checks (VPCs) 
+    for continuous and categorical
     type data, while accounting for stratification, censoring,
     and prediction correction.
+Date: 20251107
+Version: 1.1.0
+Authors@R:
+      person("Pharmetheus AB", email = "info@pharmetheus.com", role = c("cre","cph")),
+      person("Chayan", "Acharya",role = c("aut")),
+      person("Henrik", "Bjugård Nyberg", role = c("aut")),
+      person("Moustafa", "Ibrahim", role = c("ctb")),
+      person("Niclas", "Jonsson", role = c("ctb"))
+Maintainer: Pharmetheus AB <info@pharmetheus.com>
+License: file LICENSE
+License-Type: Proprietary
+SPDX-License-Identifier: LicenseRef-Pharmetheus-Proprietary-1.0
+Copyright: (C) 2025 Pharmetheus AB
 Depends:
     R (>= 3.5.0)
 Imports:
@@ -26,7 +34,7 @@ Imports:
     ggplot2,
     stats,
     fastDummies,
-	  PhRame
+      PhRame
 Suggests:
     cluster,
     KernSmooth,
@@ -34,11 +42,9 @@ Suggests:
     shiny,
     remotes,
     vpc,
-    pmxdata,
     ggpubr,
     rmarkdown,
     testthat (>= 2.1.0)
-License: PMX
 LazyData: true
 Encoding: UTF-8
 VignetteBuilder: knitr
