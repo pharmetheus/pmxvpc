@@ -1456,20 +1456,6 @@ bininfo <- function(o, ...) UseMethod("bininfo")
 #' @export
 bininfo.tidyvpcobj <- function(o, by.strata = o$bin.by.strata,
                                ...) {
-
-  # save.script functionality
-  if((!is.null(rlang::peek_option("save.script")) && 
-      rlang::peek_option("save.script") == TRUE) &&
-     !str_detect(as.character(match.call()[1]), "_script")){
-    
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>%
-                         str_remove(".+:+") %>%
-                         str_c("pmxvpc:::", .) %>%
-                         str_remove("\\(\\)")),
-                  as.list(environment()), list(...))
-    return(do.call("save_script", argsList))
-  }
   
   x <- xmin <- xmax <- bin <- NULL
   

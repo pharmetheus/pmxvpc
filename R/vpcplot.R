@@ -136,19 +136,6 @@ vpcplot.tidyvpcobj <- function(x,
                                PI.identify.outlier = FALSE,
                                add.stamp           = FALSE,
                                ...) {
-  # save.script functionality
-  if((!is.null(rlang::peek_option("save.script")) && 
-      rlang::peek_option("save.script") == TRUE) &&
-     !str_detect(as.character(match.call()[1]), "_script")){
-    
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>%
-                         str_remove(".+:+") %>%
-                         str_c("pmxvpc:::", .) %>%
-                         str_remove("\\(\\)")),
-                  as.list(environment()), list(...))
-    return(do.call("save_script", argsList))
-  }
   
   # Adjust add.stamp if needed
   if ("add.stamp" %in% ls(envir = .GlobalEnv) & missing(add.stamp)){
@@ -667,20 +654,6 @@ vpcplot.tidyvpcobj <- function(x,
 
 .get_colors <- function(n) {
   
-  # save.script functionality
-  if((!is.null(rlang::peek_option("save.script")) && 
-      rlang::peek_option("save.script") == TRUE) &&
-     !str_detect(as.character(match.call()[1]), "_script")){
-    
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>%
-                         str_remove(".+:+") %>%
-                         str_c("pmxvpc:::", .) %>%
-                         str_remove("\\(\\)")),
-                  as.list(environment()))
-    return(do.call("save_script", argsList))
-  }
-  
   if(n <= 1){
     colors <- "black"
     # stop("Levels must be greater than 1")
@@ -706,20 +679,6 @@ vpcplot.tidyvpcobj <- function(x,
 
 
 .get_lines <- function(n) {
-  
-  # save.script functionality
-  if((!is.null(rlang::peek_option("save.script")) && 
-      rlang::peek_option("save.script") == TRUE) &&
-     !str_detect(as.character(match.call()[1]), "_script")){
-    
-    argsList <- c(list(funcName = match.call()[1] %>%
-                         as.character() %>%
-                         str_remove(".+:+") %>%
-                         str_c("pmxvpc:::", .) %>%
-                         str_remove("\\(\\)")),
-                  as.list(environment()))
-    return(do.call("save_script", argsList))
-  }
   
   if(n <= 1){
     lines <- "solid"
