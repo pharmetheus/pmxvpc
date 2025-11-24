@@ -8,10 +8,10 @@ Description: Proprietary Pharmetheus AB R package to perform Visual Predictive C
 Date: 20251107
 Version: 1.1.0
 Authors@R:
-      person("Pharmetheus AB", email = "info@pharmetheus.com", role = c("cre","cph"))
-      person("Chayan", "Acharya",role = c("aut"))
-      person("Henrik", "Bjugård Nyberg", role = c("aut"))
-      person("Moustafa", "Ibrahim", role = c("ctb"))
+      person("Pharmetheus AB", email = "info@pharmetheus.com", role = c("cre","cph")),
+      person("Chayan", "Acharya", role = c("aut")),
+      person("Henrik", "Bjugård Nyberg", role = c("aut")),
+      person("Moustafa", "Ibrahim", role = c("ctb")),
       person("Niclas", "Jonsson", role = c("ctb"))
 Maintainer: Pharmetheus AB <info@pharmetheus.com>
 License: file LICENSE
