@@ -1,52 +1,54 @@
----
 License-Name: Pharmetheus Proprietary License
-License-Version: 1.0
-SPDX-License-Identifier: LicenseRef-Pharmetheus-Proprietary-1.0
+License-Version: 1.1
+SPDX-License-Identifier: LicenseRef-Pharmetheus-Proprietary-1.1
 License-Type: Proprietary
 License-Jurisdiction: Sweden
 Supplier: Pharmetheus AB
 Contact: info@pharmetheus.com
-Effective-Date: 2025-11-07
+Applies-To: Pharmetheus proprietary R packages
+Effective-Date: 2026-03-12
 ---
 
-# Pharmetheus Proprietary License Notice
+# Pharmetheus Proprietary Software Notice
 
-&copy; 2025 Pharmetheus AB. All rights reserved.  
+©2026 Pharmetheus AB. All rights reserved.
 
-## Purpose & Scope
-This R package (“Software”) is proprietary to **Pharmetheus AB** (“Pharmetheus”) and
-is provided only under a **valid written agreement** with Pharmetheus (the “Governing Agreement”). It may only be used as permitted under that Agreement.
+## Purpose
 
-Permitted use is limited to:
+This Software is a proprietary R package developed by Pharmetheus AB.
+Distribution and use are restricted to authorized recipients under a valid written agreement (the "Governing Agreement") between Pharmetheus AB and the recipient ("Recipient").
 
-- reproducing and verifying results generated under the applicable project/engagement; and
-- responding to associated **regulatory** or **audit** requests.
+## Ownership
 
-Where required for regulatory review, recipients may:
+All intellectual property rights in the Software, including any proprietary methods, algorithms, models, documentation, and know-how embodied therein, remain the exclusive property of Pharmetheus AB unless otherwise expressly granted in the Governing Agreement.
 
-- provide the Software directly to relevant authorities,
-- clearly identify it as proprietary to Pharmetheus AB, and
-- use reasonable efforts to maintain its confidentiality.
+## Permitted Handling
+
+Subject to the permissions and scope defined in the Governing Agreement, the Recipient may:
+
+* **Internal Use:** Install, copy, and execute the Software within the Recipient’s internal computing environment.
+* **Internal Adaptation:** Modify or adapt the Software as reasonably necessary for internal verification, debugging, reproducibility of analyses, or integration into the Recipient’s internal computational environment.
+* **Regulatory & Audit Transparency:** Provide access to or disclose the Software to regulatory authorities or auditors where reasonably necessary for the verification or review of analyses generated using the Software.
 
 ## Restrictions
-Recipients **may not**:
 
-- copy, modify, create derivative works of, or redistribute the Software;
-- use it for purposes beyond the permitted project and related regulatory review; or
-- remove or obscure proprietary notices.
+Unless otherwise expressly permitted in the Governing Agreement, the Recipient shall not:
 
-## “Right to Verify” (Regulatory Transparency)
-Solely for verification of analyses included in a specific submission by or for the recipient,
-the recipient may permit a duly authorized regulatory authority (e.g., FDA/EMA) to **inspect, copy, and execute** the Software’s source code. Any such access must be treated as confidential commercial information and used only for verification.
+* **Redistribute:** Sell, lease, license, sublicense, or commercially distribute the Software to third parties.
+* **Unauthorized Use:** Use the Software outside the scope authorized in the Governing Agreement.
+* **Remove Notices:** Remove or obscure any copyright, proprietary, or attribution notices contained in the Software.
 
-## Disclaimer & Liability
-The Software is provided **“as is”**, without warranties of any kind. Pharmetheus disclaims
-all implied warranties to the maximum extent permitted by law. Liability is limited as set out
-in the Governing Agreement.
+## Governing Agreement
 
-## Precedence
-This notice summarizes essential use restrictions. If any term here conflicts with the
-**Governing Agreement**, the **Governing Agreement prevails**.
+All rights and obligations relating to the Software are governed by the Governing Agreement between Pharmetheus AB and the Recipient.
+
+## Disclaimer and Liability
+
+The Software is provided **“as is”**, without warranties of any kind, except as may be expressly stated in the Governing Agreement.
+To the maximum extent permitted by law, Pharmetheus AB disclaims all implied warranties. Liability is limited as set out in the Governing Agreement.
 
 **Governing law:** as specified in the Governing Agreement.
 
+## Precedence
+
+If any provision in this notice conflicts with the Governing Agreement, the terms of the Governing Agreement shall control.
