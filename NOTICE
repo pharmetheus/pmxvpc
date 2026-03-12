@@ -1,0 +1,23 @@
+pmxvpc
+Copyright 2021-2026 Pharmetheus AB
+
+This product, 'pmxvpc', is a derivative work of the 'tidyvpc' package.
+
+---------------------------------------------------------------------------
+Original Work: tidyvpc (v1.1.0)
+Source: https://github.com/certara/tidyvpc
+First Access/Derivation Date: 2021-08-21
+
+Copyright (c) 2019-2020 Certara USA, Inc.
+Authors of original work: 
+  Olivier Barriere, Benjamin Rich, James Craig, Samer Mouksassi, 
+  and Kris Jamsen.
+License: MIT
+---------------------------------------------------------------------------
+
+The 'pmxvpc' package modifies and extends the original 'tidyvpc' logic 
+to provide enhanced functionality for pharmacometric analysis. 
+
+Specific modifications include functionality for prediction and reference correction.
+
+Modified code and new features are Copyright 2021-2026 Pharmetheus AB.
