@@ -36,7 +36,7 @@ jobs:
       - name: Install lintr
         uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          packages: 'any::lintr'
+          packages: 'lintr@3.0.2'
           install-pandoc: false
           install-quarto: false
 
