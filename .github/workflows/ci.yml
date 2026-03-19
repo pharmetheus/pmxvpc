@@ -67,7 +67,7 @@ jobs:
       - name: Install styler
         uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          packages: 'any::styler'
+          packages: 'styler@1.8.0'
           install-pandoc: false
           install-quarto: false
 
