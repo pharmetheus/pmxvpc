@@ -15,9 +15,9 @@ Authors@R:c(
            comment = "Copyright holder of original tidyvpc code")
       )
 Description: Proprietary R package developed by Pharmetheus AB for pharmacometric analysis, 
-             reporting, or related workflows. Distribution and use are restricted to 
-             authorized recipients under a valid written agreement with Pharmetheus AB. 
-             This package augments and extends the core 
+             reporting, or related workflows. This package contains confidential information.
+             Distribution and use are restricted to authorized recipients under a 
+             valid written agreement with Pharmetheus AB. This package augments and extends the core 
              VPC calculation engine derived from 'tidyvpc' (v1.1.0, August 2021) 
              to support prediction and reference corrections.
              Not open source.

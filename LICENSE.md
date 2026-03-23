@@ -38,6 +38,11 @@ Unless otherwise expressly permitted in the Governing Agreement, the Recipient s
 * **Unauthorized Use:** Use the Software outside the scope authorized in the Governing Agreement.
 * **Remove Notices:** Remove or obscure any copyright, proprietary, or attribution notices contained in the Software.
 
+## Confidentiality
+
+The Software constitutes confidential and proprietary information of Pharmetheus AB.
+The Recipient shall treat the Software as confidential and may use or disclose it only as permitted under the Governing Agreement.
+
 ## Governing Agreement
 
 All rights and obligations relating to the Software are governed by the Governing Agreement between Pharmetheus AB and the Recipient.
