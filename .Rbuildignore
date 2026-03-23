@@ -12,7 +12,6 @@
 ^_config.yml$
 ^doc$
 ^Meta$
-^LICENSE\.md$
 ^Makefile$
 
 ^_pkgdown\.yml$
