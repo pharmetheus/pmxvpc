@@ -149,7 +149,7 @@ jobs:
         run: |
           cd $DOWNLOAD_PATH
           echo "🚚 Uploading $PKG to $PACKAGEMANAGER_ADDRESS (development) ..."
-          rspm add --source=github-sysdev --path="$PKG"
+          rspm add --source=github-sysdev --path="$PKG" --replace
           echo "✅ Published $PKG to $PACKAGEMANAGER_ADDRESS (development)"
 
       - name: Comment on PR
