@@ -54,23 +54,25 @@ This function creates a reference corrected Visual Predictive Check (rcVPC) for 
 \examples{
 require(magrittr)
 
-obs_data    <- obs_data[MDV == 0]
-sim_data    <- sim_data[MDV == 0]
-PCFB_sdata  <- PCFB_sim_data[MDV == 0]
-ref_data    <- ref_data[MDV == 0]
-PCFB_rdata  <- PCFB_ref_data[MDV == 0]
+obs_data <- obs_data[MDV == 0]
+sim_data <- sim_data[MDV == 0]
+PCFB_sdata <- PCFB_sim_data[MDV == 0]
+ref_data <- ref_data[MDV == 0]
+PCFB_rdata <- PCFB_ref_data[MDV == 0]
 
-rcVPC <- observed(odata, x = CP, yobs = CDV) \%>\% 
- simulated(sdata, ysim = CDV) \%>\%
- refcorrectCFB(lb           = -1,
-               xref         = CP,
-               yref         = CDV,
-               PRED_simdata = PCFB_sdata,
-               refdata      = ref_data,
-               PRED_refdata = PCFB_rdata) \%>\% 
- binning(bin = "centers", centers = c(-Inf,0.01,25,50,75,100,150,Inf)) \%>\%
- vpcstats(qpred = c(0.1, 0.5, 0.9))
-       
+rcVPC <- observed(odata, x = CP, yobs = CDV) \%>\%
+  simulated(sdata, ysim = CDV) \%>\%
+  refcorrectCFB(
+    lb = -1,
+    xref = CP,
+    yref = CDV,
+    PRED_simdata = PCFB_sdata,
+    refdata = ref_data,
+    PRED_refdata = PCFB_rdata
+  ) \%>\%
+  binning(bin = "centers", centers = c(-Inf, 0.01, 25, 50, 75, 100, 150, Inf)) \%>\%
+  vpcstats(qpred = c(0.1, 0.5, 0.9))
+
 }
 \seealso{
 \code{\link{observed}} \code{\link{simulated}} \code{\link{censoring}} \code{\link{binning}} \code{\link{vpcstats}}

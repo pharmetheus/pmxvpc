@@ -40,7 +40,7 @@ should be specified as unique combination of strata + DV, in ascending order. Se
 \value{
 For continuous VPC, updates \code{tidyvpcobj} with additive quantile regression fits for observed and simulated data for quantiles specified in \code{qpred} argument.
   If \code{optimize = TRUE} argument is specified, the resulting \code{tidyvpcobj} will contain optimized lambda values according to AIC.  For prediction
-  corrected VPC (pcVPC), specifying \code{loess.ypc = TRUE} will return optimized span value for LOESS smoothing. For categorical VPC, 
+  corrected VPC (pcVPC), specifying \code{loess.ypc = TRUE} will return optimized span value for LOESS smoothing. For categorical VPC,
   updates \code{tidyvpcobj} with fits obtained by \code{gam(family="binomial")} for observed and simulated data for each category of DV (in each stratum if \code{stratify} defined).
   If \code{optimize = TRUE} argument is specified, the resulting \code{tidyvpcobj} wil contain optimized \code{sp} values according to AIC.
 }
@@ -62,59 +62,60 @@ obs_data <- obs_data[MDV == 0]
 sim_data <- sim_data[MDV == 0]
 
 
- vpc <- observed(obs_data, y = DV, x = TIME) \%>\%
-      simulated(sim_data, y = DV) \%>\%
-      binless() \%>\%
-      vpcstats()
-      
- # Binless example with LOESS prediction correction
- 
- obs_data$PRED <- sim_data[REP == 1, PRED]
- 
- vpc <- observed(obs_data, y = DV, x = TIME) \%>\%
-      simulated(sim_data, y = DV) \%>\%
-      predcorrect(pred = PRED) \%>\%
-      binless(optimize = TRUE, loess.ypc = TRUE) \%>\%
-      vpcstats()
-      
-# Binless example with user specified lambda values stratified on 
+vpc <- observed(obs_data, y = DV, x = TIME) \%>\%
+  simulated(sim_data, y = DV) \%>\%
+  binless() \%>\%
+  vpcstats()
+
+# Binless example with LOESS prediction correction
+
+obs_data$PRED <- sim_data[REP == 1, PRED]
+
+vpc <- observed(obs_data, y = DV, x = TIME) \%>\%
+  simulated(sim_data, y = DV) \%>\%
+  predcorrect(pred = PRED) \%>\%
+  binless(optimize = TRUE, loess.ypc = TRUE) \%>\%
+  vpcstats()
+
+# Binless example with user specified lambda values stratified on
 # "GENDER" with 2 levels ("M", "F"), 10\%, 50\%, 90\% quantiles.
- 
- lambda_strat <- data.table(
- GENDER_M = c(3,5,2),
- GENDER_F = c(1,3,4)
- )
- 
- vpc <- observed(obs_data, y = DV, x = TIME) \%>\%
-      simulated(sim_data, y = DV) \%>\%
-      stratify(~ GENDER) \%>\%
-      binless(optimize = FALSE, lambda = lambda_strat) \%>\%
-      vpcstats(qpred = c(0.1, 0.5, 0.9))
-      
- # Binless example for categorical DV with optimized smoothing
- vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) \%>\%
-       simulated(sim_cat_data, ysim = DV) \%>\%
-       stratify(~ Country_ID_code) \%>\%
-       binless() \%>\%
-       vpcstats(vpc.type = "cat", quantile.type = 6)
-       
- # Binless example for categorical DV with user specified sp values
- user_sp <- list(
- Country1_prob0 = 100,
- Country1_prob1 = 3,
- Country1_prob2 = 4,
- Country2_prob0 = 90,
- Country2_prob1 = 3,
- Country2_prob2 = 4,
- Country3_prob0 = 55,
- Country3_prob1 = 3,
- Country3_prob2 = 200)
- 
- vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) \%>\%
-        simulated(sim_cat_data, ysim = DV) \%>\%
-        stratify(~ Country_ID_code) \%>\%
-        binless(optimize = FALSE, sp = user_sp) \%>\%
-        vpcstats(vpc.type = "categorical", conf.level = 0.9, quantile.type = 6)
+
+lambda_strat <- data.table(
+  GENDER_M = c(3, 5, 2),
+  GENDER_F = c(1, 3, 4)
+)
+
+vpc <- observed(obs_data, y = DV, x = TIME) \%>\%
+  simulated(sim_data, y = DV) \%>\%
+  stratify(~GENDER) \%>\%
+  binless(optimize = FALSE, lambda = lambda_strat) \%>\%
+  vpcstats(qpred = c(0.1, 0.5, 0.9))
+
+# Binless example for categorical DV with optimized smoothing
+vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) \%>\%
+  simulated(sim_cat_data, ysim = DV) \%>\%
+  stratify(~Country_ID_code) \%>\%
+  binless() \%>\%
+  vpcstats(vpc.type = "cat", quantile.type = 6)
+
+# Binless example for categorical DV with user specified sp values
+user_sp <- list(
+  Country1_prob0 = 100,
+  Country1_prob1 = 3,
+  Country1_prob2 = 4,
+  Country2_prob0 = 90,
+  Country2_prob1 = 3,
+  Country2_prob2 = 4,
+  Country3_prob0 = 55,
+  Country3_prob1 = 3,
+  Country3_prob2 = 200
+)
+
+vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) \%>\%
+  simulated(sim_cat_data, ysim = DV) \%>\%
+  stratify(~Country_ID_code) \%>\%
+  binless(optimize = FALSE, sp = user_sp) \%>\%
+  vpcstats(vpc.type = "categorical", conf.level = 0.9, quantile.type = 6)
 }
 
 }

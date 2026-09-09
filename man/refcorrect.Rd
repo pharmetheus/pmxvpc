@@ -58,12 +58,12 @@ obs_data <- obs_data[MDV == 0]
 sim_data <- sim_data[MDV == 0]
 ref_data <- ref_data[MDV == 0]
 
-  vpc <- observed(obs_data, x=TIME, y=DV) \%>\%
-       simulated(sim_data, y=DV) \%>\%
-       refcorrect(refdata = ref_data, yref=DV, xref=TIME, ypred=PRED) \%>\% 
-       binning(bin = NTIME) \%>\%
-       vpcstats()
-       
+vpc <- observed(obs_data, x = TIME, y = DV) \%>\%
+  simulated(sim_data, y = DV) \%>\%
+  refcorrect(refdata = ref_data, yref = DV, xref = TIME, ypred = PRED) \%>\%
+  binning(bin = NTIME) \%>\%
+  vpcstats()
+
 }
 \seealso{
 \code{\link{observed}} \code{\link{simulated}} \code{\link{censoring}} \code{\link{binning}} \code{\link{vpcstats}}

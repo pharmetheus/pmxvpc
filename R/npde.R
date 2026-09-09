@@ -44,11 +44,7 @@ npde <- function(o, ...) UseMethod("npde")
 
 #' @rdname npde
 #' @export
-npde.tidyvpcobj <- function(o,
-                            id,
-                            data = o$data,
-                            smooth = FALSE,
-                            ...) {
+npde.tidyvpcobj <- function(o, id, data = o$data, smooth = FALSE, ...) {
   obs <- rn <- y <- iter <- NULL
 
   if (missing(id)) {
@@ -133,12 +129,15 @@ npde.tidyvpcobj <- function(o,
   }
 
   obssim <- data.table(
-    y    = c(o$obs$y, o$sim$y),
-    id   = rep(id, len = (niter + 1) * nrow(obs)),
+    y = c(o$obs$y, o$sim$y),
+    id = rep(id, len = (niter + 1) * nrow(obs)),
     iter = rep(0:niter, each = nrow(obs))
   )
 
-  obssim <- obssim[, rn := (1:.N)][, cbind(rn, calc.npde(y, iter, smooth = smooth)), by = id][order(rn)][, rn := NULL]
+  obssim <- obssim[, rn := (seq_len(.N))][,
+    cbind(rn, calc.npde(y, iter, smooth = smooth)),
+    by = id
+  ][order(rn)][, rn := NULL]
 
   npdeobs <- obssim[iter == 0]
   npdesim <- obssim[iter != 0]

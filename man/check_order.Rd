@@ -25,11 +25,10 @@ subject identifier (ID) and time. Both `data.frame`s must be given with
 those in positions 1 and 2 repectively.
 }
 \examples{
-
 \donttest{
 
- require(data.table)
- 
+require(data.table)
+
 check_order(obs_data[, .(ID, TIME)], sim_data[, .(ID, TIME)])
 }
 }

@@ -18,7 +18,7 @@ test_that("refcorrect vpcstats is correct", {
     runno = finalRun,
     modDevDir = modDevDir,
     fileType = "xptab",
-    asCsv = T,
+    asCsv = TRUE,
     factorFilename = file.path(
       FactorsColorsDir,
       FactorsColorsFile
@@ -32,15 +32,16 @@ test_that("refcorrect vpcstats is correct", {
     runno = finalVPCRun,
     modDevDir = modDevDir,
     fileType = "vpctab",
-    asCsv = T,
+    asCsv = TRUE,
     factorFilename = file.path(
       FactorsColorsDir,
       FactorsColorsFile
     )
   )
 
-  sdata <- pmxdata::sim_data(finalSIMdata,
-    header = F,
+  sdata <- pmxdata::sim_data(
+    finalSIMdata,
+    header = FALSE,
     headerNames = Cnames,
     addFactors = TRUE
   )
@@ -59,8 +60,9 @@ test_that("refcorrect vpcstats is correct", {
     )
   )
 
-  refdata <- pmxdata::sim_data(finalrefSIMdata,
-    header = F,
+  refdata <- pmxdata::sim_data(
+    finalrefSIMdata,
+    header = FALSE,
     headerNames = Cnames,
     addFactors = TRUE
   )

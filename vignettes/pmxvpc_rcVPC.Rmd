@@ -168,7 +168,7 @@ finalGOFdata <- pmxdata::gof_data(
   runno = finalRun,
   modDevDir = modDevDir,
   fileType = "xptab",
-  asCsv = T,
+  asCsv = TRUE,
   factorFilename = file.path(FactorsColorsDir, FactorsColorsFile)
 )
 
@@ -183,7 +183,7 @@ finalSIMdata <- pmxdata::sim_obj(
   runno = finalVPCRun,
   modDevDir = modDevDir,
   fileType = "vpctab",
-  asCsv = T,
+  asCsv = TRUE,
   factorFilename = file.path(
     FactorsColorsDir,
     FactorsColorsFile
@@ -191,7 +191,7 @@ finalSIMdata <- pmxdata::sim_obj(
 )
 
 sdata <- pmxdata::sim_data(finalSIMdata,
-  header = F,
+  header = FALSE,
   headerNames = Cnames[-18],
   addFactors = TRUE
 ) %>%
@@ -212,7 +212,7 @@ finalrefSIMdata <- pmxdata::sim_obj(
 )
 
 refdata <- pmxdata::sim_data(finalrefSIMdata,
-  header = F,
+  header = FALSE,
   headerNames = Cnames[-18],
   addFactors = TRUE
 ) %>%
@@ -261,10 +261,10 @@ The `vpcplot()` function is used for plotting the results of the rcVPC calculati
 
 ```{r, fig.width = 10, fig.height = 5, out.width=700, warning = FALSE, message = FALSE}
 vpcplot(rcVPC,
-  smooth = T,
+  smooth = TRUE,
   ylab = "Reference corrected plasma concentrations (mg/L)",
   xlab = "Time (week)",
-  logy = T
+  logy = TRUE
 )
 ```
 
@@ -279,8 +279,8 @@ VPC <- observed(PK_odata, x = TIME / 168, yobs = DV) %>%
   vpcstats(qpred = c(0.1, 0.5, 0.9))
 
 p1 <- vpcplot(VPC,
-  smooth = T,
-  logy = T,
+  smooth = TRUE,
+  logy = TRUE,
   ylab = "Plasma concentrations (mg/L)",
   xlab = ""
 )
@@ -292,16 +292,16 @@ pcVPC <- observed(PK_odata, x = TIME / 168, yobs = DV) %>%
   vpcstats(qpred = c(0.1, 0.5, 0.9))
 
 p2 <- vpcplot(pcVPC,
-  smooth = T,
-  logy = T,
+  smooth = TRUE,
+  logy = TRUE,
   ylab = "Prediction corrected \nplasma concentrations",
   xlab = "",
   legend.position = ""
 )
 
 p3 <- vpcplot(rcVPC,
-  logy = T,
-  smooth = T,
+  logy = TRUE,
+  smooth = TRUE,
   ylab = "Reference corrected \nplasma concentrations (mg/L)",
   xlab = "Time (week)",
   legend.position = ""
@@ -327,7 +327,7 @@ ggpubr::ggarrange(p1, p2, p3, nrow = 3, heights = c(1.3, 1, 1))
 <!-- PRED_finalSIMdata <- pmxdata::sim_obj(runno     = PRED_finalVPCRun, -->
 <!--                                  modDevDir      = modDevDir, -->
 <!--                                  fileType       = "vpctab", -->
-<!--                                  asCsv          = T, -->
+<!--                                  asCsv          = TRUE, -->
 <!--                                  factorFilename = file.path(FactorsColorsDir, -->
 <!--                                                             FactorsColorsFile)) -->
 
@@ -417,7 +417,7 @@ PRED_finalSIMdata <- pmxdata::sim_obj(
   runno = PRED_finalVPCRun,
   modDevDir = modDevDir,
   fileType = "vpctab",
-  asCsv = T,
+  asCsv = TRUE,
   factorFilename = file.path(
     FactorsColorsDir,
     FactorsColorsFile
@@ -425,7 +425,7 @@ PRED_finalSIMdata <- pmxdata::sim_obj(
 )
 
 PRED_sdata <- pmxdata::sim_data(PRED_finalSIMdata,
-  header = F,
+  header = FALSE,
   headerNames = Cnames,
   addFactors = TRUE
 ) %>%
@@ -445,7 +445,7 @@ finalrefSIMdata <- pmxdata::sim_obj(
 )
 
 refdata <- pmxdata::sim_data(finalrefSIMdata,
-  header = F,
+  header = FALSE,
   headerNames = Cnames[-18],
   addFactors = TRUE
 ) %>%
@@ -465,7 +465,7 @@ PRED_finalrefSIMdata <- pmxdata::sim_obj(
 )
 
 PRED_refdata <- pmxdata::sim_data(PRED_finalrefSIMdata,
-  header = F,
+  header = FALSE,
   headerNames = Cnames,
   addFactors = TRUE
 ) %>%
@@ -491,7 +491,7 @@ rcVPC <- observed(PD_odata, x = TIME / 168, yobs = CODV) %>%
 vpcplot(rcVPC,
   ylab = "Reference corrected \nchange from baseline weight",
   xlab = "Time (week)",
-  smooth = T
+  smooth = TRUE
 )
 ```
 
@@ -506,7 +506,7 @@ VPC <- observed(PD_odata, x = TIME / 168, yobs = CODV) %>%
 p1 <- vpcplot(VPC,
   ylab = "Change from baseline weight",
   xlab = "",
-  smooth = T
+  smooth = TRUE
 )
 
 pcVPC <- observed(PD_odata, x = TIME / 168, yobs = CODV) %>%
@@ -518,14 +518,14 @@ pcVPC <- observed(PD_odata, x = TIME / 168, yobs = CODV) %>%
 p2 <- vpcplot(pcVPC,
   ylab = "Prediction corrected \nchange from baseline weight",
   xlab = "",
-  smooth = T,
+  smooth = TRUE,
   legend.position = ""
 )
 
 p3 <- vpcplot(rcVPC,
   ylab = "Reference corrected \nchange from baseline weight",
   xlab = "Time (week)",
-  smooth = T,
+  smooth = TRUE,
   legend.position = ""
 )
 
@@ -567,7 +567,7 @@ ggpubr::ggarrange(p1, p2, p3, nrow = 3, heights = c(1.3, 1, 1))
 <!--                                                                FactorsColorsFile)) -->
 
 <!-- PCFB_refdata  <- pmxdata::sim_data(PRED_finalrefSIMdata, -->
-<!--                            header = F, -->
+<!--                            header = FALSE, -->
 <!--                            headerNames =  Cnames, -->
 <!--                            addFactors = TRUE) -->
 
@@ -588,7 +588,7 @@ ggpubr::ggarrange(p1, p2, p3, nrow = 3, heights = c(1.3, 1, 1))
 
 <!-- # plot rcVPV  -->
 <!-- vpcplot(rcVPC, -->
-<!--         smooth = T, -->
+<!--         smooth = TRUE, -->
 <!--         ylab="Reference corrected \nchange from baseline weight", -->
 <!--         xlab =expression(Reference~corrected~C['trough,ss']~('mg/L')))+ -->
 <!--   xlim(0,150) -->
@@ -682,14 +682,14 @@ rcVPC <- observed(PD_odata, x = CP, yobs = CDV) %>%
   vpcstats(qpred = c(0.1, 0.5, 0.9))
 
 vpcplot(rcVPC,
-  show.points = F,
-  only.median = F,
+  show.points = FALSE,
+  only.median = FALSE,
   legend.position = "",
   facet.scales = "fixed",
   xlab = expression(C["trough,ss"] ~ ("mg/L")),
   ylab = "Reference corrected \nchange from baseline weight (%)",
   show.boundaries = FALSE,
-  smooth = T
+  smooth = TRUE
 )
 ```
 
@@ -705,7 +705,7 @@ finalGOFdata <- pmxdata::gof_data(
   runno = finalRun,
   modDevDir = modDevDir,
   fileType = "xptab",
-  asCsv = T,
+  asCsv = TRUE,
   factorFilename = file.path(FactorsColorsDir, FactorsColorsFile)
 )
 

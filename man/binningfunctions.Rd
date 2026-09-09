@@ -47,12 +47,12 @@ nearest(centers)(x)
 breaks <- c(2, 4)
 cut_at(breaks)(x)
 
-bin_by_eqcut(nbins=4)(x)
-bin_by_ntile(nbins=4)(x)
+bin_by_eqcut(nbins = 4)(x)
+bin_by_ntile(nbins = 4)(x)
 
 \donttest{
-bin_by_pam(nbins=4)(x)
-bin_by_classInt("pretty", nbins=4)(x)
+bin_by_pam(nbins = 4)(x)
+bin_by_classInt("pretty", nbins = 4)(x)
 }
 
 }

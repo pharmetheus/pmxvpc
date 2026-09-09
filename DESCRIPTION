@@ -1,14 +1,10 @@
 Package: pmxvpc
 Type: Package
 Title: Proprietary Pharmetheus AB R package for the generation of VPC plots in PMX reports
-Version: 1.0.100
+Version: 1.0.101
 Maintainer: Pharmetheus AB <info@pharmetheus.com> 
 Authors@R:c(
       person("Pharmetheus AB", email = "info@pharmetheus.com", role = c("cre","cph")),
-      person("Chayan", "Acharya", role = c("aut")),
-      person("Henrik", "Bjugård Nyberg", role = c("aut")),
-      person("Moustafa", "Ibrahim", role = c("ctb")),
-      person("Niclas", "Jonsson", role = c("ctb")),
       person("James", "Craig", role = "ctb", 
            comment = "Author of original tidyvpc package"),
       person("Certara USA, Inc.", role = "cph", 
@@ -40,8 +36,7 @@ Imports:
     classInt,
     ggplot2,
     stats,
-    fastDummies,
-      PhRame
+    fastDummies
 Suggests:
     cluster,
     KernSmooth,
@@ -50,6 +45,7 @@ Suggests:
     remotes,
     vpc,
     pmxdata,
+    PhRame,
     ggpubr,
     rmarkdown,
     testthat (>= 2.1.0)

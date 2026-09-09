@@ -58,7 +58,7 @@ data must not contain missing DV and may require subsetting \code{MDV == 0} befo
 obs_data <- obs_data[MDV == 0]
 sim_data <- sim_data[MDV == 0]
 
-vpc <- observed(obs_data, x=TIME, y=DV) 
+vpc <- observed(obs_data, x = TIME, y = DV)
 
 }
 \seealso{
