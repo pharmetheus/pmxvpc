@@ -29,13 +29,14 @@ binless(o, ...)
 
 \item{loess.ypc}{logical indicating loess precition corrected. Must first use \code{predcorrect()} if \code{loess.ypc = TRUE}. Only applicable to continuous VPC.}
 
-\item{lambda}{numeric vector of length 3 specifying lambda values for each quantile. If stratified, specify a \code{data.frame} with a column for each strata and row specifying lambda value for quantile.
+\item{lambda}{numeric vector of length 3 specifying lambda values for each quantile. If stratified, specify a
+\code{data.frame} with a column for each strata and row specifying lambda value for quantile.
 See below examples. Only applicable to continuous VPC with \code{optimize = FALSE}.}
 
 \item{span}{numeric between 0,1 specifying smoothing parameter for loess prediction corrected. Only applicable for continuous VPC with \code{loess.ypc = TRUE} and \code{optimize = FALSE}.}
 
-\item{sp}{list of smoothing parameters applied to \code{mgcv::gam()}. Elements of list must be in the same order as unique values of DV. If one or more stratification variables present, the order of sp
-should be specified as unique combination of strata + DV, in ascending order. See below examples. Only applicable for categorical VPC with \code{optimize = FALSE}.}
+\item{sp}{list of smoothing parameters applied to \code{mgcv::gam()}. Elements of list must be in the same order as unique values of DV. If one or more stratification variables present,
+the order of sp should be specified as unique combination of strata + DV, in ascending order. See below examples. Only applicable for categorical VPC with \code{optimize = FALSE}.}
 }
 \value{
 For continuous VPC, updates \code{tidyvpcobj} with additive quantile regression fits for observed and simulated data for quantiles specified in \code{qpred} argument.

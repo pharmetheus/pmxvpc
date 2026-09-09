@@ -26,6 +26,7 @@ Depends:
 Imports:
     data.table (>= 1.9.8), 
     magrittr,
+    withr,
     dplyr,
     tidyr,
     stringr,
@@ -36,6 +37,7 @@ Imports:
     classInt,
     ggplot2,
     stats,
+    PhRame,
     fastDummies
 Suggests:
     cluster,
@@ -45,7 +47,6 @@ Suggests:
     remotes,
     vpc,
     pmxdata,
-    PhRame,
     ggpubr,
     rmarkdown,
     testthat (>= 2.1.0)
