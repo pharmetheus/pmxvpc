@@ -150,62 +150,76 @@ See `pmxvpc::obs_data` and `pmxvpc::sim_data` for example data structure.
 ```{r warning = FALSE, message = FALSE}
 #| label: PKData
 
-finalRun          <- 1
-finalVPCRun       <- 2
-finalrefVPCRun    <- 3
-modDevDir         <- system.file("extdata","rcVPC", package="pmxvpc")
-FactorsColorsDir  <- modDevDir 
+finalRun <- 1
+finalVPCRun <- 2
+finalrefVPCRun <- 3
+modDevDir <- system.file("extdata", "rcVPC", package = "pmxvpc")
+FactorsColorsDir <- modDevDir
 FactorsColorsFile <- "FactorsColors.csv"
 # Col names
-Cnames=c("REP","REF","STUDY","ID","TIME","TYPE","DOSE","AMT",
-         "ADDL","II","MDV","DV", "PRED","WTE","CP","CSS","CDV")
+Cnames <- c(
+  "REP", "REF", "STUDY", "ID", "TIME", "TYPE", "DOSE", "AMT",
+  "ADDL", "II", "MDV", "DV", "PRED", "WTE", "CP", "CSS", "CDV"
+)
 
-### Read observed data 
-finalGOFdata <- pmxdata::gof_data(skip = 1,
-                         runno= finalRun,
-                          modDevDir= modDevDir,
-                          fileType= "xptab",
-                          asCsv = T,
-                          factorFilename = file.path(FactorsColorsDir,FactorsColorsFile))
+### Read observed data
+finalGOFdata <- pmxdata::gof_data(
+  skip = 1,
+  runno = finalRun,
+  modDevDir = modDevDir,
+  fileType = "xptab",
+  asCsv = T,
+  factorFilename = file.path(FactorsColorsDir, FactorsColorsFile)
+)
 
-odata <- pmxdata::plot_data(finalGOFdata) %>% 
-  mutate(CP=ifelse(is.na(CP),0,CP))
+odata <- pmxdata::plot_data(finalGOFdata) %>%
+  mutate(CP = ifelse(is.na(CP), 0, CP))
 
-PK_odata<-odata %>% filter(TYPE==1)
-PD_odata<-odata %>% filter(TYPE==2) 
+PK_odata <- odata %>% filter(TYPE == 1)
+PD_odata <- odata %>% filter(TYPE == 2)
 
-### Read simulation data 
-finalSIMdata <- pmxdata::sim_obj(runno          = finalVPCRun,
-                                 modDevDir      = modDevDir,
-                                 fileType       = "vpctab",
-                                 asCsv          = T,
-                                 factorFilename = file.path(FactorsColorsDir,
-                                                            FactorsColorsFile))
+### Read simulation data
+finalSIMdata <- pmxdata::sim_obj(
+  runno = finalVPCRun,
+  modDevDir = modDevDir,
+  fileType = "vpctab",
+  asCsv = T,
+  factorFilename = file.path(
+    FactorsColorsDir,
+    FactorsColorsFile
+  )
+)
 
 sdata <- pmxdata::sim_data(finalSIMdata,
-                           header = F,
-                           headerNames = Cnames[-18],
-                           addFactors = TRUE) %>% 
-  mutate(CP=ifelse(is.na(CP),0,CP))
+  header = F,
+  headerNames = Cnames[-18],
+  addFactors = TRUE
+) %>%
+  mutate(CP = ifelse(is.na(CP), 0, CP))
 
-PK_sdata <- sdata %>% filter(TYPE==1) 
-PD_sdata <- sdata %>% filter(TYPE==2)
+PK_sdata <- sdata %>% filter(TYPE == 1)
+PD_sdata <- sdata %>% filter(TYPE == 2)
 ### Read simulated reference data
-finalrefSIMdata <- pmxdata::sim_obj(runno          = finalrefVPCRun,
-                                    modDevDir      = modDevDir,
-                                    fileType       = "vpctab",
-                                    asCsv          = TRUE,
-                                    factorFilename = file.path(FactorsColorsDir,
-                                                               FactorsColorsFile))
+finalrefSIMdata <- pmxdata::sim_obj(
+  runno = finalrefVPCRun,
+  modDevDir = modDevDir,
+  fileType = "vpctab",
+  asCsv = TRUE,
+  factorFilename = file.path(
+    FactorsColorsDir,
+    FactorsColorsFile
+  )
+)
 
 refdata <- pmxdata::sim_data(finalrefSIMdata,
-                           header = F,
-                           headerNames = Cnames[-18],
-                           addFactors = TRUE) %>% 
-  mutate(CP=ifelse(is.na(CP),0,CP))
+  header = F,
+  headerNames = Cnames[-18],
+  addFactors = TRUE
+) %>%
+  mutate(CP = ifelse(is.na(CP), 0, CP))
 
-PK_refdata <- refdata %>% filter(TYPE==1)
-PD_refdata <- refdata %>% filter(TYPE==2)
+PK_refdata <- refdata %>% filter(TYPE == 1)
+PD_refdata <- refdata %>% filter(TYPE == 2)
 ```
 
 To derive a rcVPC use the `refcorrect()` function. The `refcorrect()` function takes four required argument to specify the simulated reference data `refdata`, the dependent variable `yref`, the independent variable `xref`, and the predictions of the dependent variable `ypred`.
@@ -213,12 +227,14 @@ To derive a rcVPC use the `refcorrect()` function. The `refcorrect()` function t
 The `refcorrect()` function should be called *before* `binning()`
 
 ```{r warning = FALSE, message = FALSE}
-rcVPC <- observed(PK_odata, x = TIME, yobs = DV) %>% 
+rcVPC <- observed(PK_odata, x = TIME, yobs = DV) %>%
   simulated(PK_sdata, ysim = DV) %>%
-  refcorrect(refdata = PK_refdata, 
-             yref=DV, 
-             xref=TIME, 
-             ypred=PRED)
+  refcorrect(
+    refdata = PK_refdata,
+    yref = DV,
+    xref = TIME,
+    ypred = PRED
+  )
 ```
 
 
@@ -227,12 +243,14 @@ rcVPC <- observed(PK_odata, x = TIME, yobs = DV) %>%
 Use the available functions in `pmxvpc` as usual, e.g., `stratify()`, `binning()` or `vpcstats()` 
 
 ```{r warning = FALSE, message = FALSE}
-rcVPC <- observed(PK_odata, x = TIME/168, yobs = DV) %>% 
+rcVPC <- observed(PK_odata, x = TIME / 168, yobs = DV) %>%
   simulated(PK_sdata, ysim = DV) %>%
-  refcorrect(refdata = PK_refdata, 
-             yref=DV, 
-             xref=TIME, 
-             ypred=PRED) %>% 
+  refcorrect(
+    refdata = PK_refdata,
+    yref = DV,
+    xref = TIME,
+    ypred = PRED
+  ) %>%
   binning(bin = TIME) %>%
   vpcstats(qpred = c(0.1, 0.5, 0.9))
 ```
@@ -243,10 +261,11 @@ The `vpcplot()` function is used for plotting the results of the rcVPC calculati
 
 ```{r, fig.width = 10, fig.height = 5, out.width=700, warning = FALSE, message = FALSE}
 vpcplot(rcVPC,
-        smooth = T,
-        ylab="Reference corrected plasma concentrations (mg/L)",
-        xlab="Time (week)",
-        logy = T)
+  smooth = T,
+  ylab = "Reference corrected plasma concentrations (mg/L)",
+  xlab = "Time (week)",
+  logy = T
+)
 ```
 
 ### Comparing VPC, pcVPC and rcVPC
@@ -254,38 +273,41 @@ vpcplot(rcVPC,
 To clarify the visual intuitive advantage of rcVPC over regular VPC and pcVPC, we can combine different vpc related plots into one using `ggarrange()`. Note that only with rcVPC, the y-axis is normalized to the prediction of a specific value of reference covariate, e.g., `DOSE == 600`, while the y-axis in pcVPC is normalized with the median prediction in each bin, which can be the predictions of different values of the same covariates in each bin.  
 
 ```{r fig.width = 10, fig.height =12, out.width=700, warning = FALSE, message = FALSE}
-VPC <- observed(PK_odata, x = TIME/168, yobs = DV) %>% 
+VPC <- observed(PK_odata, x = TIME / 168, yobs = DV) %>%
   simulated(PK_sdata, ysim = DV) %>%
   binning(bin = TIME) %>%
   vpcstats(qpred = c(0.1, 0.5, 0.9))
 
-p1<-vpcplot(VPC,
-            smooth = T,
-            logy = T,
-            ylab="Plasma concentrations (mg/L)",
-            xlab="")
+p1 <- vpcplot(VPC,
+  smooth = T,
+  logy = T,
+  ylab = "Plasma concentrations (mg/L)",
+  xlab = ""
+)
 
-pcVPC <- observed(PK_odata, x = TIME/168, yobs = DV) %>% 
+pcVPC <- observed(PK_odata, x = TIME / 168, yobs = DV) %>%
   simulated(PK_sdata, ysim = DV) %>%
   binning(bin = TIME) %>%
-  predcorrect(pred=PRED) %>% 
+  predcorrect(pred = PRED) %>%
   vpcstats(qpred = c(0.1, 0.5, 0.9))
 
-p2<-vpcplot(pcVPC,
-            smooth = T,
-            logy = T,
-            ylab="Prediction corrected \nplasma concentrations",
-            xlab="",
-            legend.position= "")
+p2 <- vpcplot(pcVPC,
+  smooth = T,
+  logy = T,
+  ylab = "Prediction corrected \nplasma concentrations",
+  xlab = "",
+  legend.position = ""
+)
 
-p3<-vpcplot(rcVPC,
-            logy = T,
-            smooth = T,
-            ylab="Reference corrected \nplasma concentrations (mg/L)",
-            xlab="Time (week)",
-            legend.position= "")
+p3 <- vpcplot(rcVPC,
+  logy = T,
+  smooth = T,
+  ylab = "Reference corrected \nplasma concentrations (mg/L)",
+  xlab = "Time (week)",
+  legend.position = ""
+)
 
-ggpubr::ggarrange(p1, p2, p3, nrow = 3,heights = c(1.3,1,1))
+ggpubr::ggarrange(p1, p2, p3, nrow = 3, heights = c(1.3, 1, 1))
 ```
 
 <!-- ## `refcorrect()` with `IDV` including inter-individual variability -->
@@ -386,107 +408,128 @@ To derive a rcVPC for the change from baseline use the `refcorrectCFB()` functio
 The `refcorrectCFB()` function should be called *before* `binning()`.
 
 ```{r fig.width = 10, fig.height = 5, out.width=700, warning = FALSE, message = FALSE}
-PRED_finalVPCRun    <- "2a"
-finalrefVPCRun    <- 3
+PRED_finalVPCRun <- "2a"
+finalrefVPCRun <- 3
 PRED_finalrefVPCRun <- "3a"
 
 ### Read simulated data with PRED of change from baseline
-PRED_finalSIMdata <- pmxdata::sim_obj(runno     = PRED_finalVPCRun,
-                                 modDevDir      = modDevDir,
-                                 fileType       = "vpctab",
-                                 asCsv          = T,
-                                 factorFilename = file.path(FactorsColorsDir,
-                                                            FactorsColorsFile))
+PRED_finalSIMdata <- pmxdata::sim_obj(
+  runno = PRED_finalVPCRun,
+  modDevDir = modDevDir,
+  fileType = "vpctab",
+  asCsv = T,
+  factorFilename = file.path(
+    FactorsColorsDir,
+    FactorsColorsFile
+  )
+)
 
 PRED_sdata <- pmxdata::sim_data(PRED_finalSIMdata,
-                           header = F,
-                           headerNames = Cnames,
-                           addFactors = TRUE) %>%
-  mutate(CP=ifelse(is.na(CP),0,CP))
+  header = F,
+  headerNames = Cnames,
+  addFactors = TRUE
+) %>%
+  mutate(CP = ifelse(is.na(CP), 0, CP))
 
-PD_PRED_sdata <- PRED_sdata %>% filter(TYPE==2)
+PD_PRED_sdata <- PRED_sdata %>% filter(TYPE == 2)
 ### Read simulated reference data
-finalrefSIMdata <- pmxdata::sim_obj(runno          = finalrefVPCRun,
-                                    modDevDir      = modDevDir,
-                                    fileType       = "vpctab",
-                                    asCsv          = TRUE,
-                                    factorFilename = file.path(FactorsColorsDir,
-                                                               FactorsColorsFile))
+finalrefSIMdata <- pmxdata::sim_obj(
+  runno = finalrefVPCRun,
+  modDevDir = modDevDir,
+  fileType = "vpctab",
+  asCsv = TRUE,
+  factorFilename = file.path(
+    FactorsColorsDir,
+    FactorsColorsFile
+  )
+)
 
 refdata <- pmxdata::sim_data(finalrefSIMdata,
-                           header = F,
-                           headerNames = Cnames[-18],
-                           addFactors = TRUE) %>% 
-  mutate(CP=ifelse(is.na(CP),0,CP))
+  header = F,
+  headerNames = Cnames[-18],
+  addFactors = TRUE
+) %>%
+  mutate(CP = ifelse(is.na(CP), 0, CP))
 
-PD_refdata <- refdata %>% filter(TYPE==2)
-### Read simulated reference data with PRED of IDV 
-PRED_finalrefSIMdata <- pmxdata::sim_obj(runno     = PRED_finalrefVPCRun,
-                                    modDevDir      = modDevDir,
-                                    fileType       = "vpctab",
-                                    asCsv          = TRUE,
-                                    factorFilename = file.path(FactorsColorsDir,
-                                                               FactorsColorsFile))
+PD_refdata <- refdata %>% filter(TYPE == 2)
+### Read simulated reference data with PRED of IDV
+PRED_finalrefSIMdata <- pmxdata::sim_obj(
+  runno = PRED_finalrefVPCRun,
+  modDevDir = modDevDir,
+  fileType = "vpctab",
+  asCsv = TRUE,
+  factorFilename = file.path(
+    FactorsColorsDir,
+    FactorsColorsFile
+  )
+)
 
-PRED_refdata  <- pmxdata::sim_data(PRED_finalrefSIMdata,
-                           header = F,
-                           headerNames =  Cnames,
-                           addFactors = TRUE) %>% 
-  mutate(CP=ifelse(is.na(CP),0,CP))
+PRED_refdata <- pmxdata::sim_data(PRED_finalrefSIMdata,
+  header = F,
+  headerNames = Cnames,
+  addFactors = TRUE
+) %>%
+  mutate(CP = ifelse(is.na(CP), 0, CP))
 
-PD_PRED_refdata <- PRED_refdata  %>% filter(TYPE==2) 
+PD_PRED_refdata <- PRED_refdata %>% filter(TYPE == 2)
 
 # create rcVPC object
-rcVPC <- observed(PD_odata, x = TIME/168, yobs = CODV) %>% 
+rcVPC <- observed(PD_odata, x = TIME / 168, yobs = CODV) %>%
   simulated(PD_sdata, ysim = CDV) %>%
-  refcorrectCFB(lb           = -1,
-                yref         = CDV,
-                xref         = TIME,
-                PRED_simdata = PD_PRED_sdata,
-                refdata      = PD_refdata,
-                PRED_refdata = PD_PRED_refdata) %>% 
+  refcorrectCFB(
+    lb = -1,
+    yref = CDV,
+    xref = TIME,
+    PRED_simdata = PD_PRED_sdata,
+    refdata = PD_refdata,
+    PRED_refdata = PD_PRED_refdata
+  ) %>%
   binning(bin = TIME) %>%
   vpcstats(qpred = c(0.1, 0.5, 0.9))
 
-# plot rcVPV 
-vpcplot(rcVPC, 
-        ylab="Reference corrected \nchange from baseline weight",
-        xlab="Time (week)",
-        smooth = T)
+# plot rcVPV
+vpcplot(rcVPC,
+  ylab = "Reference corrected \nchange from baseline weight",
+  xlab = "Time (week)",
+  smooth = T
+)
 ```
 
 ### Comparing VPC, pcVPC and rcVPC
 
 ```{r fig.width = 10, fig.height =12, out.width=700, warning = FALSE, message = FALSE}
-VPC <- observed(PD_odata, x = TIME/168, yobs = CODV) %>% 
+VPC <- observed(PD_odata, x = TIME / 168, yobs = CODV) %>%
   simulated(PD_sdata, ysim = CDV) %>%
   binning(bin = TIME) %>%
   vpcstats(qpred = c(0.1, 0.5, 0.9))
 
-p1<-vpcplot(VPC,
-            ylab="Change from baseline weight",
-            xlab="",
-            smooth = T)
+p1 <- vpcplot(VPC,
+  ylab = "Change from baseline weight",
+  xlab = "",
+  smooth = T
+)
 
-pcVPC <- observed(PD_odata,x = TIME/168, yobs = CODV) %>% 
+pcVPC <- observed(PD_odata, x = TIME / 168, yobs = CODV) %>%
   simulated(PD_sdata, ysim = CDV) %>%
   binning(bin = TIME) %>%
-  predcorrect(pred=PRED) %>% 
+  predcorrect(pred = PRED) %>%
   vpcstats(qpred = c(0.1, 0.5, 0.9))
 
-p2<-vpcplot(pcVPC, 
-            ylab="Prediction corrected \nchange from baseline weight",
-            xlab="",
-            smooth = T, 
-            legend.position= "")
+p2 <- vpcplot(pcVPC,
+  ylab = "Prediction corrected \nchange from baseline weight",
+  xlab = "",
+  smooth = T,
+  legend.position = ""
+)
 
-p3<-vpcplot(rcVPC, 
-            ylab="Reference corrected \nchange from baseline weight",
-            xlab="Time (week)",
-            smooth = T,
-            legend.position= "")
+p3 <- vpcplot(rcVPC,
+  ylab = "Reference corrected \nchange from baseline weight",
+  xlab = "Time (week)",
+  smooth = T,
+  legend.position = ""
+)
 
-ggpubr::ggarrange(p1, p2, p3, nrow = 3,heights = c(1.3,1,1))
+ggpubr::ggarrange(p1, p2, p3, nrow = 3, heights = c(1.3, 1, 1))
 ```
 
 <!-- ## `refcorrectCFB()` with `IDV` including inter-individual variability -->
@@ -563,72 +606,91 @@ In this example, when TYPE = 2, STUDY, ADDL and TIME data items in the reference
 ```{r fig.width = 10, fig.height =4, out.width=700, warning = FALSE, message = FALSE}
 
 ### Columns names
-Cnames=c("REP","REF","STUDY","ID","TIME","TYPE","DOSE","AMT",
-         "ADDL","II","MDV","DV", "PRED","WTE","CP","CSS","CDV",
-         "ETA1","ETA2","ETA3","ETA4","ETA5","ETA6","ETA7")
+Cnames <- c(
+  "REP", "REF", "STUDY", "ID", "TIME", "TYPE", "DOSE", "AMT",
+  "ADDL", "II", "MDV", "DV", "PRED", "WTE", "CP", "CSS", "CDV",
+  "ETA1", "ETA2", "ETA3", "ETA4", "ETA5", "ETA6", "ETA7"
+)
 
 ## observed data:
-obs<- read.table(paste(sep = "/",modDevDir,'obs_ETA.csv'),
-                      header=FALSE,sep=",",
-                      col.names=Cnames[1:17]) %>%
-  mutate(CP = ifelse(CP=="NaN", 0,CP),
-         CDV=ifelse(CDV==0,0,CDV*100))
+obs <- read.table(paste(sep = "/", modDevDir, "obs_ETA.csv"),
+  header = FALSE, sep = ",",
+  col.names = Cnames[1:17]
+) %>%
+  mutate(
+    CP = ifelse(CP == "NaN", 0, CP),
+    CDV = ifelse(CDV == 0, 0, CDV * 100)
+  )
 
-PD_odata<-obs %>% filter(TYPE==2 & MDV==0)
+PD_odata <- obs %>% filter(TYPE == 2 & MDV == 0)
 
 ## Data from steady state standard simulation:
-sdata_ss <-read.table(paste(sep = "/",modDevDir,'xptab2.csv'),
-                      header=FALSE,sep=",",col.names=Cnames[1:17]) %>%
-  mutate(CP = ifelse(CP=="NaN", 0,CP),
-         CDV=ifelse(CDV==0,0,CDV*100)) 
+sdata_ss <- read.table(paste(sep = "/", modDevDir, "xptab2.csv"),
+  header = FALSE, sep = ",", col.names = Cnames[1:17]
+) %>%
+  mutate(
+    CP = ifelse(CP == "NaN", 0, CP),
+    CDV = ifelse(CDV == 0, 0, CDV * 100)
+  )
 
-PD_sdata_ss<-sdata_ss  %>% filter(TYPE==2 & MDV==0)
+PD_sdata_ss <- sdata_ss %>% filter(TYPE == 2 & MDV == 0)
 
 ## Data from standard steady state PRED simulation:
-pred_sim_data_ss <-read.table(paste(sep = "/",modDevDir,'xptab2a.csv'),
-                           header=FALSE,sep=",",col.names=Cnames[1:17]) %>% 
-  mutate(CP = ifelse(CP=="NaN", 0,CP),
-          CDV=ifelse(CDV==0,0,CDV*100))
+pred_sim_data_ss <- read.table(paste(sep = "/", modDevDir, "xptab2a.csv"),
+  header = FALSE, sep = ",", col.names = Cnames[1:17]
+) %>%
+  mutate(
+    CP = ifelse(CP == "NaN", 0, CP),
+    CDV = ifelse(CDV == 0, 0, CDV * 100)
+  )
 
-PD_PRED_sdata_ss<-pred_sim_data_ss  %>% filter(TYPE==2 & MDV==0)
+PD_PRED_sdata_ss <- pred_sim_data_ss %>% filter(TYPE == 2 & MDV == 0)
 ## Data from steady state reference simulation:
-rdata_ss <-read.table(paste(sep = "/",modDevDir,'xptab3.csv'),
-                      header=FALSE,sep=",",col.names=Cnames[1:17]) %>% 
-  mutate(CP = ifelse(CP=="NaN", 0,CP),
-          CDV=ifelse(CDV==0,0,CDV*100))
+rdata_ss <- read.table(paste(sep = "/", modDevDir, "xptab3.csv"),
+  header = FALSE, sep = ",", col.names = Cnames[1:17]
+) %>%
+  mutate(
+    CP = ifelse(CP == "NaN", 0, CP),
+    CDV = ifelse(CDV == 0, 0, CDV * 100)
+  )
 
-PD_rdata_ss<-rdata_ss  %>% filter(TYPE==2 & MDV==0)
-  
+PD_rdata_ss <- rdata_ss %>% filter(TYPE == 2 & MDV == 0)
+
 ## Data from reference steady state PRED simulation:
-pred_ref_data_ss <-read.table(paste(sep = "/",modDevDir,'xptab3a.csv'),
-                      header=FALSE,sep=",",col.names=Cnames[1:17]) %>%
-  mutate(CP = ifelse(CP=="NaN", 0,CP),
-          CDV=ifelse(CDV==0,0,CDV*100))
+pred_ref_data_ss <- read.table(paste(sep = "/", modDevDir, "xptab3a.csv"),
+  header = FALSE, sep = ",", col.names = Cnames[1:17]
+) %>%
+  mutate(
+    CP = ifelse(CP == "NaN", 0, CP),
+    CDV = ifelse(CDV == 0, 0, CDV * 100)
+  )
 
-PD_PRED_rdata_ss<-pred_ref_data_ss  %>% filter(TYPE==2 & MDV==0)
+PD_PRED_rdata_ss <- pred_ref_data_ss %>% filter(TYPE == 2 & MDV == 0)
 
 
-rcVPC <- observed(PD_odata, x = CP, yobs = CDV) %>% 
+rcVPC <- observed(PD_odata, x = CP, yobs = CDV) %>%
   simulated(PD_sdata_ss, ysim = CDV) %>%
-  pmxvpc:::refcorrectCFB(lb=-100,
-                PRED_simdata = PD_PRED_sdata_ss,
-                refdata      = PD_rdata_ss,
-                PRED_refdata = PD_PRED_rdata_ss,
-                yref=CDV, 
-                xref=CP) %>% 
-  binning(bin = "ntile", nbins = 6) %>% 
+  pmxvpc:::refcorrectCFB(
+    lb = -100,
+    PRED_simdata = PD_PRED_sdata_ss,
+    refdata = PD_rdata_ss,
+    PRED_refdata = PD_PRED_rdata_ss,
+    yref = CDV,
+    xref = CP
+  ) %>%
+  binning(bin = "ntile", nbins = 6) %>%
   vpcstats(qpred = c(0.1, 0.5, 0.9))
 
-vpcplot(rcVPC, 
-        show.points = F,
-        only.median = F,
-        legend.position = "", 
-        facet.scales = "fixed", 
-        xlab = expression(C['trough,ss']~('mg/L')), 
-        ylab = "Reference corrected \nchange from baseline weight (%)",
-        show.boundaries = FALSE,
-        smooth=T) 
-
+vpcplot(rcVPC,
+  show.points = F,
+  only.median = F,
+  legend.position = "",
+  facet.scales = "fixed",
+  xlab = expression(C["trough,ss"] ~ ("mg/L")),
+  ylab = "Reference corrected \nchange from baseline weight (%)",
+  show.boundaries = FALSE,
+  smooth = T
+)
 ```
 
 ## How to create a reference dataset
@@ -636,37 +698,38 @@ vpcplot(rcVPC,
 Reference data must be based on the observed data to maintain the same dimensions, here we created two reference datasets as follow:
 
 ```{r warning = FALSE, message = FALSE, eval=FALSE}
-finalRun          <- 1
-### Read observed data 
-finalGOFdata <- pmxdata::gof_data(skip = 1,
-                         runno= finalRun,
-                          modDevDir= modDevDir,
-                          fileType= "xptab",
-                          asCsv = T,
-                          factorFilename = file.path(FactorsColorsDir,FactorsColorsFile))
+finalRun <- 1
+### Read observed data
+finalGOFdata <- pmxdata::gof_data(
+  skip = 1,
+  runno = finalRun,
+  modDevDir = modDevDir,
+  fileType = "xptab",
+  asCsv = T,
+  factorFilename = file.path(FactorsColorsDir, FactorsColorsFile)
+)
 
-odata <- pmxdata::plot_data(finalGOFdata) %>% 
-  mutate(CP=ifelse(is.na(CP),0,CP))
+odata <- pmxdata::plot_data(finalGOFdata) %>%
+  mutate(CP = ifelse(is.na(CP), 0, CP))
 
-#Create a reference data where the main features of the POC-Study are cosidered the reference values:
+# Create a reference data where the main features of the POC-Study are cosidered the reference values:
 ## Reference correction: STUDY=2, ADDL=15 & AMT=600
 ref_data <- odata %>%
-  mutate(AMT = ifelse(MDV==1, 600,0)) %>%
-  mutate(ADDL = ifelse(MDV==1, 15,0)) %>%
+  mutate(AMT = ifelse(MDV == 1, 600, 0)) %>%
+  mutate(ADDL = ifelse(MDV == 1, 15, 0)) %>%
   mutate(STUDY = 2) %>%
   arrange(REF)
- 
-write.csv(ref_data,"refdata.csv",row.names = FALSE,quote = FALSE)
 
-#Create a reference data where TIME is manipulated for PD data:
+write.csv(ref_data, "refdata.csv", row.names = FALSE, quote = FALSE)
+
+# Create a reference data where TIME is manipulated for PD data:
 ## Reference correction: STUDY=2, ADDL=15 & TIME=2688
-ref_data_ss<-odata %>% 
-  mutate(TIME = ifelse((TYPE==2 & TIME>0), 2688,TIME)) %>%
-  mutate(ADDL = ifelse(MDV==1, 15,0)) %>%
+ref_data_ss <- odata %>%
+  mutate(TIME = ifelse((TYPE == 2 & TIME > 0), 2688, TIME)) %>%
+  mutate(ADDL = ifelse(MDV == 1, 15, 0)) %>%
   mutate(STUDY = 2) %>%
   group_by(ID) %>%
-  arrange(ID,TIME,MDV)
+  arrange(ID, TIME, MDV)
 
-write.csv(ref_data_ss, file="refdata2.csv",quote=FALSE, row.names=FALSE, na=".")
-
+write.csv(ref_data_ss, file = "refdata2.csv", quote = FALSE, row.names = FALSE, na = ".")
 ```

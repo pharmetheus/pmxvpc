@@ -89,30 +89,34 @@ set.seed(1014)
 In this section, we will demonstrate how to read the observed and the simulated data files using `pmxdata` package, as it is implemented in the report template. Later these imported data objects can be used in the `pmxvpc` package.
 
 ```{r message=FALSE}
-finalRun          <- 7
-finalVPCRun       <- 7
-modDevDir         <- system.file("extdata","REP-data", package="pmxvpc")
-FactorsColorsDir  <- system.file("extdata","REP-data", package="pmxvpc")
+finalRun <- 7
+finalVPCRun <- 7
+modDevDir <- system.file("extdata", "REP-data", package = "pmxvpc")
+FactorsColorsDir <- system.file("extdata", "REP-data", package = "pmxvpc")
 FactorsColorsFile <- "FactorsColors.csv"
 
 ### Read observed data from xptab (output from NONMEM estimation step)
-finalGOFdata <- pmxdata::gof_data(runno          = finalRun,
-                                  modDevDir      = modDevDir,
-                                  fileType       = "xptab",
-                                  asCsv          = FALSE,
-                                  factorFilename = file.path(FactorsColorsDir,FactorsColorsFile))
+finalGOFdata <- pmxdata::gof_data(
+  runno = finalRun,
+  modDevDir = modDevDir,
+  fileType = "xptab",
+  asCsv = FALSE,
+  factorFilename = file.path(FactorsColorsDir, FactorsColorsFile)
+)
 
 odata <- pmxdata::plot_data(finalGOFdata, addFactors = TRUE)
 
 ### Read simulation data (output from NONMEM simulation step)
-finalSIMdata <- pmxdata::sim_obj(runno          = finalVPCRun,
-                                 modDevDir      = modDevDir,
-                                 fileType       = "vpctab",
-                                 asCsv          = FALSE,
-                                 factorFilename = file.path(FactorsColorsDir,FactorsColorsFile))
+finalSIMdata <- pmxdata::sim_obj(
+  runno = finalVPCRun,
+  modDevDir = modDevDir,
+  fileType = "vpctab",
+  asCsv = FALSE,
+  factorFilename = file.path(FactorsColorsDir, FactorsColorsFile)
+)
 
 sdata <- pmxdata::sim_data(finalSIMdata, addFactors = TRUE)
-sdata <- sdata %>% filter(EVID==0) 
+sdata <- sdata %>% filter(EVID == 0)
 ```
 
 
@@ -249,9 +253,9 @@ vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
 Censoring using numeric value.\
 
 ```{r warning = FALSE}
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
-  censoring(blq=(DV < 25), lloq=25)
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
+  censoring(blq = (DV < 25), lloq = 25)
 ```
 
 Censoring using `LLOQ` variable in the data.
@@ -265,9 +269,9 @@ obs_data$LLOQ <- 50
 Then we'll specify lower limit of quantification as the unquoted variable name in our data `LLOQ`. Let's also provide our own lambda values.\
 
 ```{r warning = FALSE}
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
-  censoring(blq=(DV < LLOQ), lloq=LLOQ)
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
+  censoring(blq = (DV < LLOQ), lloq = LLOQ)
 ```
 
 
@@ -276,9 +280,9 @@ The `pmxvpc` package also allows you to use different LLOQ for each level of str
 ```{r warning = FALSE}
 obs_data$LLOQ <- obs_data[, ifelse(STUDY == "Study A", 50, 25)]
 
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
-  censoring(blq=(DV < LLOQ), lloq=LLOQ)
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
+  censoring(blq = (DV < LLOQ), lloq = LLOQ)
 ```
 
 
@@ -290,15 +294,15 @@ To stratify VPC include the `stratify()` function before using the `binning()` o
 Let's stratify on `GENDER` in the data, which contains 2 levels (GENDER = "M", GENDER = "F"). Include as many stratification variables as your model calls for.\
 
 ```{r warning = FALSE}
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
-  stratify(~ GENDER)
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
+  stratify(~GENDER)
 ```
 
 Using multiple stratification variables `GENDER` and `STUDY`.\
 
 ```{r warning = FALSE}
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
   simulated(sim_data, ysim = DV) %>%
   stratify(~ GENDER + STUDY)
 ```
@@ -321,9 +325,9 @@ vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
 Binning on x-variable,  NTIME\
 
 ```{r warning = FALSE}
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
-  censoring(blq=(DV < 25), lloq=25) %>% 
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
+  censoring(blq = (DV < 25), lloq = 25) %>%
   binning(bin = NTIME)
 ```
 
@@ -340,15 +344,15 @@ Binning with "breaks"\
 ```{r warning = FALSE}
 vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
   simulated(sim_data, ysim = DV) %>%
-  binning(bin = "breaks", breaks = c(1,5,7,9,10))
+  binning(bin = "breaks", breaks = c(1, 5, 7, 9, 10))
 ```
 
 
 Binning with "jenks" method\
 
 ```{r warning = FALSE}
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
   binning(bin = "jenks", nbins = 5)
 ```
 
@@ -356,8 +360,8 @@ vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
 Binning with "pam" method\
 
 ```{r warning = FALSE}
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
   binning(bin = "pam", nbins = 4)
 ```
 
@@ -369,18 +373,26 @@ To use different binning methods for different stratification variables, and/or 
 
 ```{r warning = FALSE}
 vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
-    simulated(sim_data, ysim = DV) %>%
-    stratify(~ GENDER + STUDY) %>%
-    binning(stratum = list(GENDER = "M", STUDY = "Study A"), 
-            bin = "jenks", nbins = 5, by.strata = TRUE) %>%
-    binning(stratum = list(GENDER = "F", STUDY = "Study A"), 
-            bin = "centers", centers = c(0.5,3,5,10,15), by.strata = TRUE) %>%
-    binning(stratum = list(GENDER = "M", STUDY = "Study B"), 
-            bin = "kmeans", by.strata = TRUE) %>%
-    binning(stratum = list(GENDER = "F", STUDY = "Study B"), 
-            bin = "pam", nbins = 5, by.strata = TRUE) %>%
-    predcorrect(pred=PRED) %>%
-    vpcstats()
+  simulated(sim_data, ysim = DV) %>%
+  stratify(~ GENDER + STUDY) %>%
+  binning(
+    stratum = list(GENDER = "M", STUDY = "Study A"),
+    bin = "jenks", nbins = 5, by.strata = TRUE
+  ) %>%
+  binning(
+    stratum = list(GENDER = "F", STUDY = "Study A"),
+    bin = "centers", centers = c(0.5, 3, 5, 10, 15), by.strata = TRUE
+  ) %>%
+  binning(
+    stratum = list(GENDER = "M", STUDY = "Study B"),
+    bin = "kmeans", by.strata = TRUE
+  ) %>%
+  binning(
+    stratum = list(GENDER = "F", STUDY = "Study B"),
+    bin = "pam", nbins = 5, by.strata = TRUE
+  ) %>%
+  predcorrect(pred = PRED) %>%
+  vpcstats()
 ```
 
 
@@ -396,17 +408,17 @@ The lambda smoothing parameters for each quantile are optimized by default with 
 Binless optimized\
 
 ```{r warning=FALSE}
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
   binless()
 ```
 
 Binless with user specified lambda values at 10%, 50%, 90% quantiles. Set `optimize = FALSE` and provide lambda smoothing parameters as a vector of length 3 for lower, median, upper quantiles.\
 
 ```{r warning = FALSE}
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
-  binless(qpred = c(0.1, 0.5, 0.9), optimize = FALSE, lambda = c(1,3,2))
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
+  binless(qpred = c(0.1, 0.5, 0.9), optimize = FALSE, lambda = c(1, 3, 2))
 ```
 
 
@@ -423,21 +435,21 @@ Note: if model was fit using log scale of DV make sure to include the argument `
 Prediction corrected using binning methods.\
 
 ```{r warning = FALSE}
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
-  stratify(~GENDER) %>% 
-  binning(bin = NTIME) %>% 
-  predcorrect(pred=PRED)
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
+  stratify(~GENDER) %>%
+  binning(bin = NTIME) %>%
+  predcorrect(pred = PRED)
 ```
 
 
 LOESS prediction corrected using binless method for 10%, 50%, 90% quantiles. If `optimize = TRUE`, the LOESS smoothing parameter, span, will be automatically optimize using AIC. Note: `predcorrect()` must be called before `binless()` if setting `loess.ypc = TRUE`.\
 
 ```{r warning = FALSE}
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
-  stratify(~GENDER) %>% 
-  predcorrect(pred=PRED) %>% 
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
+  stratify(~GENDER) %>%
+  predcorrect(pred = PRED) %>%
   binless(qpred = c(0.1, 0.5, 0.9), optimize = TRUE, loess.ypc = TRUE)
 ```
 
@@ -445,10 +457,10 @@ vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
 To specify your own span value LOESS pcVPC instead of optimizing with AIC, use the `span` argument in the `binless` function. Span should be a numeric between [0,1], with higher values providing a smoother fit. Remember, to also include the smoothing parameters for AQR by using the `lambda` argument and set `optimize = FALSE`.\
 
 ```{r warning = FALSE}
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
-  predcorrect(pred=PRED) %>% 
-  binless(optimize = FALSE, lambda = c(.95,3,1.2), loess.ypc = TRUE, span = .6)
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
+  predcorrect(pred = PRED) %>%
+  binless(optimize = FALSE, lambda = c(.95, 3, 1.2), loess.ypc = TRUE, span = .6)
 ```
 
 
@@ -457,14 +469,16 @@ vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
 To use different smoothing parameters for each level of stratification variable if using the `binless()` function use a single call of the `binless()` function and include a `data.frame` with the column names of stratification variable and corresponding level. To use different `span` values for each level of stratification variable use a vector the length of n levels of strata. Note: If using more than one stratification variable with the `binless()` function you must set `optimize = TRUE` and optimize lambda and span using AIC.\
 
 ```{r warning = FALSE}
-user_lambda <- data.frame(GENDER_F = c(2,4,2), GENDER_M = c(1.9,3,2.25) )
+user_lambda <- data.frame(GENDER_F = c(2, 4, 2), GENDER_M = c(1.9, 3, 2.25))
 
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
-  stratify(~ GENDER) %>% 
-  predcorrect(pred=PRED) %>% 
-  binless(optimize = FALSE, lambda = user_lambda, 
-          loess.ypc = TRUE, span = c(.6, .85))
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
+  stratify(~GENDER) %>%
+  predcorrect(pred = PRED) %>%
+  binless(
+    optimize = FALSE, lambda = user_lambda,
+    loess.ypc = TRUE, span = c(.6, .85)
+  )
 ```
 
 
@@ -481,9 +495,9 @@ vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
 * The confidence interval levels can be specified by `conf.level` argument (default is 0.95)\
 
 ```{r warning = FALSE}
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
-  binning(bin = NTIME) %>% 
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
+  binning(bin = NTIME) %>%
   vpcstats()
 ```
 
@@ -503,19 +517,19 @@ my_obs_data <- copy(obs_data)
 my_sim_data <- copy(sim_data)
 
 # Create STUDY variable in the simulated data
-my_sim_data$STUDY <- rep(my_obs_data$STUDY, nrow(sim_data)/nrow(obs_data))
+my_sim_data$STUDY <- rep(my_obs_data$STUDY, nrow(sim_data) / nrow(obs_data))
 
 # Create study specific LLOQ variable in both observed and simulated data
 my_obs_data$LLOQ <- my_obs_data[, ifelse(STUDY == "Study A", 50, 25)]
 my_sim_data$LLOQ <- my_sim_data[, ifelse(STUDY == "Study A", 50, 25)]
 
 
-vpc <- observed(my_obs_data, x = TIME, yobs = DV) %>% 
-  simulated(my_sim_data, ysim = DV) %>% 
-  censoring(BLQ = (DV < LLOQ), lloq = LLOQ) %>% 
-  stratify(~GENDER) %>% 
-  binning(bin = NTIME) %>% 
-  predcorrect(pred=PRED) %>% 
+vpc <- observed(my_obs_data, x = TIME, yobs = DV) %>%
+  simulated(my_sim_data, ysim = DV) %>%
+  censoring(BLQ = (DV < LLOQ), lloq = LLOQ) %>%
+  stratify(~GENDER) %>%
+  binning(bin = NTIME) %>%
+  predcorrect(pred = PRED) %>%
   vpcstats()
 ```
 
@@ -527,9 +541,9 @@ vpc <- observed(my_obs_data, x = TIME, yobs = DV) %>%
 The `vpcplot()` function is used for plotting the results of the VPC calculations. This function returns a `ggplot` object, which can be modified by the user as needed.\
 
 ```{r warning = FALSE, fig.width = 9, fig.height = 6, out.width=450}
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
-  binning(bin = NTIME) %>% 
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
+  binning(bin = NTIME) %>%
   vpcstats()
 
 vpcplot(vpc)
@@ -539,9 +553,9 @@ vpcplot(vpc)
 Plot VPC results with log-transformed Y-axis (set `logy = TRUE` inside `vpcplot()`)\
 
 ```{r warning = FALSE, fig.width = 9, fig.height = 6, out.width=450}
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
-  binning(bin = NTIME) %>% 
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
+  binning(bin = NTIME) %>%
   vpcstats()
 
 vpcplot(vpc, logy = TRUE)
@@ -551,10 +565,10 @@ vpcplot(vpc, logy = TRUE)
 Plot VPC results using smooth (set `smooth = TRUE` inside `vpcplot()`)\
 
 ```{r warning = FALSE, fig.width = 9, fig.height = 6, out.width=450}
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
-  stratify(~STUDY) %>% 
-  binning(bin = NTIME) %>% 
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
+  stratify(~STUDY) %>%
+  binning(bin = NTIME) %>%
   vpcstats()
 
 vpcplot(vpc, smooth = TRUE)
@@ -566,19 +580,23 @@ Plot VPC results using `vpcplot()` and add LLOQ information using external `ggpl
 ```{r warning = FALSE, fig.width = 9, fig.height = 6, out.width=450}
 obs_data$LLOQ <- obs_data[, ifelse(STUDY == "Study A", 50, 25)]
 
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
-  censoring(blq = DV < LLOQ, lloq = LLOQ) %>% 
-  stratify(~STUDY) %>% 
-  binning(bin = NTIME) %>% 
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
+  censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
+  stratify(~STUDY) %>%
+  binning(bin = NTIME) %>%
   vpcstats(qpred = c(0.1, 0.5, 0.9))
 
-vpcplot(vpc) + 
-  geom_hline(data = unique(vpc$data[, .(LLOQ), by = "STUDY"]),
-             aes(yintercept=LLOQ), linetype="dotted", size=1) + 
-  geom_text(data = unique(vpc$data[, .(LLOQ), by = "STUDY"]),
-            aes(x = 10, y = LLOQ, label = paste("LLOQ", LLOQ, sep = "="), ),
-            vjust = 2, hjust = 1)
+vpcplot(vpc) +
+  geom_hline(
+    data = unique(vpc$data[, .(LLOQ), by = "STUDY"]),
+    aes(yintercept = LLOQ), linetype = "dotted", size = 1
+  ) +
+  geom_text(
+    data = unique(vpc$data[, .(LLOQ), by = "STUDY"]),
+    aes(x = 10, y = LLOQ, label = paste("LLOQ", LLOQ, sep = "="), ),
+    vjust = 2, hjust = 1
+  )
 ```
 
 
@@ -589,8 +607,8 @@ vpcplot(vpc) +
 If using `binning()` methods, you can visualize bins by using the `vpcplot()` function on the `tidyvpcobj` without calling `vpcstats()`. Once you are satisfied with the binning method, simply call `vpcstats()` on the existing `tidyvpcobj` to compute VPC percentiles and prediction intervals i.e `vpc %>% vpcstats()`.\
 
 ```{r fig.width = 9, fig.height = 6, out.width=450, warning = FALSE}
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
   binning(bin = "jenks", nbins = 7)
 
 vpcplot(vpc)
@@ -602,9 +620,9 @@ vpcplot(vpc)
 To obtain information about the bins, including the number of observations, xmedian, xmean, xmin, xmax, xmidpoint, xleft, xright, and xcenter, use the `bininfo()` function from `pmxvpc`.\
 
 ```{r warning = FALSE,}
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
-  binning(bin = "jenks", nbins = 4) %>% 
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
+  binning(bin = "jenks", nbins = 4) %>%
   vpcstats()
 
 bin_information <- bininfo(vpc)
@@ -625,7 +643,7 @@ library(ggplot2)
 obs_data$LLOQ <- obs_data[, ifelse(STUDY == "Study A", 50, 25)]
 
 
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
   simulated(sim_data, ysim = DV) %>%
   censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
   stratify(~STUDY) %>%
@@ -634,41 +652,62 @@ vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
 
 ggplot(vpc$stats, aes(x = xbin)) +
   facet_grid(~STUDY, scales = "free", as.table = FALSE) +
-  geom_ribbon(aes(ymin = lo, ymax = hi, fill = qname, col = qname, group = qname), 
-              alpha = 0.1, col = NA) +
+  geom_ribbon(aes(ymin = lo, ymax = hi, fill = qname, col = qname, group = qname),
+    alpha = 0.1, col = NA
+  ) +
   geom_line(aes(y = md, col = qname, group = qname)) +
   geom_line(aes(y = y, linetype = qname), size = 1) +
-  geom_hline(data=unique(obs_data[, .(STUDY, LLOQ)]), 
-             aes(yintercept=LLOQ), linetype="dotted", size=1) +
-  geom_text(data = unique(vpc$data[, .(LLOQ), by = "STUDY"]),
-            aes(x = 10, y = LLOQ, label = paste("LLOQ", LLOQ, sep = "="), ), 
-            vjust = 1, hjust = 1) +
-  scale_color_manual(name = "Simulated Percentiles\nMedian (lines) 95% CI (areas)",
-                     breaks = c("q0.1", "q0.5", "q0.9"),
-                     values = c("red", "blue", "red"),
-                     labels = c("10%", "50%", "90%")) +
-  scale_fill_manual(name = "Simulated Percentiles\nMedian (lines) 95% CI (areas)",
-                    breaks = c("q0.1", "q0.5", "q0.9"),
-                    values = c("red", "blue", "red"),
-                    labels = c("10%", "50%", "90%")) +
-  scale_linetype_manual(name = "Observed Percentiles\nMedian (lines) 95% CI (areas)",
-                    breaks = c("q0.1", "q0.5", "q0.9"),
-                    values = c("dotted", "solid", "dashed"),
-                    labels = c("10%", "50%", "90%")) +
-  guides(fill = guide_legend(order = 2), 
-         color = guide_legend(order = 2), 
-         linetype = guide_legend(order = 1)) +
+  geom_hline(
+    data = unique(obs_data[, .(STUDY, LLOQ)]),
+    aes(yintercept = LLOQ), linetype = "dotted", size = 1
+  ) +
+  geom_text(
+    data = unique(vpc$data[, .(LLOQ), by = "STUDY"]),
+    aes(x = 10, y = LLOQ, label = paste("LLOQ", LLOQ, sep = "="), ),
+    vjust = 1, hjust = 1
+  ) +
+  scale_color_manual(
+    name = "Simulated Percentiles\nMedian (lines) 95% CI (areas)",
+    breaks = c("q0.1", "q0.5", "q0.9"),
+    values = c("red", "blue", "red"),
+    labels = c("10%", "50%", "90%")
+  ) +
+  scale_fill_manual(
+    name = "Simulated Percentiles\nMedian (lines) 95% CI (areas)",
+    breaks = c("q0.1", "q0.5", "q0.9"),
+    values = c("red", "blue", "red"),
+    labels = c("10%", "50%", "90%")
+  ) +
+  scale_linetype_manual(
+    name = "Observed Percentiles\nMedian (lines) 95% CI (areas)",
+    breaks = c("q0.1", "q0.5", "q0.9"),
+    values = c("dotted", "solid", "dashed"),
+    labels = c("10%", "50%", "90%")
+  ) +
+  guides(
+    fill = guide_legend(order = 2),
+    color = guide_legend(order = 2),
+    linetype = guide_legend(order = 1)
+  ) +
   theme(legend.position = "top", legend.key.width = grid::unit(1, "cm")) +
   labs(x = "TIME", y = "Concentration") +
-  geom_point(data = vpc$obs, aes(x = x, y = y), size = 1, alpha = 0.1, 
-             show.legend = FALSE) +
-  geom_vline(data = bininfo(vpc)[, .(x = sort(unique(c(xleft, xright)))), 
-                                 by = names(vpc$strat)],
-             aes(xintercept = x), size = rel(0.5), col = "gray80") +
+  geom_point(
+    data = vpc$obs, aes(x = x, y = y), size = 1, alpha = 0.1,
+    show.legend = FALSE
+  ) +
+  geom_vline(
+    data = bininfo(vpc)[, .(x = sort(unique(c(xleft, xright)))),
+      by = names(vpc$strat)
+    ],
+    aes(xintercept = x), size = rel(0.5), col = "gray80"
+  ) +
   theme(panel.grid = element_blank()) +
-  geom_rug(data = bininfo(vpc)[, .(x = sort(unique(c(xleft, xright)))), 
-                               by = names(vpc$strat)],
-           aes(x = x), sides = "t", size = 1)
+  geom_rug(
+    data = bininfo(vpc)[, .(x = sort(unique(c(xleft, xright)))),
+      by = names(vpc$strat)
+    ],
+    aes(x = x), sides = "t", size = 1
+  )
 ```
 
 
@@ -677,20 +716,20 @@ ggplot(vpc$stats, aes(x = xbin)) +
 The results from `bininfo()` make it easy to plot a rectangle VPC using `ggplot2`.\
 
 ```{r warning = FALSE,}
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
-  binning(bin = "jenks", nbins = 4) %>% 
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
+  binning(bin = "jenks", nbins = 4) %>%
   vpcstats()
 
-#Get vpcstats df
+# Get vpcstats df
 stats <- vpc$stats
-#Get bininfo df
+# Get bininfo df
 bin_information <- bininfo(vpc)
-#Left join bin_info to vpcstats on bin
+# Left join bin_info to vpcstats on bin
 bin_information <- stats[bin_information, on = "bin"]
-#Generate ymin
+# Generate ymin
 bin_information <- bin_information[, ymin := min(y), by = "bin"]
-#Generate ymax
+# Generate ymax
 bin_information <- bin_information[, ymax := max(y), by = "bin"]
 head(bin_information)
 ```
@@ -702,25 +741,38 @@ Plot rectangles using `ymin` and `ymax`, the min/max y values in `vpc$stats` gro
 ggplot(bin_information, aes(x = xbin)) +
   geom_line(aes(y = md, col = qname, group = qname)) +
   geom_line(aes(y = y, linetype = qname), size = 1) +
-  geom_rect(aes(xmin= xleft,xmax= xright, ymin =  ymin, ymax =  ymax),
-            alpha = .1, color = "black", fill = "green") +
-  geom_point(data = vpc$obs, aes(x = x, y = y), size = 1, alpha = 0.1, 
-             show.legend = FALSE) +
-  scale_color_manual(name = "Simulated Percentiles\nMedian (lines) 95% CI (areas)",
-                     breaks = c("q0.05", "q0.5", "q0.95"),
-                     values = c("red", "blue", "red"),
-                     labels = c("5%", "50%", "95%")) +
-  scale_linetype_manual(name = "Observed Percentiles\nMedian (lines) 95% CI (areas)",
-                        breaks = c("q0.05", "q0.5", "q0.95"),
-                        values = c("dotted", "solid", "dashed"),
-                        labels = c("5%", "50%", "95%")) +
-  geom_vline(data = bin_information[, .(x = sort(unique(c(xleft, xright))))],
-             aes(xintercept = x), size = rel(0.5), col = "gray80") +
-  geom_rug(data = bin_information[, .(x = sort(unique(c(xleft, xright))))],
-           aes(x = x), sides = "t", size = 1) +
-  guides(fill = guide_legend(order = 2), 
-         color = guide_legend(order = 2), 
-         linetype = guide_legend(order = 1)) +
+  geom_rect(aes(xmin = xleft, xmax = xright, ymin = ymin, ymax = ymax),
+    alpha = .1, color = "black", fill = "green"
+  ) +
+  geom_point(
+    data = vpc$obs, aes(x = x, y = y), size = 1, alpha = 0.1,
+    show.legend = FALSE
+  ) +
+  scale_color_manual(
+    name = "Simulated Percentiles\nMedian (lines) 95% CI (areas)",
+    breaks = c("q0.05", "q0.5", "q0.95"),
+    values = c("red", "blue", "red"),
+    labels = c("5%", "50%", "95%")
+  ) +
+  scale_linetype_manual(
+    name = "Observed Percentiles\nMedian (lines) 95% CI (areas)",
+    breaks = c("q0.05", "q0.5", "q0.95"),
+    values = c("dotted", "solid", "dashed"),
+    labels = c("5%", "50%", "95%")
+  ) +
+  geom_vline(
+    data = bin_information[, .(x = sort(unique(c(xleft, xright))))],
+    aes(xintercept = x), size = rel(0.5), col = "gray80"
+  ) +
+  geom_rug(
+    data = bin_information[, .(x = sort(unique(c(xleft, xright))))],
+    aes(x = x), sides = "t", size = 1
+  ) +
+  guides(
+    fill = guide_legend(order = 2),
+    color = guide_legend(order = 2),
+    linetype = guide_legend(order = 1)
+  ) +
   theme(legend.position = "top", legend.key.width = grid::unit(1, "cm")) +
   labs(x = "TIME", y = "Concentration")
 ```
@@ -731,7 +783,7 @@ Alternatively, we can obtain the required data for plotting used in the above `b
 ```{r warning = FALSE, fig.width = 9, fig.height = 6, out.width=450}
 obs_data$LLOQ <- obs_data[, ifelse(STUDY == "Study A", 50, 25)]
 
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
   simulated(sim_data, ysim = DV) %>%
   censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
   stratify(~STUDY) %>%
@@ -739,46 +791,70 @@ vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
   vpcstats(qpred = c(0.1, 0.5, 0.9))
 
 
-ggplot(vpc$stats[bininfo(vpc), on=c("STUDY", "bin")], aes(x = xbin)) +
+ggplot(vpc$stats[bininfo(vpc), on = c("STUDY", "bin")], aes(x = xbin)) +
   facet_grid(~STUDY, scales = "free", as.table = FALSE) +
-  geom_rect(aes(xmin = xleft, xmax = xright, ymin = lo, ymax = hi, fill = qname, 
-                color = qname, group = qname),
-            alpha = 0.1, col = NA) +
+  geom_rect(
+    aes(
+      xmin = xleft, xmax = xright, ymin = lo, ymax = hi, fill = qname,
+      color = qname, group = qname
+    ),
+    alpha = 0.1, col = NA
+  ) +
   geom_segment(aes(x = xleft, xend = xright, y = md, yend = md, col = qname, group = qname)) +
   geom_segment(aes(x = xleft, xend = xright, y = y, yend = y, linetype = qname), size = 1) +
   geom_line(aes(y = md, col = qname, group = qname)) +
   geom_line(aes(y = y, linetype = qname), size = 1) +
-  geom_hline(data=unique(obs_data[, .(STUDY, LLOQ)]), aes(yintercept=LLOQ), 
-             linetype="dotted", size=1) +
-  geom_text(data = unique(vpc$data[, .(LLOQ), by = "STUDY"]),
-            aes(x = 10, y = LLOQ, label = paste("LLOQ", LLOQ, sep = "="), ), 
-            vjust = 1, hjust = 1) +
-  scale_color_manual(name = "Simulated Percentiles\nMedian (lines) 95% CI (areas)",
-                     breaks = c("q0.1", "q0.5", "q0.9"),
-                     values = c("red", "blue", "red"),
-                     labels = c("10%", "50%", "90%")) +
-  scale_fill_manual(name = "Simulated Percentiles\nMedian (lines) 95% CI (areas)",
-                    breaks = c("q0.1", "q0.5", "q0.9"),
-                    values = c("red", "blue", "red"),
-                    labels = c("10%", "50%", "90%")) +
-  scale_linetype_manual(name = "Observed Percentiles\nMedian (lines) 95% CI (areas)",
-                        breaks = c("q0.1", "q0.5", "q0.9"),
-                        values = c("dotted", "solid", "dashed"),
-                        labels = c("10%", "50%", "90%")) +
-  guides(fill = guide_legend(order = 2), 
-         color = guide_legend(order = 2), 
-         linetype = guide_legend(order = 1)) +
+  geom_hline(
+    data = unique(obs_data[, .(STUDY, LLOQ)]), aes(yintercept = LLOQ),
+    linetype = "dotted", size = 1
+  ) +
+  geom_text(
+    data = unique(vpc$data[, .(LLOQ), by = "STUDY"]),
+    aes(x = 10, y = LLOQ, label = paste("LLOQ", LLOQ, sep = "="), ),
+    vjust = 1, hjust = 1
+  ) +
+  scale_color_manual(
+    name = "Simulated Percentiles\nMedian (lines) 95% CI (areas)",
+    breaks = c("q0.1", "q0.5", "q0.9"),
+    values = c("red", "blue", "red"),
+    labels = c("10%", "50%", "90%")
+  ) +
+  scale_fill_manual(
+    name = "Simulated Percentiles\nMedian (lines) 95% CI (areas)",
+    breaks = c("q0.1", "q0.5", "q0.9"),
+    values = c("red", "blue", "red"),
+    labels = c("10%", "50%", "90%")
+  ) +
+  scale_linetype_manual(
+    name = "Observed Percentiles\nMedian (lines) 95% CI (areas)",
+    breaks = c("q0.1", "q0.5", "q0.9"),
+    values = c("dotted", "solid", "dashed"),
+    labels = c("10%", "50%", "90%")
+  ) +
+  guides(
+    fill = guide_legend(order = 2),
+    color = guide_legend(order = 2),
+    linetype = guide_legend(order = 1)
+  ) +
   theme(legend.position = "top", legend.key.width = grid::unit(1, "cm")) +
   labs(x = "TIME", y = "Concentration") +
-  geom_point(data = vpc$obs, aes(x = x, y = y), size = 1, alpha = 0.1, 
-             show.legend = FALSE) +
-  geom_vline(data = bininfo(vpc)[, .(x = sort(unique(c(xleft, xright)))),
-                                 by = names(vpc$strat)],
-             aes(xintercept = x), size = rel(0.5), col = "gray80") +
+  geom_point(
+    data = vpc$obs, aes(x = x, y = y), size = 1, alpha = 0.1,
+    show.legend = FALSE
+  ) +
+  geom_vline(
+    data = bininfo(vpc)[, .(x = sort(unique(c(xleft, xright)))),
+      by = names(vpc$strat)
+    ],
+    aes(xintercept = x), size = rel(0.5), col = "gray80"
+  ) +
   theme(panel.grid = element_blank()) +
-  geom_rug(data = bininfo(vpc)[, .(x = sort(unique(c(xleft, xright)))), 
-                               by = names(vpc$strat)],
-           aes(x = x), sides = "t", size = 1)
+  geom_rug(
+    data = bininfo(vpc)[, .(x = sort(unique(c(xleft, xright)))),
+      by = names(vpc$strat)
+    ],
+    aes(x = x), sides = "t", size = 1
+  )
 ```
 
 
@@ -800,10 +876,10 @@ vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
 
 ggplot(vpc$pctblq) +
   facet_grid(~STUDY) +
-  geom_ribbon(aes(x = xbin, ymin= lo, ymax = hi), fill = "red", alpha = .2) +
+  geom_ribbon(aes(x = xbin, ymin = lo, ymax = hi), fill = "red", alpha = .2) +
   geom_line(aes(x = xbin, y = y)) +
   geom_line(aes(x = xbin, y = md), color = "red") +
-  labs(x= "TIME", y= "% BLQ")
+  labs(x = "TIME", y = "% BLQ")
 ```
 
 
@@ -814,26 +890,30 @@ The example below shows that we can combine two different vpc related plots into
 ```{r warning = FALSE, fig.width = 9, fig.height = 6, out.width=450}
 obs_data$LLOQ <- obs_data[, ifelse(STUDY == "Study A", 50, 25)]
 
-vpc <- observed(obs_data, x = TIME, yobs = DV) %>% 
-  simulated(sim_data, ysim = DV) %>% 
-  censoring(blq = DV < LLOQ, lloq = LLOQ) %>% 
-  stratify(~STUDY) %>% 
-  binning(bin = NTIME) %>% 
+vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+  simulated(sim_data, ysim = DV) %>%
+  censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
+  stratify(~STUDY) %>%
+  binning(bin = NTIME) %>%
   vpcstats(qpred = c(0.1, 0.5, 0.9))
 
-p1 <- vpcplot(vpc) + 
-  geom_hline(data = unique(vpc$data[, .(LLOQ), by = "STUDY"]),
-             aes(yintercept=LLOQ), linetype="dotted", size=1) + 
-  geom_text(data = unique(vpc$data[, .(LLOQ), by = "STUDY"]),
-            aes(x = 10, y = LLOQ, label = paste("LLOQ", LLOQ, sep = "="), ),
-            vjust = 2, hjust = 1)
+p1 <- vpcplot(vpc) +
+  geom_hline(
+    data = unique(vpc$data[, .(LLOQ), by = "STUDY"]),
+    aes(yintercept = LLOQ), linetype = "dotted", size = 1
+  ) +
+  geom_text(
+    data = unique(vpc$data[, .(LLOQ), by = "STUDY"]),
+    aes(x = 10, y = LLOQ, label = paste("LLOQ", LLOQ, sep = "="), ),
+    vjust = 2, hjust = 1
+  )
 
 p2 <- ggplot(vpc$pctblq) +
   facet_grid(~STUDY) +
-  geom_ribbon(aes(x = xbin, ymin= lo, ymax = hi), fill = "red", alpha = .2) +
+  geom_ribbon(aes(x = xbin, ymin = lo, ymax = hi), fill = "red", alpha = .2) +
   geom_line(aes(x = xbin, y = y)) +
   geom_line(aes(x = xbin, y = md), color = "red") +
-  labs(x= "TIME", y= "% BLQ")
+  labs(x = "TIME", y = "% BLQ")
 
 ggpubr::ggarrange(p1, p2, nrow = 2, heights = c(3, 1))
 ```

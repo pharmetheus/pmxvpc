@@ -88,30 +88,34 @@ set.seed(1014)
 In this section, we will demonstrate how to read the observed and the simulated data files using `pmxdata` package, as it is implemented in the report template. Later these imported data objects can be used in the `pmxvpc` package.
 
 ```{r message=FALSE}
-finalRun          <- 7
-finalVPCRun       <- 7
-modDevDir         <- system.file("extdata","REP-data", package="pmxvpc")
-FactorsColorsDir  <- system.file("extdata","REP-data", package="pmxvpc")
+finalRun <- 7
+finalVPCRun <- 7
+modDevDir <- system.file("extdata", "REP-data", package = "pmxvpc")
+FactorsColorsDir <- system.file("extdata", "REP-data", package = "pmxvpc")
 FactorsColorsFile <- "FactorsColors.csv"
 
 ### Read observed data from xptab (output from NONMEM estimation step)
-finalGOFdata <- pmxdata::gof_data(runno          = finalRun,
-                                  modDevDir      = modDevDir,
-                                  fileType       = "xptab",
-                                  asCsv          = FALSE,
-                                  factorFilename = file.path(FactorsColorsDir,FactorsColorsFile))
+finalGOFdata <- pmxdata::gof_data(
+  runno = finalRun,
+  modDevDir = modDevDir,
+  fileType = "xptab",
+  asCsv = FALSE,
+  factorFilename = file.path(FactorsColorsDir, FactorsColorsFile)
+)
 
 odata <- pmxdata::plot_data(finalGOFdata, addFactors = TRUE)
 
 ### Read simulation data (output from NONMEM simulation step)
-finalSIMdata <- pmxdata::sim_obj(runno          = finalVPCRun,
-                                 modDevDir      = modDevDir,
-                                 fileType       = "vpctab",
-                                 asCsv          = FALSE,
-                                 factorFilename = file.path(FactorsColorsDir,FactorsColorsFile))
+finalSIMdata <- pmxdata::sim_obj(
+  runno = finalVPCRun,
+  modDevDir = modDevDir,
+  fileType = "vpctab",
+  asCsv = FALSE,
+  factorFilename = file.path(FactorsColorsDir, FactorsColorsFile)
+)
 
 sdata <- pmxdata::sim_data(finalSIMdata, addFactors = TRUE)
-sdata <- sdata %>% filter(EVID==0) 
+sdata <- sdata %>% filter(EVID == 0)
 ```
 
 
@@ -236,8 +240,8 @@ Let's stratify on `Country_ID_code` in the data, which contains 3 levels. Includ
 
 ```{r warning = FALSE}
 vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
-  simulated(sim_cat_data, ysim = DV) %>% 
-  stratify(~ Country_ID_code)
+  simulated(sim_cat_data, ysim = DV) %>%
+  stratify(~Country_ID_code)
 ```
 
 
@@ -258,7 +262,7 @@ Let's explore stratification and provide a different binning method in the below
 ```{r binning_2}
 vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
   simulated(sim_cat_data, ysim = DV) %>%
-  stratify(~ Country_ID_code) %>%
+  stratify(~Country_ID_code) %>%
   binning(bin = "pam", nbins = 6)
 ```
 
@@ -280,8 +284,8 @@ We can increase the interval used to optimize value of smoothing parameters usin
 ```{r}
 vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
   simulated(sim_cat_data, ysim = DV) %>%
-  stratify(~ Country_ID_code) %>%
-  binless(optimize = TRUE, optimization.interval = c(0,300))
+  stratify(~Country_ID_code) %>%
+  binless(optimize = TRUE, optimization.interval = c(0, 300))
 ```
 
 
@@ -298,10 +302,10 @@ The syntax for a continuous VPC and categorical VPC are nearly identical, except
 Calculate categorical VPC statistics\
 
 ```{r warning = FALSE}
-vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>% 
-  simulated(sim_cat_data, ysim = DV) %>% 
-  stratify(~ Country_ID_code) %>% 
-  binning(bin = round(agemonths, 0)) %>% 
+vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
+  simulated(sim_cat_data, ysim = DV) %>%
+  stratify(~Country_ID_code) %>%
+  binning(bin = round(agemonths, 0)) %>%
   vpcstats(vpc.type = "categorical")
 ```
 
@@ -311,7 +315,7 @@ Calculate categorical VPC statistics with 90% confidence interval by specifying 
 ```{r warning = FALSE}
 vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
   simulated(sim_cat_data, ysim = DV) %>%
-  stratify(~ Country_ID_code) %>%
+  stratify(~Country_ID_code) %>%
   binning(bin = "pam", nbins = 6) %>%
   vpcstats(vpc.type = "categorical", conf.level = 0.9)
 ```
@@ -343,7 +347,7 @@ vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
   binning(bin = round(agemonths, 0)) %>%
   vpcstats(vpc.type = "categorical")
 
-vpcplot(vpc, cat.labels.color = c("#f46d43","#a6d96a","#2166ac"), cat.obs.color = "#762a83")
+vpcplot(vpc, cat.labels.color = c("#f46d43", "#a6d96a", "#2166ac"), cat.obs.color = "#762a83")
 ```
 
 
@@ -377,8 +381,10 @@ vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
   binning(bin = round(agemonths, 0)) %>%
   vpcstats(vpc.type = "categorical")
 
-vpcplot(vpc, facet = TRUE, cat.levels = c(1,0,2), 
-        cat.labels = c("Responder","Non-responder","Dropout"))
+vpcplot(vpc,
+  facet = TRUE, cat.levels = c(1, 0, 2),
+  cat.labels = c("Responder", "Non-responder", "Dropout")
+)
 ```
 
 
@@ -390,7 +396,7 @@ vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
   binning(bin = round(agemonths, 0)) %>%
   vpcstats(vpc.type = "categorical")
 
-vpcplot(vpc, facet = TRUE, cat.levels = c(1,0), cat.labels = c("Responder","Non-responder"))
+vpcplot(vpc, facet = TRUE, cat.levels = c(1, 0), cat.labels = c("Responder", "Non-responder"))
 ```
 
 
@@ -413,8 +419,8 @@ We can increase the interval used to optimize value of smoothing parameters usin
 ```{r}
 vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
   simulated(sim_cat_data, ysim = DV) %>%
-  stratify(~ Country_ID_code) %>%
-  binless(optimize = TRUE, optimization.interval = c(0,300)) %>%
+  stratify(~Country_ID_code) %>%
+  binless(optimize = TRUE, optimization.interval = c(0, 300)) %>%
   vpcstats(vpc.type = "categorical")
 
 vpcplot(vpc, facet = TRUE, legend.position = "bottom", facet.scales = "fixed")
@@ -438,9 +444,11 @@ sort(unique(obs_cat_data$zlencat))
 
 ```{r}
 
-sp_user <- list(p0 = 300,
-                p1 = 50,
-                p2 = 100)
+sp_user <- list(
+  p0 = 300,
+  p1 = 50,
+  p2 = 100
+)
 ```
 
 ```{r}
@@ -468,15 +476,16 @@ sort(unique(obs_cat_data$zlencat))
 
 ```{r}
 user_sp <- list(
-           Country1_prop0 = 100,
-           Country1_prop1 = 3,
-           Country1_prop2 = 4,
-           Country2_prop0 = 90,
-           Country2_prop1 = 3,
-           Country2_prop2 = 4,
-           Country3_prop0 = 55,
-           Country3_prop1 = 3,
-           Country3_prop2 = 200)
+  Country1_prop0 = 100,
+  Country1_prop1 = 3,
+  Country1_prop2 = 4,
+  Country2_prop0 = 90,
+  Country2_prop1 = 3,
+  Country2_prop2 = 4,
+  Country3_prop0 = 55,
+  Country3_prop1 = 3,
+  Country3_prop2 = 200
+)
 ```
 
 
@@ -485,7 +494,7 @@ Generate VPC using `vpcstats()` function\
 ```{r}
 vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
   simulated(sim_cat_data, ysim = DV) %>%
-  stratify(~ Country_ID_code) %>%
+  stratify(~Country_ID_code) %>%
   binless(optimize = FALSE, sp = user_sp) %>%
   vpcstats(vpc.type = "categorical", conf.level = 0.9, quantile.type = 6)
 
@@ -553,12 +562,12 @@ user_sp <- list(
 Generate VPC\
 
 ```{r}
-vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>% 
+vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
   simulated(sim_cat_data, ysim = DV) %>%
   stratify(~ gender + Country_ID_code) %>%
   binless(optimize = FALSE, sp = user_sp) %>%
   vpcstats(vpc.type = "categorical", conf.level = 0.9, quantile.type = 6)
 
-vpcplot(vpc, facet=TRUE)
+vpcplot(vpc, facet = TRUE)
 ```
 

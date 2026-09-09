@@ -22,21 +22,21 @@
 #' \donttest{
 #' require(magrittr)
 #' require(ggplot2)
-#' 
-#' obs <- obs_data[MDV==0]
-#' sim <- sim_data[MDV==0]
 #'
-#' npde <- observed(obs, x=NULL, y=DV) %>%
-#'     simulated(sim, y=DV) %>%
-#'     npde(id=ID)
+#' obs <- obs_data[MDV == 0]
+#' sim <- sim_data[MDV == 0]
 #'
-#' vpc <- observed(npde$npdeobs, x=epred, y=npde) %>%
-#'     simulated(npde$npdesim, y=npde) %>%
-#'     binning("eqcut", nbins=10) %>%
-#'     vpcstats()
+#' npde <- observed(obs, x = NULL, y = DV) %>%
+#'   simulated(sim, y = DV) %>%
+#'   npde(id = ID)
 #'
-#' plot(vpc) + 
-#' labs(x="Simulation-based Population Prediction", y="Normalized Prediction Distribution Error")
+#' vpc <- observed(npde$npdeobs, x = epred, y = npde) %>%
+#'   simulated(npde$npdesim, y = npde) %>%
+#'   binning("eqcut", nbins = 10) %>%
+#'   vpcstats()
+#'
+#' plot(vpc) +
+#'   labs(x = "Simulation-based Population Prediction", y = "Normalized Prediction Distribution Error")
 #' }
 #'
 #' @export
@@ -49,9 +49,8 @@ npde.tidyvpcobj <- function(o,
                             data = o$data,
                             smooth = FALSE,
                             ...) {
-  
   obs <- rn <- y <- iter <- NULL
-  
+
   if (missing(id)) {
     id <- o$id
   } else {
@@ -61,13 +60,13 @@ npde.tidyvpcobj <- function(o,
     stop("No id specified")
   }
 
-  niter <- nrow(o$sim)/nrow(o$obs)
+  niter <- nrow(o$sim) / nrow(o$obs)
 
-  calc.npde <- function(dv, iter, smooth=FALSE) {
-    yobs <- dv[iter==0]
+  calc.npde <- function(dv, iter, smooth = FALSE) {
+    yobs <- dv[iter == 0]
     nobs <- length(yobs)
     niter <- max(iter) # = length(dv)/nobs - 1
-    ysim <- matrix(dv[iter != 0], nrow=nobs, ncol=niter)
+    ysim <- matrix(dv[iter != 0], nrow = nobs, ncol = niter)
 
     # -- Non-decorrelated --
 
@@ -75,12 +74,12 @@ npde.tidyvpcobj <- function(o,
 
     # Handle extremes
     if (isTRUE(smooth)) {
-      u <- runif(nobs, 0, 1/niter)
-      pd.obs[pd.obs == 1] <- rep(1 - (1/niter), len=sum(pd.obs == 1))
+      u <- runif(nobs, 0, 1 / niter)
+      pd.obs[pd.obs == 1] <- rep(1 - (1 / niter), len = sum(pd.obs == 1))
       pd.obs <- pd.obs + u
     } else {
-      pd.obs[pd.obs == 0] <- 1/(2*niter)
-      pd.obs[pd.obs == 1] <- 1 - 1/(2*niter)
+      pd.obs[pd.obs == 0] <- 1 / (2 * niter)
+      pd.obs[pd.obs == 1] <- 1 - 1 / (2 * niter)
     }
 
     # Normalize
@@ -88,14 +87,14 @@ npde.tidyvpcobj <- function(o,
 
     # Compute for simulated data
     r <- apply(ysim, 1, rank)
-    pd.sim <- r/(niter + 1)   # +1 prevents Inf after normalization
+    pd.sim <- r / (niter + 1) # +1 prevents Inf after normalization
     npd.sim <- qnorm(pd.sim)
 
     # -- Decorrelated --
 
     epred <- apply(ysim, 1, mean)
     ec <- cov(t(ysim))
-    ec.inv.chol <- chol(solve(ec))  # In future, should we consider different decorrelation methods?
+    ec.inv.chol <- chol(solve(ec)) # In future, should we consider different decorrelation methods?
 
     eres <- yobs - epred
     esres <- ysim - epred
@@ -108,11 +107,11 @@ npde.tidyvpcobj <- function(o,
     # Handle extremes
     if (isTRUE(smooth)) {
       # Can use the same uniform as for pd, no need to call runif again
-      pde.obs[pde.obs == 1] <- rep(1 - (1/niter), len=sum(pde.obs == 1))
+      pde.obs[pde.obs == 1] <- rep(1 - (1 / niter), len = sum(pde.obs == 1))
       pde.obs <- pde.obs + u
     } else {
-      pde.obs[pde.obs == 0] <- 1/(2*niter)
-      pde.obs[pde.obs == 1] <- 1 - 1/(2*niter)
+      pde.obs[pde.obs == 0] <- 1 / (2 * niter)
+      pde.obs[pde.obs == 1] <- 1 - 1 / (2 * niter)
     }
 
     # Normalize
@@ -120,29 +119,31 @@ npde.tidyvpcobj <- function(o,
 
     # Compute for simulated data
     r <- apply(eswres, 1, rank)
-    pde.sim <- r/(niter + 1)   # +1 prevents Inf after normalization
+    pde.sim <- r / (niter + 1) # +1 prevents Inf after normalization
     npde.sim <- qnorm(pde.sim)
 
     data.table(
-      iter=iter,
-      epred=epred,
-      eres=c(eres, esres),
-      ewres=c(ewres, eswres),
-      npd=c(npd.obs, npd.sim),
-      npde=c(npde.obs, npde.sim))
+      iter = iter,
+      epred = epred,
+      eres = c(eres, esres),
+      ewres = c(ewres, eswres),
+      npd = c(npd.obs, npd.sim),
+      npde = c(npde.obs, npde.sim)
+    )
   }
 
   obssim <- data.table(
     y    = c(o$obs$y, o$sim$y),
-    id   = rep(id, len=(niter + 1)*nrow(obs)),
-    iter = rep(0:niter, each=nrow(obs)))
+    id   = rep(id, len = (niter + 1) * nrow(obs)),
+    iter = rep(0:niter, each = nrow(obs))
+  )
 
-  obssim <- obssim[, rn := (1:.N)][, cbind(rn, calc.npde(y, iter, smooth=smooth)), by=id][order(rn)][, rn := NULL]
+  obssim <- obssim[, rn := (1:.N)][, cbind(rn, calc.npde(y, iter, smooth = smooth)), by = id][order(rn)][, rn := NULL]
 
-  npdeobs <- obssim[iter==0]
-  npdesim <- obssim[iter!=0]
+  npdeobs <- obssim[iter == 0]
+  npdesim <- obssim[iter != 0]
 
-  update(o, npdeobs=npdeobs, npdesim=npdesim)
+  update(o, npdeobs = npdeobs, npdesim = npdesim)
 }
 
 # vim: ts=2 sw=2 et

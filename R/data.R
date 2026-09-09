@@ -14,7 +14,7 @@
 #'   \item{GENDER}{Character variable indicating subject's gender ("M", "F")}
 #'   \item{STUDY}{Character variable indicating study type ("Study A", "Study B")}
 #' }
-#' @source \code{\link[vpc]{simple_data}} 
+#' @source \code{\link[vpc]{simple_data}}
 "obs_data"
 
 #' Example simulated data from vpc package.
@@ -34,7 +34,7 @@
 #'   \item{MDV}{Dummy indiciating missing dependent variable value}
 #'   \item{NTIME}{Nominal Time}
 #' }
-#' @source \code{\link[vpc]{simple_data}} 
+#' @source \code{\link[vpc]{simple_data}}
 "sim_data"
 
 #' Example observed data from with categorical DV.
