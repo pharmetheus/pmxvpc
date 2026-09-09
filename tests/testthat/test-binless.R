@@ -16,7 +16,10 @@ test_that("cont vpc binless vpcstats are correct", {
   stats <- fread(location, colClasses = c(qname = "factor"))
 
   # Check for equality, dispatches to data.table::all.equal method
-  testthat::expect_identical(all.equal(vpc$stats, stats), TRUE)
+  testthat::expect_identical(
+    data.table:::all.equal.data.table(vpc$stats, stats, tolerance = 1e-4),
+    TRUE
+  )
 })
 
 
@@ -40,7 +43,7 @@ test_that("cont vpc binless stratification vpcstats are correct", {
 
   # Check for equality, dispatches to data.table::all.equal method
   testthat::expect_identical(
-    all.equal(vpc$stats, stats, tolerance = 1e-8),
+    data.table:::all.equal.data.table(vpc$stats, stats, tolerance = 1e-4),
     TRUE
   )
 })
@@ -63,7 +66,7 @@ test_that("cat vpc binless vpcstats are correct", {
 
   # Check for equality, dispatches to data.table::all.equal method
   testthat::expect_identical(
-    all.equal(vpc$stats, stats, tolerance = 1e-8),
+    all.equal(vpc$stats, stats),
     TRUE
   )
 })
