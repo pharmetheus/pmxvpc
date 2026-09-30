@@ -56,6 +56,9 @@
 #'   continuous vpc. Default is \strong{c("cadetblue", "red", "cadetblue")}
 #' @param size.sim.stat A number inidicating the size of the lines for percentiles
 #'   and confidence intervals. Default is \strong{0.5}.
+#' @param alpha.sim.stat A number between 0 and 1 giving the transparency of
+#'   the shaded confidence intervals for the simulated percentiles. Default is
+#'   \strong{0.4}.
 #' @param xlab A character label for the x-axis. To remove x-axis label set
 #'   \code{xlab = NULL}
 #' @param ylab A character label for the y-axis. To remove y-axis label set

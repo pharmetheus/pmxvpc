@@ -35,11 +35,17 @@ refcorrect(o, ...)
 
 \item{refdata}{simulated reference data}
 
+\item{obsdata}{Currently unused.}
+
+\item{simdata}{simulated data; by default the simulated data stored in \code{o}}
+
 \item{PRED_simdata}{the simulated data with the prediction variable of the independent variable, with the same variable name as xref}
 
 \item{PRED_refdata}{the simulated reference data with the prediction variable of the independent variable, with the same variable name as xref}
 
 \item{IDV_refcorr}{flag if the Independent variable should be reference corrected as well}
+
+\item{log}{logical indicating whether the DV was modeled on the logarithmic scale; by default taken from \code{o}}
 }
 \value{
 Updates \code{tidyvpcobj} with required information to performing Reference correction which include \code{cor} logical indicating whether

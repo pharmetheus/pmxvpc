@@ -6,8 +6,11 @@
 #' @param xref independent variable
 #' @param ypred population prediction variable
 #' @param refdata simulated reference data
+#' @param obsdata Currently unused.
+#' @param simdata simulated data; by default the simulated data stored in \code{o}
 #' @param PRED_simdata the simulated data with the prediction variable of the independent variable, with the same variable name as xref
 #' @param PRED_refdata the simulated reference data with the prediction variable of the independent variable, with the same variable name as xref
+#' @param log logical indicating whether the DV was modeled on the logarithmic scale; by default taken from \code{o}
 #' @param IDV_refcorr flag if the Independent variable should be reference corrected as well
 #' @param ... Other arguments to include
 #' @return Updates \code{tidyvpcobj} with required information to performing Reference correction which include \code{cor} logical indicating whether
@@ -339,8 +342,11 @@ norefcorrect.tidyvpcobj <- function(o, ...) {
 #' @param yref variable name for the change from baseline data item, it should be the same name across the following three input data
 #' @param xref independent variable
 #' @param refdata the simulated reference data
+#' @param obsdata Currently unused.
+#' @param simdata simulated data; by default the simulated data stored in \code{o}
 #' @param PRED_refdata change from baseline prediction for the simulated reference data
 #' @param PRED_simdata  change from baseline prediction for the simulated data
+#' @param log logical indicating whether the DV was modeled on the logarithmic scale; by default taken from \code{o}
 #' @param IDV_refcorr flag if the Independent variable should be reference corrected as well
 #' @param ... Other arguments to include
 #' @return Updates \code{tidyvpcobj} with required information to performing Reference correction which include \code{cor} logical indicating whether

@@ -33,6 +33,10 @@ refcorrectCFB(o, ...)
 
 \item{refdata}{the simulated reference data}
 
+\item{obsdata}{Currently unused.}
+
+\item{simdata}{simulated data; by default the simulated data stored in \code{o}}
+
 \item{PRED_simdata}{change from baseline prediction for the simulated data}
 
 \item{PRED_refdata}{change from baseline prediction for the simulated reference data}
@@ -40,6 +44,8 @@ refcorrectCFB(o, ...)
 \item{lb}{lower bound for the change from baseline, e.g., -100.}
 
 \item{IDV_refcorr}{flag if the Independent variable should be reference corrected as well}
+
+\item{log}{logical indicating whether the DV was modeled on the logarithmic scale; by default taken from \code{o}}
 }
 \value{
 Updates \code{tidyvpcobj} with required information to performing Reference correction which include \code{cor} logical indicating whether

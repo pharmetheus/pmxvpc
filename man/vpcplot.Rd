@@ -112,6 +112,10 @@ low to high of the observed data for continuous vpc. Default is
 the confidence intervals, from low to high of the simulated data for
 continuous vpc. Default is \strong{c("cadetblue", "red", "cadetblue")}}
 
+\item{alpha.sim.stat}{A number between 0 and 1 giving the transparency of
+the shaded confidence intervals for the simulated percentiles. Default is
+\strong{0.4}.}
+
 \item{size.sim.stat}{A number inidicating the size of the lines for percentiles
 and confidence intervals. Default is \strong{0.5}.}
 
