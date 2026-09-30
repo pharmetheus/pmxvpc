@@ -17,11 +17,25 @@ test_that("any combination of only.median, only.outer.pcnl produces the correct 
   p2 <- vpcplot(vpc, only.median = TRUE)
   p3 <- vpcplot(vpc, only.outer.pcnl = TRUE)
 
-  percLabs1 <- p1$scales$scales[[3]]$get_labels()
-  percLabs2 <- p2$scales$scales[[3]]$get_labels()
-  percLabs3 <- p3$scales$scales[[3]]$get_labels()
+  # Find the percentile scales by aesthetic rather than by position in the
+  # scale list, whose order differs between ggplot2 versions. The fill, colour
+  # and linetype scales all carry the percentile labels.
+  legend_labels <- function(p, aesth) {
+    sc <- ggplot2::ggplot_build(p)$plot$scales$get_scales(aesth)
+    sc$get_labels()
+  }
+
+  percLabs1 <- legend_labels(p1, "colour")
+  percLabs2 <- legend_labels(p2, "colour")
+  percLabs3 <- legend_labels(p3, "colour")
   # Check for equality, dispatches to data.table::all.equal method
   testthat::expect_identical(percLabs1, c("5%", "50%", "95%"))
   testthat::expect_identical(percLabs2, "50%")
   testthat::expect_identical(percLabs3, c("5%", "95%"))
+
+  for (aesth in c("fill", "linetype")) {
+    testthat::expect_identical(legend_labels(p1, aesth), c("5%", "50%", "95%"))
+    testthat::expect_identical(legend_labels(p2, aesth), "50%")
+    testthat::expect_identical(legend_labels(p3, aesth), c("5%", "95%"))
+  }
 })
