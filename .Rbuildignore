@@ -18,3 +18,5 @@
 ^docs$
 ^pkgdown$
 ^vignettes/pmxvpc_rcVPC\.Rmd$
+^\.editorconfig$
+^\.lintr$

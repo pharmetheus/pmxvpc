@@ -3,7 +3,7 @@ Type: Package
 Title: Proprietary Pharmetheus AB R package for the generation of VPC plots in PMX reports
 Version: 1.1.0.9000
 Maintainer: Pharmetheus AB <info@pharmetheus.com> 
-Authors@R:c(
+Authors@R: c(
       person("Pharmetheus AB", email = "info@pharmetheus.com", role = c("cre","cph")),
       person("James", "Craig", role = "ctb", 
            comment = "Author of original tidyvpc package"),
@@ -49,8 +49,9 @@ Suggests:
     pmxdata,
     ggpubr,
     rmarkdown,
-    testthat (>= 2.1.0)
+    testthat (>= 2.1.0),
+    tidyverse
 LazyData: true
 Encoding: UTF-8
 VignetteBuilder: knitr
-RoxygenNote: 7.2.1
+RoxygenNote: 7.2.3
