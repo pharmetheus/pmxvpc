@@ -11,9 +11,9 @@ test_that("censoring output is valid", {
   obs_data$LLOQ <- obs_data[, ifelse(STUDY == "Study A", 50, 25)]
 
   # Assign observed and simulated data to tidyvpc object
-  vpc <- observed(obs_data, x = TIME, y = DV)
+  vpc <- observed(obs_data, x = TIME, yobs = DV)
 
-  vpc <- simulated(vpc, sim_data, y = DV)
+  vpc <- simulated(vpc, sim_data, ysim = DV)
 
   vpc <- censoring(vpc, blq = DV < LLOQ, lloq = LLOQ)
 
@@ -28,9 +28,9 @@ test_that("censoring output is valid", {
   # Check sum of TRUE logicals in obs_strat_
   testthat::expect_equal(sum(vpc$obs$blq), sum(obs_strat_blq$num_blq))
 
-  vpc <- observed(obs_data, x = TIME, y = DV)
+  vpc <- observed(obs_data, x = TIME, yobs = DV)
 
-  vpc <- simulated(vpc, sim_data, y = DV)
+  vpc <- simulated(vpc, sim_data, ysim = DV)
 
   vpc <- censoring(vpc, alq = DV > LLOQ, uloq = LLOQ)
 

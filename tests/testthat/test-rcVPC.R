@@ -1,5 +1,7 @@
 
 test_that("refcorrect vpcstats is correct", {
+  skip_if_not_installed("pmxdata")
+
   finalRun <- 1
   finalVPCRun <- 2
   finalrefVPCRun <- 3
