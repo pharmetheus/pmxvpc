@@ -83,7 +83,7 @@ test_that("current output: predcorrect + binless, normal scale", {
 
   expect_snapshot_value(
     as.data.frame(vpc$stats),
-    style = "json2", tolerance = 1e-6
+    style = "json2", tolerance = binless_tol()
   )
 })
 
@@ -100,6 +100,6 @@ test_that("current output: predcorrect + binless, log scale", {
 
   expect_snapshot_value(
     as.data.frame(vpc$stats),
-    style = "json2", tolerance = 1e-6
+    style = "json2", tolerance = binless_tol()
   )
 })

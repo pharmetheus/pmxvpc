@@ -37,7 +37,9 @@ drop_cols <- c("flipped_aes", "size", "linewidth", "stroke")
 built_layers <- function(p) {
   lapply(ggplot2::ggplot_build(p)$data, function(d) {
     d <- as.data.frame(d)
-    d[, setdiff(names(d), drop_cols), drop = FALSE]
+    # Sorted by name: the column order of built layer data differs
+    # between ggplot2 versions.
+    d[, sort(setdiff(names(d), drop_cols)), drop = FALSE]
   })
 }
 
@@ -52,7 +54,9 @@ plot_summary <- function(p) {
     xlab = as.character(b$plot$labels$x),
     ylab = as.character(b$plot$labels$y),
     legend = lapply(
-      c("colour", "fill", "linetype", "shape"),
+      # Not shape: ggplot2 versions differ on whether unused manual
+      # labels are listed. The shapes in use are in the layer data.
+      c("colour", "fill", "linetype"),
       function(a) {
         sc <- b$plot$scales$get_scales(a)
         if (is.null(sc)) NULL else list(name = sc$name, labels = sc$get_labels())
@@ -100,7 +104,7 @@ test_that("current output: continuous binless with fixed lambda", {
   expect_snapshot_value(
     plot_summary(vpcplot(vpc)),
     style = "json2",
-    tolerance = 1e-6
+    tolerance = binless_tol()
   )
 })
 
@@ -118,7 +122,7 @@ test_that("current output: continuous binless with corrections, censoring and ou
   expect_snapshot_value(
     plot_summary(vpcplot(vpc, show.points = TRUE, PI.identify.outlier = TRUE)),
     style = "json2",
-    tolerance = 1e-6
+    tolerance = binless_tol()
   )
 })
 

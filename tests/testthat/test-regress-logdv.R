@@ -96,6 +96,6 @@ test_that("current output: logDV binless stats are exponentiated", {
   expect_snapshot_value(
     as.data.frame(vpc$stats),
     style = "json2",
-    tolerance = 1e-6
+    tolerance = binless_tol()
   )
 })
