@@ -153,3 +153,76 @@ test_that("known bug C12: a stratified continuous vpcplot(facet = TRUE) builds w
     id = "C12"
   )
 })
+
+test_that("known bug C13: user lambda works for any stratification, matched by stratum", {
+  # binlessfit() counts strata from the first stratification variable only
+  # (2 for ~ GENDER + STUDY, which has 4 strata), so user lambda errors; and
+  # getllam() assigns lambda columns by sorted position, not by stratum.
+  # Correct behaviour: each stratum is fitted with its own lambda, so its
+  # statistics equal an unstratified VPC of that stratum's data with the
+  # same lambda. Columns here are named as names(o$strat.split) and given in
+  # reverse order; if the fix settles on another naming scheme, adjust the
+  # names, not the check.
+  obs <- data.table::copy(pmxvpc::obs_data)[MDV == 0]
+  sim <- data.table::copy(pmxvpc::sim_data)[MDV == 0 & REP <= 5]
+  sim$GENDER <- rep(obs$GENDER, 5)
+  sim$STUDY <- rep(obs$STUDY, 5)
+  cols <- c("x", "qname", "y", "lo", "md", "hi")
+  alone <- function(keep, lambda) {
+    s <- suppressWarnings(
+      observed(obs[keep], x = TIME, yobs = DV) %>%
+        simulated(sim[rep(keep, 5)], ysim = DV) %>%
+        binless(optimize = FALSE, lambda = lambda) %>%
+        vpcstats()
+    )$stats
+    data.table::setorder(s[, cols, with = FALSE], qname, x)[]
+  }
+  within_stratum <- function(stats, keep) {
+    s <- stats[keep, cols, with = FALSE]
+    data.table::setorder(s, qname, x)[]
+  }
+
+  # Control, passes today: one stratification variable.
+  v1 <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(sim, ysim = DV) %>%
+    stratify(~GENDER)
+  lam1 <- data.frame(F = c(1, 3, 4), M = c(3, 5, 2))
+  s1 <- suppressWarnings(
+    binless(v1, optimize = FALSE, lambda = lam1) %>% vpcstats()
+  )$stats
+  expect_equal(
+    within_stratum(s1, s1$GENDER == "F"), alone(obs$GENDER == "F", lam1$F),
+    tolerance = 1e-10, ignore_attr = TRUE
+  )
+
+  # Two stratification variables.
+  v2 <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(sim, ysim = DV) %>%
+    stratify(~ GENDER + STUDY)
+  strata <- names(v2$strat.split)
+  lam2 <- data.frame(
+    setNames(lapply(seq_along(strata), function(k) c(1, 2, 3) + k / 4), strata),
+    check.names = FALSE
+  )[rev(strata)]
+  res <- tryCatch(
+    suppressWarnings(binless(v2, optimize = FALSE, lambda = lam2) %>% vpcstats()),
+    error = function(e) e
+  )
+  expect_known_bug(
+    expect_false(inherits(res, "error"), label = "stratified binless with user lambda errors"),
+    id = "C13"
+  )
+  matches <- !inherits(res, "error") && all(vapply(strata, function(st) {
+    key <- v2$strat.split[[st]][1, c("GENDER", "STUDY")]
+    keep_s <- res$stats$GENDER == key$GENDER & res$stats$STUDY == key$STUDY
+    keep_o <- obs$GENDER == key$GENDER & obs$STUDY == key$STUDY
+    isTRUE(all.equal(
+      within_stratum(res$stats, keep_s), alone(keep_o, lam2[[st]]),
+      tolerance = 1e-10, check.attributes = FALSE
+    ))
+  }, logical(1)))
+  expect_known_bug(
+    expect_true(matches, label = "every stratum fitted with its own lambda"),
+    id = "C13"
+  )
+})
