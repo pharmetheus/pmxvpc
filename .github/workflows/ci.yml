@@ -268,3 +268,9 @@ jobs:
           echo "Using tarball: $pkg"
 
           R --no-environ CMD check --no-manual --no-tests "$pkg"
+
+      - name: Fail on R CMD check warnings
+        shell: bash
+        run: |
+          pkg=$(ls -t *.tar.gz | head -n1)
+          bash .github/scripts/fail-on-check-warnings.sh "${pkg%%_*}.Rcheck/00check.log"
