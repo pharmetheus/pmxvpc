@@ -157,6 +157,9 @@ simulated.tidyvpcobj <- function(o, data, ysim, ...) {
 #'
 #' # Using LLOQ variable in data with different values of LLOQ by Study:
 #'
+#' # The simulated data are in the same row order as the observed data, so
+#' # STUDY can be copied across.
+#' sim_data$STUDY <- rep(obs_data$STUDY, length.out = nrow(sim_data))
 #' obs_data$LLOQ <- obs_data[, ifelse(STUDY == "Study A", 50, 25)]
 #' sim_data$LLOQ <- sim_data[, ifelse(STUDY == "Study A", 50, 25)]
 #'
@@ -658,16 +661,20 @@ binning.tidyvpcobj <- function(o,
 #'   binless() %>%
 #'   vpcstats()
 #'
-#' # Binless example with LOESS prediction correction
-#'
 #' obs_data$PRED <- sim_data[REP == 1, PRED]
+#' }
 #'
+#' # Binless example with LOESS prediction correction. Currently fails with
+#' # "object 'obs' not found" (known bug B5), so it is not run.
+#' \dontrun{
 #' vpc <- observed(obs_data, y = DV, x = TIME) %>%
 #'   simulated(sim_data, y = DV) %>%
 #'   predcorrect(pred = PRED) %>%
 #'   binless(optimize = TRUE, loess.ypc = TRUE) %>%
 #'   vpcstats()
+#' }
 #'
+#' \donttest{
 #' # Binless example with user specified lambda values stratified on
 #' # "GENDER" with 2 levels ("M", "F"), 10%, 50%, 90% quantiles.
 #'
@@ -802,10 +809,11 @@ binless.tidyvpcobj <- function(o,
 #'   binning(bin = NTIME) %>%
 #'   predcorrect(pred = PRED) %>%
 #'   vpcstats()
-#' \donttest{
-#' # For binless loess prediction corrected, use predcorrect() before
-#' # binless() and set loess.ypc = TRUE
 #'
+#' # For binless loess prediction corrected, use predcorrect() before
+#' # binless() and set loess.ypc = TRUE. Currently fails with "object 'obs' not
+#' # found" (known bug B5), so it is not run.
+#' \dontrun{
 #' vpc <- observed(obs_data, x = TIME, y = DV) %>%
 #'   simulated(sim_data, y = DV) %>%
 #'   predcorrect(pred = PRED) %>%

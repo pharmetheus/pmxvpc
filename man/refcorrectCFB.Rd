@@ -52,6 +52,8 @@ reference corrected Visual Predictive Check (rcVPC) for the change from baseline
 This function creates a reference corrected Visual Predictive Check (rcVPC) for the change from baseline.
 }
 \examples{
+# Needs rcVPC reference data; a runnable example comes with the bundled dataset (plan step 29)
+\dontrun{
 require(magrittr)
 
 obs_data <- obs_data[MDV == 0]
@@ -72,6 +74,7 @@ rcVPC <- observed(odata, x = CP, yobs = CDV) \%>\%
   ) \%>\%
   binning(bin = "centers", centers = c(-Inf, 0.01, 25, 50, 75, 100, 150, Inf)) \%>\%
   vpcstats(qpred = c(0.1, 0.5, 0.9))
+}
 
 }
 \seealso{

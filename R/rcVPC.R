@@ -13,6 +13,8 @@
 #' @return Updates \code{tidyvpcobj} with required information to performing Reference correction which include \code{cor} logical indicating whether
 #'   corrected VPC is to be performed, \code{cor.log} logical indicating whether the DV is on a log-scale.
 #' @examples
+#' # Needs rcVPC reference data; a runnable example comes with the bundled dataset (plan step 29)
+#' \dontrun{
 #' require(magrittr)
 #'
 #' obs_data <- obs_data[MDV == 0]
@@ -24,6 +26,7 @@
 #'   refcorrect(refdata = ref_data, yref = DV, xref = TIME, ypred = PRED) %>%
 #'   binning(bin = NTIME) %>%
 #'   vpcstats()
+#' }
 #'
 #' @seealso \code{\link{observed}} \code{\link{simulated}} \code{\link{censoring}} \code{\link{binning}} \code{\link{vpcstats}}
 #' @export
@@ -343,6 +346,8 @@ norefcorrect.tidyvpcobj <- function(o, ...) {
 #' @return Updates \code{tidyvpcobj} with required information to performing Reference correction which include \code{cor} logical indicating whether
 #'   corrected VPC is to be performed.
 #' @examples
+#' # Needs rcVPC reference data; a runnable example comes with the bundled dataset (plan step 29)
+#' \dontrun{
 #' require(magrittr)
 #'
 #' obs_data <- obs_data[MDV == 0]
@@ -363,6 +368,7 @@ norefcorrect.tidyvpcobj <- function(o, ...) {
 #'   ) %>%
 #'   binning(bin = "centers", centers = c(-Inf, 0.01, 25, 50, 75, 100, 150, Inf)) %>%
 #'   vpcstats(qpred = c(0.1, 0.5, 0.9))
+#' }
 #'
 #' @seealso \code{\link{observed}} \code{\link{simulated}} \code{\link{censoring}} \code{\link{binning}} \code{\link{vpcstats}}
 #' @export

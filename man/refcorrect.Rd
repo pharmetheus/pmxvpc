@@ -52,6 +52,8 @@ reference corrected Visual Predictive Check (rcVPC)
 This function creates a reference corrected Visual Predictive Check (rcVPC)
 }
 \examples{
+# Needs rcVPC reference data; a runnable example comes with the bundled dataset (plan step 29)
+\dontrun{
 require(magrittr)
 
 obs_data <- obs_data[MDV == 0]
@@ -63,6 +65,7 @@ vpc <- observed(obs_data, x = TIME, y = DV) \%>\%
   refcorrect(refdata = ref_data, yref = DV, xref = TIME, ypred = PRED) \%>\%
   binning(bin = NTIME) \%>\%
   vpcstats()
+}
 
 }
 \seealso{

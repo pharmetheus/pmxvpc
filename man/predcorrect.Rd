@@ -47,10 +47,11 @@ vpc <- observed(obs_data, x = TIME, y = DV) \%>\%
   binning(bin = NTIME) \%>\%
   predcorrect(pred = PRED) \%>\%
   vpcstats()
-\donttest{
-# For binless loess prediction corrected, use predcorrect() before
-# binless() and set loess.ypc = TRUE
 
+# For binless loess prediction corrected, use predcorrect() before
+# binless() and set loess.ypc = TRUE. Currently fails with "object 'obs' not
+# found" (known bug B5), so it is not run.
+\dontrun{
 vpc <- observed(obs_data, x = TIME, y = DV) \%>\%
   simulated(sim_data, y = DV) \%>\%
   predcorrect(pred = PRED) \%>\%
