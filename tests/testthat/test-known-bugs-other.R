@@ -53,12 +53,21 @@ test_that("known bug C6: binless() chooses the smoothing parameter at the minimu
       min(vapply(grid, criterion, numeric(1), tau = taus[[nm]]))
   }, numeric(1))
 
-  for (nm in names(taus)) {
-    expect_known_bug(
-      expect_lte(excess[[nm]], 1e-6, label = paste("excess criterion at", nm)),
-      id = "C6"
-    )
-  }
+  # One assertion on the worst percentile: which percentiles miss their
+  # minimum depends on the machine (that is the bug), so a per-percentile
+  # check passes by chance on some machines. On CI (30 Sep 2026) one of the
+  # three landed on the minimum.
+  expect_known_bug(
+    expect_lte(
+      max(excess), 1e-6,
+      label = paste0(
+        "largest excess criterion (",
+        paste(names(excess), signif(excess, 4), sep = " = ", collapse = ", "),
+        ")"
+      )
+    ),
+    id = "C6"
+  )
 })
 
 test_that("known bug C11: vpcstats() leaves the sim data of a BLQ-censored pcVPC unchanged", {
