@@ -119,11 +119,24 @@ test_that("current output: continuous binless with corrections, censoring and ou
     predcorrect(pred = PRED) |>
     binless(optimize = FALSE, lambda = c(2, 4, 2)) |>
     vpcstats()
-  expect_snapshot_value(
-    plot_summary(vpcplot(vpc, show.points = TRUE, PI.identify.outlier = TRUE)),
-    style = "json2",
-    tolerance = binless_tol()
+  s <- plot_summary(vpcplot(vpc, show.points = TRUE, PI.identify.outlier = TRUE))
+
+  # Which percentile points count as outliers depends on the simulated band,
+  # and binless bands differ slightly between machines (see
+  # helper-tolerance.R), so points at the band's edge flip. Check the rule
+  # here instead, and leave the outlier layer out of the snapshot.
+  outliers <- s$layers[[3]]
+  st <- as.data.frame(vpc$stats)
+  expected <- st[!is.na(st$y) & (st$y < st$lo | st$y > st$hi), ]
+  expect_equal(nrow(outliers), nrow(expected))
+  expect_equal(
+    outliers[order(outliers$x, outliers$y), c("x", "y")],
+    expected[order(expected$x, expected$y), c("x", "y")],
+    ignore_attr = TRUE
   )
+  s$layers[[3]] <- NULL
+
+  expect_snapshot_value(s, style = "json2", tolerance = binless_tol())
 })
 
 test_that("current output: stratified continuous plot is faceted", {
