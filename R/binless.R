@@ -11,10 +11,10 @@
 #'   except the LOESS \code{span} of a prediction corrected VPC when it is
 #'   not given. A \code{lambda} that is given is used as it is.
 #' @param optimization.interval numeric vector of length 2 specifying the min/max range of smoothing parameter (log-lambda) for optimization. Only applicable if \code{optimize = TRUE}.
-#' @param loess.ypc logical indicating loess prediction corrected. A
-#'   prediction correction (\code{predcorrect()}, before or after
-#'   \code{binless()}) always uses the LOESS correction in a binless VPC, so
-#'   this argument is no longer needed. Only applicable to continuous VPC.
+#' @param loess.ypc Deprecated; it will be removed in a future version, and
+#'   supplying it gives a warning. A prediction correction
+#'   (\code{predcorrect()}, before or after \code{binless()}) always uses the
+#'   LOESS correction in a binless VPC, so this argument is not needed.
 #' @param lambda numeric vector of length 3 specifying log-lambda values for each quantile. If stratified,
 #'   either one such vector for every stratum, or a \code{data.frame} with one
 #'   row per quantile and one column per stratum. A column is named as the
@@ -30,7 +30,8 @@
 #' @param sp list of smoothing parameters applied to \code{mgcv::gam()}. Elements of list must be in the same order as unique values of DV. If one or more stratification variables present,
 #' the order of sp should be specified as unique combination of strata + DV, in ascending order. See below examples. Only applicable for categorical VPC with \code{optimize = FALSE}.
 #' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
-#' @return For continuous VPC, updates \code{tidyvpcobj} with additive quantile regression fits for observed and simulated data for the quantiles specified in the \code{qpred} argument of \code{vpcstats()}.
+#' @return For continuous VPC, updates \code{tidyvpcobj} with additive quantile regression fits for observed and simulated data for the quantiles specified in the \code{qpred} argument of
+#'   \code{vpcstats()}.
 #'   If \code{optimize = TRUE} argument is specified, the resulting \code{tidyvpcobj} will contain optimized lambda values according to AIC.  For prediction
 #'   corrected VPC (pcVPC), it will contain the span used for LOESS smoothing (optimized if not given). For categorical VPC,
 #'   updates \code{tidyvpcobj} with fits obtained by \code{gam(family="binomial")} for observed and simulated data for each category of DV (in each stratum if \code{stratify} defined).
@@ -141,6 +142,14 @@ binless.tidyvpcobj <- function(o,
                                sp = NULL,
                                ...) {
   rlang::check_dots_empty()
+  if (!missing(loess.ypc)) {
+    warning(
+      "`loess.ypc` is deprecated and will be removed in a future version: ",
+      "a prediction correction (predcorrect(), before or after binless()) ",
+      "always uses the LOESS correction.",
+      call. = FALSE
+    )
+  }
   if (class(o) != "tidyvpcobj") {
     stop(
       "No tidyvpcobj found, observed(...) %>% simulated(...) must be called prior to binless()"

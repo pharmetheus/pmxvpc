@@ -30,10 +30,10 @@ not given. A \code{lambda} that is given is used as it is.}
 
 \item{optimization.interval}{numeric vector of length 2 specifying the min/max range of smoothing parameter (log-lambda) for optimization. Only applicable if \code{optimize = TRUE}.}
 
-\item{loess.ypc}{logical indicating loess prediction corrected. A
-prediction correction (\code{predcorrect()}, before or after
-\code{binless()}) always uses the LOESS correction in a binless VPC, so
-this argument is no longer needed. Only applicable to continuous VPC.}
+\item{loess.ypc}{Deprecated; it will be removed in a future version, and
+supplying it gives a warning. A prediction correction
+(\code{predcorrect()}, before or after \code{binless()}) always uses the
+LOESS correction in a binless VPC, so this argument is not needed.}
 
 \item{lambda}{numeric vector of length 3 specifying log-lambda values for each quantile. If stratified,
 either one such vector for every stratum, or a \code{data.frame} with one
@@ -53,7 +53,8 @@ one value for every stratum or one per stratum in the order of
 the order of sp should be specified as unique combination of strata + DV, in ascending order. See below examples. Only applicable for categorical VPC with \code{optimize = FALSE}.}
 }
 \value{
-For continuous VPC, updates \code{tidyvpcobj} with additive quantile regression fits for observed and simulated data for the quantiles specified in the \code{qpred} argument of \code{vpcstats()}.
+For continuous VPC, updates \code{tidyvpcobj} with additive quantile regression fits for observed and simulated data for the quantiles specified in the \code{qpred} argument of
+  \code{vpcstats()}.
   If \code{optimize = TRUE} argument is specified, the resulting \code{tidyvpcobj} will contain optimized lambda values according to AIC.  For prediction
   corrected VPC (pcVPC), it will contain the span used for LOESS smoothing (optimized if not given). For categorical VPC,
   updates \code{tidyvpcobj} with fits obtained by \code{gam(family="binomial")} for observed and simulated data for each category of DV (in each stratum if \code{stratify} defined).
