@@ -13,7 +13,7 @@
 #' @import quantreg
 #' @import classInt
 #' @importFrom mgcv gam
-#' @importFrom stats median as.formula model.frame quantile setNames update AIC fitted loess na.exclude optimize resid time qnorm cov runif
+#' @importFrom stats median as.formula model.frame quantile setNames update AIC fitted loess na.exclude na.pass optimize resid time qnorm cov runif
 #' @importFrom utils install.packages installed.packages
 #' @name generics
 NULL
