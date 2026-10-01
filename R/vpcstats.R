@@ -59,31 +59,13 @@ vpcstats.tidyvpcobj <- function(o,
   # The plot and the qname levels assume ascending percentiles.
   qpred <- sort(qpred)
 
-  repl <- ypc <- y <- x <- blq <- lloq <- alq <- uloq <- .cens <- NULL
-  . <- list
   qconf <- c(0, 0.5, 1) + c(1, 0, -1) * (1 - conf.level) / 2
 
   # The branches below add and drop columns by reference.
   o <- .own(o, c("obs", "sim", ".stratbin", "strat.split"))
-  obs <- o$obs
-  sim <- o$sim
-  cor <- o$cor
-  stratbin <- o$.stratbin
-  xbin <- o$xbin
-  strat <- o$strat
 
   if (type == "continuous") {
-    for (v in list(list("observed", obs$y), list("simulated", sim$y))) {
-      if (is.factor(v[[2]]) || is.character(v[[2]])) {
-        stop(
-          sprintf(
-            "The %s y-variable is a %s: a continuous VPC needs a numeric variable. Convert it with as.numeric(), or use vpc.type = \"categorical\" for categories.",
-            v[[1]], if (is.factor(v[[2]])) "factor" else "character vector"
-          ),
-          call. = FALSE
-        )
-      }
-    }
+    .vpcstats_check_numeric_y(o$obs, o$sim)
   }
 
   if (method$method == "binless" && type == "continuous") {
@@ -102,192 +84,28 @@ vpcstats.tidyvpcobj <- function(o,
   }
 
   if (type == "categorical") {
-    isCensoredObs <- .isCensored(obs)
-    if (isCensoredObs) {
+    obs <- o$obs
+    sim <- o$sim
+    if (.isCensored(obs)) {
       stop("Censoring not supported for categorical vpc")
     }
 
     ylvls <- .catlevels(obs$y, sim$y, levels)
 
-    # categorical binless vpcstats() ----
     if (method$method == "binless") {
-      xobs <- obs$x
-      xsim <- sim$x
-      sp <- method$sp
-
-      .stratrepl <- data.table(strat, sim[, .(repl)])
-
-      # obs ----
-      obs <- .catdummies(obs, ylvls)
-
-      setnames(obs, paste0("y_", ylvls), paste0("prop", ylvls))
-      pobs <- melt(
-        obs,
-        id.vars = c(names(strat), "x"),
-        measure.vars = paste0("prop", ylvls),
-        variable.name = "pname",
-        value.name = "y"
+      res <- .vpcstats_cat_binless(
+        obs, sim, o$strat, method, ylvls, qconf, quantile.type
       )
-
-      pobs.split <- split(pobs, by = c(names(strat), "pname"), sorted = TRUE)
-
-      pobs.split <- pobs.split[lapply(pobs.split, nrow) > 1]
-
-      # Get optimized sp values, only if optimize = TRUE, else, skip this step and directly fit gam with user sp values
-      if (method$optimize) {
-        sp_opt <- list()
-        for (i in seq_along(pobs.split)) {
-          sp_opt[[i]] <- pobs.split[[i]][, .(
-            sp = optimize(
-              .gam_optimize,
-              y = y,
-              x = x,
-              data = pobs.split[[i]],
-              interval = method$optimization.interval
-            )$minimum
-          )]
-        }
-
-        names(sp_opt) <- names(pobs.split)
-        method$sp <- sp_opt
-
-        for (i in seq_along(pobs.split)) {
-          pobs.split[[i]][, y := .fitcatgam(y, x, sp = sp_opt[[i]]$sp)]
-        }
-      } else {
-        sp_opt <- method$sp
-        if (length(sp_opt) != length(pobs.split)) {
-          stop(paste0(
-            "`incorrect number of elements specified to `sp` argument in `binless()` function, specify a list of length ",
-            length(pobs.split),
-            " in the following order: \n",
-            paste0(names(pobs.split), collapse = "\n"),
-            "\n",
-            "Note: Do not specify a value for strata where not data is available."
-          ))
-        }
-        for (i in seq_along(pobs.split)) {
-          pobs.split[[i]][, y := .fitcatgam(y, x, sp = sp_opt[[i]])]
-        }
-      }
-      pobs <- rbindlist(pobs.split)
-
-      # sim ----
-      if (!is.null(strat)) {
-        sim <- sim[, c(names(strat)) := rep(strat, len = .N), by = .(repl)]
-      }
-
-      sim <- .catdummies(sim, ylvls)
-
-      setnames(sim, paste0("y_", ylvls), paste0("prop", ylvls))
-
-      psim <- melt(
-        sim,
-        id.vars = c(names(.stratrepl), "x"),
-        measure.vars = paste0("prop", ylvls),
-        variable.name = "pname",
-        value.name = "y"
-      )
-
-      # Coerce y to double, or else data.table will attempt to coerce to integer and precision is lost
-      psim$y <- as.double(psim$y)
-
-      psim.split <- split(psim, by = c(names(strat), "pname"), sorted = TRUE)
-
-      psim.split <- psim.split[lapply(psim.split, nrow) > 1]
-
-      if (method$optimize) {
-        for (i in seq_along(psim.split)) {
-          psim.split[[i]][,
-            y := .fitcatgam(y, x, sp = sp_opt[[i]]$sp),
-            by = list(repl)
-          ]
-        }
-      } else {
-        for (i in seq_along(psim.split)) {
-          psim.split[[i]][,
-            y := .fitcatgam(y, x, sp = sp_opt[[i]]),
-            by = repl
-          ]
-        }
-      }
-
-      psim <- rbindlist(psim.split)
-
-      .stratbinquant <- psim[, !c("repl", "y")]
-
-      ppsim <- psim[,
-        .(
-          lo = quantile(y, probs = qconf[[1]], type = quantile.type),
-          md = median(y),
-          hi = quantile(y, probs = qconf[[3]], type = quantile.type)
-        ),
-        by = .stratbinquant
-      ]
-
-      stats <- unique(pobs[ppsim, on = names(.stratbinquant)])
-      setkeyv(stats, c(names(strat), "x"))
+      stats <- res$stats
+      method <- res$method
     } else {
-      # categorical binning vpcstats() ----
-      if (is.null(stratbin)) {
+      if (is.null(o$.stratbin)) {
         stop("Need to specify binning before calling vpcstats.")
       }
-      if (any(is.na(stratbin$bin))) {
-        warning(
-          "There are bins missing. Has binning been specified for all strata?",
-          call. = FALSE
-        )
-      }
-
-      .stratbinrepl <- data.table(stratbin, sim[, .(repl)])
-
-      obs <- .catdummies(obs, ylvls)
-      pobs <- obs[,
-        lapply(.SD, mean, na.rm = TRUE),
-        by = stratbin,
-        .SDcols = paste0("y_", ylvls)
-      ]
-      setnames(pobs, paste0("y_", ylvls), paste0("prop", ylvls))
-      pobs <- melt(
-        pobs,
-        id.vars = names(stratbin),
-        measure.vars = paste0("prop", ylvls),
-        variable.name = "pname",
-        value.name = "y"
+      .vpcstats_check_bins(o$.stratbin)
+      stats <- .vpcstats_cat_binned(
+        obs, sim, o$.stratbin, o$xbin, o$strat, ylvls, qconf, quantile.type
       )
-
-      sim <- .catdummies(sim, ylvls)
-
-      psim <- sim[,
-        lapply(.SD, mean, na.rm = TRUE),
-        by = .stratbinrepl,
-        .SDcols = paste0("y_", ylvls)
-      ]
-
-      setnames(psim, paste0("y_", ylvls), paste0("prop", ylvls))
-      psim <- melt(
-        psim,
-        id.vars = names(.stratbinrepl),
-        measure.vars = paste0("prop", ylvls),
-        variable.name = "pname",
-        value.name = "y"
-      )
-
-      .stratbinquant <- psim[, !c("repl", "y")]
-      qconf <- c(0, 0.5, 1) + c(1, 0, -1) * (1 - conf.level) / 2
-
-      ppsim <- psim[,
-        .(
-          lo = quantile(y, probs = qconf[[1]], type = quantile.type),
-          md = median(y),
-          hi = quantile(y, probs = qconf[[3]], type = quantile.type)
-        ),
-        by = .stratbinquant
-      ]
-
-      stats <- pobs[ppsim, on = names(.stratbinquant)]
-      stats <- xbin[stats, on = names(stratbin)]
-      setkeyv(stats, c(names(o$strat), "xbin"))
     }
 
     # update vpc
@@ -310,168 +128,429 @@ vpcstats.tidyvpcobj <- function(o,
         vpc.method = method
       )
     } else {
-      if (is.null(stratbin)) {
+      if (is.null(o$.stratbin)) {
         stop("Need to specify binning before calling vpcstats.")
       }
-      if (any(is.na(stratbin$bin))) {
-        warning(
-          "There are bins missing. Has binning been specified for all strata?",
-          call. = FALSE
-        )
-      }
+      .vpcstats_check_bins(o$.stratbin)
+      .vpcstats_binned(o, qpred, qconf, conf.level, quantile.type, type)
+    }
+  }
+}
 
-      .stratbinrepl <- data.table(stratbin, sim[, .(repl)])
-
-      myquant1 <- function(y,
-                           probs,
-                           qname = paste0("q", probs),
-                           type = quantile.type,
-                           blq = FALSE,
-                           alq = FALSE) {
-        if (is.null(blq)) {
-          blq <- FALSE
-        }
-        if (is.null(alq)) {
-          alq <- FALSE
-        }
-        blq <- rep(blq, len = length(y))
-        alq <- rep(alq, len = length(y))
-        y <- ifelse(blq, -Inf, ifelse(alq, Inf, y))
-        y <- quantile(
-          y,
-          probs = probs,
-          type = type,
-          names = FALSE,
-          na.rm = TRUE
-        )
-        y[y == -Inf] <- NA
-        y[y == Inf] <- NA
-        qname <- factor(qname, levels = unique(qname))
-        data.frame(qname, y)
-      }
-
-      myquant2 <- function(y,
-                           probs,
-                           qname = paste0("q", probs),
-                           type = quantile.type) {
-        y <- quantile(
-          y,
-          probs = probs,
-          type = type,
-          names = FALSE,
-          na.rm = TRUE
-        )
-        setNames(as.list(y), qname)
-      }
-
-      # Censoring flags, one per row, computed once from the full data. The
-      # observed rows carry the flags declared in censoring() or observed();
-      # each simulated value is censored by its own value against the limit
-      # of its observation row (PsN's rule).
-      fl <- .censorFlags(obs, sim)
-      blqActive <- any(fl$obs.blq)
-      alqActive <- any(fl$obs.alq)
-
-      if (isTRUE(cor)) {
-        # With correction, censored values are removed from the observed and
-        # the simulated data before the percentiles are computed, as in PsN
-        # (-predcorr with -lloq/-uloq). Setting them to NA rather than
-        # dropping the rows keeps every bin, also one whose values are all
-        # censored (its statistics are then NA).
-        obsCens <- fl$obs.blq | fl$obs.alq
-        simCens <- (fl$sim.blq | fl$sim.alq) %in% TRUE
-        yobs <- replace(obs$ypc, obsCens, NA)
-        ysim <- replace(sim$ypc, simCens, NA)
-        qobs <- data.table(y = yobs)[,
-          myquant1(y, probs = qpred),
-          by = stratbin
-        ]
-        .censoredBinsWarning(obsCens, simCens, stratbin, .stratbinrepl)
-      } else {
-        # Without correction, an observed BLQ (ALQ) value enters the
-        # percentile as -Inf (Inf).
-        qobs <- data.table(y = obs$y, blq = fl$obs.blq, alq = fl$obs.alq)[,
-          myquant1(y, probs = qpred, blq = blq, alq = alq),
-          by = stratbin
-        ]
-        ysim <- sim$y
-      }
-      qsim <- data.table(y = ysim)[,
-        myquant1(y, probs = qpred),
-        by = .stratbinrepl
-      ]
-
-      .stratbinquant <- qsim[, !c("repl", "y")]
-      qconf <- c(0, 0.5, 1) + c(1, 0, -1) * (1 - conf.level) / 2
-      qqsim <- qsim[,
-        myquant2(y, probs = qconf, qname = c("lo", "md", "hi")),
-        by = .stratbinquant
-      ]
-      stats <- qobs[qqsim, on = names(.stratbinquant)]
-      stats <- xbin[stats, on = names(stratbin)]
-
-      # Without correction, no percentile at or below the LLOQ (at or above
-      # the ULOQ) is reported (PsN's rule). Where the limit varies within a
-      # bin, the strictest one applies: the highest LLOQ, the lowest ULOQ.
-      if (!isTRUE(cor) && (blqActive || alqActive)) {
-        lim <- data.table(lloq = fl$obs.lloq, uloq = fl$obs.uloq)[,
-          .(
-            lloq = suppressWarnings(max(lloq, na.rm = TRUE)),
-            uloq = suppressWarnings(min(uloq, na.rm = TRUE))
-          ),
-          by = stratbin
-        ]
-        i <- lim[stats, on = names(stratbin), which = TRUE]
-        stats <- .blankCensored(
-          stats,
-          lloq = lim$lloq[i],
-          uloq = lim$uloq[i]
-        )
-      }
-      setkeyv(stats, c(names(o$strat), "xbin"))
-
-      # The percentage of censored values per bin, from every row (also with
-      # correction, where the censored values are not used otherwise).
-      pctcens <- function(obsflag, simflag) {
-        pctobs <- data.table(.cens = obsflag)[,
-          .(y = 100 * mean(.cens)),
-          by = stratbin
-        ]
-        pctsim <- data.table(.cens = simflag)[,
-          .(y = 100 * mean(.cens)),
-          by = .stratbinrepl
-        ]
-        .stratbinpct <- pctsim[, !c("repl", "y")]
-        qpctsim <- pctsim[,
-          myquant2(y, probs = qconf, qname = c("lo", "md", "hi")),
-          by = .stratbinpct
-        ]
-        pct <- pctobs[qpctsim, on = names(.stratbinpct)]
-        pct <- xbin[pct, on = names(stratbin)]
-        setkeyv(pct, c(names(o$strat), "xbin"))
-        pct
-      }
-      pctblq <- if (blqActive) pctcens(fl$obs.blq, fl$sim.blq)
-      pctalq <- if (alqActive) pctcens(fl$obs.alq, fl$sim.alq)
-
-      # Exponentiate DV related variables if lnDV = TRUE
-      if (isTRUE(o$lnDV)) {
-        stats <- stats[, y := exp(y)]
-        stats <- stats[, lo := exp(lo)]
-        stats <- stats[, md := exp(md)]
-        stats <- stats[, hi := exp(hi)]
-      }
-
-      update(
-        o,
-        stats = stats,
-        pctblq = pctblq,
-        pctalq = pctalq,
-        conf.level = conf.level,
-        vpc.type = type
+# A continuous VPC needs a numeric y-variable, observed and simulated.
+.vpcstats_check_numeric_y <- function(obs, sim) {
+  for (v in list(list("observed", obs$y), list("simulated", sim$y))) {
+    if (is.factor(v[[2]]) || is.character(v[[2]])) {
+      stop(
+        sprintf(
+          "The %s y-variable is a %s: a continuous VPC needs a numeric variable. Convert it with as.numeric(), or use vpc.type = \"categorical\" for categories.",
+          v[[1]], if (is.factor(v[[2]])) "factor" else "character vector"
+        ),
+        call. = FALSE
       )
     }
   }
+  invisible(TRUE)
+}
+
+# The binning of a binned VPC must have been specified for every stratum.
+# (The caller stops when there is no binning at all, so that the error comes
+# from vpcstats() itself.)
+.vpcstats_check_bins <- function(stratbin) {
+  if (any(is.na(stratbin$bin))) {
+    warning(
+      "There are bins missing. Has binning been specified for all strata?",
+      call. = FALSE
+    )
+  }
+  invisible(TRUE)
+}
+
+# Lower, median and upper limit of the simulated values by the grouping
+# `by`, for the quantiles in `probs` (a function of the quantile type).
+.vpcstats_quant2 <- function(y, probs, qname, type) {
+  y <- quantile(
+    y,
+    probs = probs,
+    type = type,
+    names = FALSE,
+    na.rm = TRUE
+  )
+  setNames(as.list(y), qname)
+}
+
+# The percentiles `probs` of y by group; an observation flagged blq (alq)
+# counts as -Inf (Inf), and a percentile that is infinite is NA.
+.vpcstats_quant1 <- function(y,
+                             probs,
+                             type,
+                             qname = paste0("q", probs),
+                             blq = FALSE,
+                             alq = FALSE) {
+  if (is.null(blq)) {
+    blq <- FALSE
+  }
+  if (is.null(alq)) {
+    alq <- FALSE
+  }
+  blq <- rep(blq, len = length(y))
+  alq <- rep(alq, len = length(y))
+  y <- ifelse(blq, -Inf, ifelse(alq, Inf, y))
+  y <- quantile(
+    y,
+    probs = probs,
+    type = type,
+    names = FALSE,
+    na.rm = TRUE
+  )
+  y[y == -Inf] <- NA
+  y[y == Inf] <- NA
+  qname <- factor(qname, levels = unique(qname))
+  data.frame(qname, y)
+}
+
+# ---- vpcstats(): categorical VPC ----------------------------------------------
+
+# Categorical binless VPC: a gam fit of the proportion of each category in the
+# observed data and in each simulated replicate. Returns the statistics and
+# the method, whose sp holds the optimised smoothing parameters (when
+# optimize = TRUE).
+.vpcstats_cat_binless <- function(obs, sim, strat, method, ylvls, qconf,
+                                  quantile.type) {
+  repl <- y <- x <- NULL
+  . <- list
+
+  xobs <- obs$x
+  xsim <- sim$x
+  sp <- method$sp
+
+  .stratrepl <- data.table(strat, sim[, .(repl)])
+
+  # obs ----
+  obs <- .catdummies(obs, ylvls)
+
+  setnames(obs, paste0("y_", ylvls), paste0("prop", ylvls))
+  pobs <- melt(
+    obs,
+    id.vars = c(names(strat), "x"),
+    measure.vars = paste0("prop", ylvls),
+    variable.name = "pname",
+    value.name = "y"
+  )
+
+  pobs.split <- split(pobs, by = c(names(strat), "pname"), sorted = TRUE)
+
+  pobs.split <- pobs.split[lapply(pobs.split, nrow) > 1]
+
+  # Get optimized sp values, only if optimize = TRUE, else, skip this step and directly fit gam with user sp values
+  if (method$optimize) {
+    sp_opt <- list()
+    for (i in seq_along(pobs.split)) {
+      sp_opt[[i]] <- pobs.split[[i]][, .(
+        sp = optimize(
+          .gam_optimize,
+          y = y,
+          x = x,
+          data = pobs.split[[i]],
+          interval = method$optimization.interval
+        )$minimum
+      )]
+    }
+
+    names(sp_opt) <- names(pobs.split)
+    method$sp <- sp_opt
+
+    for (i in seq_along(pobs.split)) {
+      pobs.split[[i]][, y := .fitcatgam(y, x, sp = sp_opt[[i]]$sp)]
+    }
+  } else {
+    sp_opt <- method$sp
+    if (length(sp_opt) != length(pobs.split)) {
+      # (raised with the call of vpcstats(), the caller of this helper)
+      stop(simpleError(
+        paste0(
+          "`incorrect number of elements specified to `sp` argument in `binless()` function, specify a list of length ",
+          length(pobs.split),
+          " in the following order: \n",
+          paste0(names(pobs.split), collapse = "\n"),
+          "\n",
+          "Note: Do not specify a value for strata where not data is available."
+        ),
+        call = sys.call(-1)
+      ))
+    }
+    for (i in seq_along(pobs.split)) {
+      pobs.split[[i]][, y := .fitcatgam(y, x, sp = sp_opt[[i]])]
+    }
+  }
+  pobs <- rbindlist(pobs.split)
+
+  # sim ----
+  if (!is.null(strat)) {
+    sim <- sim[, c(names(strat)) := rep(strat, len = .N), by = .(repl)]
+  }
+
+  sim <- .catdummies(sim, ylvls)
+
+  setnames(sim, paste0("y_", ylvls), paste0("prop", ylvls))
+
+  psim <- melt(
+    sim,
+    id.vars = c(names(.stratrepl), "x"),
+    measure.vars = paste0("prop", ylvls),
+    variable.name = "pname",
+    value.name = "y"
+  )
+
+  # Coerce y to double, or else data.table will attempt to coerce to integer and precision is lost
+  psim$y <- as.double(psim$y)
+
+  psim.split <- split(psim, by = c(names(strat), "pname"), sorted = TRUE)
+
+  psim.split <- psim.split[lapply(psim.split, nrow) > 1]
+
+  if (method$optimize) {
+    for (i in seq_along(psim.split)) {
+      psim.split[[i]][,
+        y := .fitcatgam(y, x, sp = sp_opt[[i]]$sp),
+        by = list(repl)
+      ]
+    }
+  } else {
+    for (i in seq_along(psim.split)) {
+      psim.split[[i]][,
+        y := .fitcatgam(y, x, sp = sp_opt[[i]]),
+        by = repl
+      ]
+    }
+  }
+
+  psim <- rbindlist(psim.split)
+
+  .stratbinquant <- psim[, !c("repl", "y")]
+
+  ppsim <- psim[,
+    .(
+      lo = quantile(y, probs = qconf[[1]], type = quantile.type),
+      md = median(y),
+      hi = quantile(y, probs = qconf[[3]], type = quantile.type)
+    ),
+    by = .stratbinquant
+  ]
+
+  stats <- unique(pobs[ppsim, on = names(.stratbinquant)])
+  setkeyv(stats, c(names(strat), "x"))
+  list(stats = stats, method = method)
+}
+
+# Categorical binned VPC: the proportion of each category in each bin of the
+# observed data and in each simulated replicate.
+.vpcstats_cat_binned <- function(obs, sim, stratbin, xbin, strat, ylvls, qconf,
+                                 quantile.type) {
+  repl <- y <- NULL
+  . <- list
+
+  .stratbinrepl <- data.table(stratbin, sim[, .(repl)])
+
+  obs <- .catdummies(obs, ylvls)
+  pobs <- obs[,
+    lapply(.SD, mean, na.rm = TRUE),
+    by = stratbin,
+    .SDcols = paste0("y_", ylvls)
+  ]
+  setnames(pobs, paste0("y_", ylvls), paste0("prop", ylvls))
+  pobs <- melt(
+    pobs,
+    id.vars = names(stratbin),
+    measure.vars = paste0("prop", ylvls),
+    variable.name = "pname",
+    value.name = "y"
+  )
+
+  sim <- .catdummies(sim, ylvls)
+
+  psim <- sim[,
+    lapply(.SD, mean, na.rm = TRUE),
+    by = .stratbinrepl,
+    .SDcols = paste0("y_", ylvls)
+  ]
+
+  setnames(psim, paste0("y_", ylvls), paste0("prop", ylvls))
+  psim <- melt(
+    psim,
+    id.vars = names(.stratbinrepl),
+    measure.vars = paste0("prop", ylvls),
+    variable.name = "pname",
+    value.name = "y"
+  )
+
+  .stratbinquant <- psim[, !c("repl", "y")]
+
+  ppsim <- psim[,
+    .(
+      lo = quantile(y, probs = qconf[[1]], type = quantile.type),
+      md = median(y),
+      hi = quantile(y, probs = qconf[[3]], type = quantile.type)
+    ),
+    by = .stratbinquant
+  ]
+
+  stats <- pobs[ppsim, on = names(.stratbinquant)]
+  stats <- xbin[stats, on = names(stratbin)]
+  setkeyv(stats, c(names(strat), "xbin"))
+  stats
+}
+
+# ---- vpcstats(): continuous binned VPC ----------------------------------------
+
+# Continuous binned VPC: observed and simulated percentiles by bin, with the
+# censoring rules of PsN, and the percentage of censored values by bin.
+.vpcstats_binned <- function(o, qpred, qconf, conf.level, quantile.type, type) {
+  y <- blq <- alq <- NULL
+  . <- list
+
+  obs <- o$obs
+  sim <- o$sim
+  cor <- o$cor
+  stratbin <- o$.stratbin
+  xbin <- o$xbin
+
+  .stratbinrepl <- data.table(stratbin, sim[, .(repl)])
+
+  myquant1 <- function(y, probs, blq = FALSE, alq = FALSE) {
+    .vpcstats_quant1(y, probs, type = quantile.type, blq = blq, alq = alq)
+  }
+  myquant2 <- function(y, probs, qname) {
+    .vpcstats_quant2(y, probs, qname, type = quantile.type)
+  }
+
+  # Censoring flags, one per row, computed once from the full data. The
+  # observed rows carry the flags declared in censoring() or observed();
+  # each simulated value is censored by its own value against the limit
+  # of its observation row (PsN's rule).
+  fl <- .censorFlags(obs, sim)
+  blqActive <- any(fl$obs.blq)
+  alqActive <- any(fl$obs.alq)
+
+  if (isTRUE(cor)) {
+    # With correction, censored values are removed from the observed and
+    # the simulated data before the percentiles are computed, as in PsN
+    # (-predcorr with -lloq/-uloq). Setting them to NA rather than
+    # dropping the rows keeps every bin, also one whose values are all
+    # censored (its statistics are then NA).
+    obsCens <- fl$obs.blq | fl$obs.alq
+    simCens <- (fl$sim.blq | fl$sim.alq) %in% TRUE
+    yobs <- replace(obs$ypc, obsCens, NA)
+    ysim <- replace(sim$ypc, simCens, NA)
+    qobs <- data.table(y = yobs)[,
+      myquant1(y, probs = qpred),
+      by = stratbin
+    ]
+    .censoredBinsWarning(obsCens, simCens, stratbin, .stratbinrepl)
+  } else {
+    # Without correction, an observed BLQ (ALQ) value enters the
+    # percentile as -Inf (Inf).
+    qobs <- data.table(y = obs$y, blq = fl$obs.blq, alq = fl$obs.alq)[,
+      myquant1(y, probs = qpred, blq = blq, alq = alq),
+      by = stratbin
+    ]
+    ysim <- sim$y
+  }
+  qsim <- data.table(y = ysim)[,
+    myquant1(y, probs = qpred),
+    by = .stratbinrepl
+  ]
+
+  .stratbinquant <- qsim[, !c("repl", "y")]
+  qqsim <- qsim[,
+    myquant2(y, probs = qconf, qname = c("lo", "md", "hi")),
+    by = .stratbinquant
+  ]
+  stats <- qobs[qqsim, on = names(.stratbinquant)]
+  stats <- xbin[stats, on = names(stratbin)]
+
+  # Without correction, no percentile at or below the LLOQ (at or above
+  # the ULOQ) is reported (PsN's rule). Where the limit varies within a
+  # bin, the strictest one applies: the highest LLOQ, the lowest ULOQ.
+  if (!isTRUE(cor) && (blqActive || alqActive)) {
+    stats <- .vpcstats_blank_censored(stats, fl, stratbin)
+  }
+  setkeyv(stats, c(names(o$strat), "xbin"))
+
+  # The percentage of censored values per bin, from every row (also with
+  # correction, where the censored values are not used otherwise).
+  pctblq <- if (blqActive) {
+    .vpcstats_pctcens(
+      fl$obs.blq, fl$sim.blq, stratbin, .stratbinrepl, xbin, qconf, myquant2,
+      o$strat
+    )
+  }
+  pctalq <- if (alqActive) {
+    .vpcstats_pctcens(
+      fl$obs.alq, fl$sim.alq, stratbin, .stratbinrepl, xbin, qconf, myquant2,
+      o$strat
+    )
+  }
+
+  # Exponentiate DV related variables if lnDV = TRUE
+  if (isTRUE(o$lnDV)) {
+    stats <- stats[, y := exp(y)]
+    stats <- stats[, lo := exp(lo)]
+    stats <- stats[, md := exp(md)]
+    stats <- stats[, hi := exp(hi)]
+  }
+
+  update(
+    o,
+    stats = stats,
+    pctblq = pctblq,
+    pctalq = pctalq,
+    conf.level = conf.level,
+    vpc.type = type
+  )
+}
+
+# Blanks the percentiles at or below the LLOQ and at or above the ULOQ of
+# their bin.
+.vpcstats_blank_censored <- function(stats, fl, stratbin) {
+  . <- list
+  lim <- data.table(lloq = fl$obs.lloq, uloq = fl$obs.uloq)[,
+    .(
+      lloq = suppressWarnings(max(lloq, na.rm = TRUE)),
+      uloq = suppressWarnings(min(uloq, na.rm = TRUE))
+    ),
+    by = stratbin
+  ]
+  i <- lim[stats, on = names(stratbin), which = TRUE]
+  .blankCensored(
+    stats,
+    lloq = lim$lloq[i],
+    uloq = lim$uloq[i]
+  )
+}
+
+# The percentage of censored values by bin: observed, and the interval of the
+# simulated percentages across the replicates.
+.vpcstats_pctcens <- function(obsflag, simflag, stratbin, .stratbinrepl, xbin,
+                              qconf, myquant2, strat) {
+  . <- list
+  pctobs <- data.table(.cens = obsflag)[,
+    .(y = 100 * mean(.cens)),
+    by = stratbin
+  ]
+  pctsim <- data.table(.cens = simflag)[,
+    .(y = 100 * mean(.cens)),
+    by = .stratbinrepl
+  ]
+  .stratbinpct <- pctsim[, !c("repl", "y")]
+  qpctsim <- pctsim[,
+    myquant2(y, probs = qconf, qname = c("lo", "md", "hi")),
+    by = .stratbinpct
+  ]
+  pct <- pctobs[qpctsim, on = names(.stratbinpct)]
+  pct <- xbin[pct, on = names(stratbin)]
+  setkeyv(pct, c(names(strat), "xbin"))
+  pct
 }
 
 # Categories of a categorical VPC: declared by the user, or the distinct

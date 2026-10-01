@@ -6,5 +6,5 @@ utils::globalVariables(c(
   "lnIDV_centre", "lnrpcIDV", "lnrpcIDVobs", "lo", "md", "obs_DV", "obs_IDV",
   "outLier", "ref_DV", "ref_IDV", "ref_IDV_PRED", "ref_PRED", "rpcDV",
   "rpcDVobs", "rpcIDV", "rpcIDVobs", "sim_DV", "sim_IDV", "sim_PRED", "alq", "bin", "blq", "fct", "l.ypc", "pname", "qname",
-  "type", "x", "xbin", "xleft", "xright", "y", "ypc"
+  "type", "repl", "uloq", ".cens", "x", "xbin", "xleft", "xright", "y", "ypc"
 ))
