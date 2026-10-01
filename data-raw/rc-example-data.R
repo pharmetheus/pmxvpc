@@ -98,11 +98,15 @@ for (r in seq_len(nrep)) {
 rc_sim <- do.call(rbind, sim)
 rc_ref <- do.call(rbind, ref)
 
-# Population predictions of the change from baseline, for refcorrectCFB()
+# Population predictions of the change from baseline (CFB) and of the
+# concentration (DV), for refcorrectCFB(); DV is needed when the concentration
+# is the independent variable and IDV_refcorr = TRUE.
 rc_sim_pred <- cols(rc_sim[c("REP", "REF", "ID", "TIME")],
+  DV = round_sig(rep(pred$PRED, nrep)),
   CFB = round_sig(rep(pred$CFB, nrep))
 )
 rc_ref_pred <- cols(rc_ref[c("REP", "REF", "ID", "TIME")],
+  DV = round_sig(rep(pred_ref$PRED, nrep)),
   CFB = round_sig(rep(pred_ref$CFB, nrep))
 )
 

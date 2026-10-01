@@ -6,16 +6,19 @@
 \alias{rc_ref_pred}
 \title{Example population predictions of the change from baseline.}
 \format{
-A data.frame with 6300 rows and 5 variables:
+A data.frame with 6300 rows and 6 variables:
 \describe{
   \item{REP}{Replicate number}
   \item{REF}{Identifier of the observation within a replicate}
   \item{ID}{Subject identifier}
   \item{TIME}{Time after the dose (h)}
+  \item{DV}{Population prediction of the concentration (mg/L); the
+  prediction of the independent variable when the concentration is
+  \code{xref} and \code{IDV_refcorr = TRUE}}
   \item{CFB}{Population prediction of the change from baseline (per cent)}
 }
 
-An object of class \code{data.frame} with 6300 rows and 5 columns.
+An object of class \code{data.frame} with 6300 rows and 6 columns.
 }
 \usage{
 rc_sim_pred

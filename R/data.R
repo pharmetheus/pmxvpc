@@ -121,12 +121,15 @@
 #' (\code{rc_ref_pred}), the \code{PRED_simdata} and \code{PRED_refdata} of
 #' \code{\link{refcorrectCFB}}.
 #'
-#' @format A data.frame with 6300 rows and 5 variables:
+#' @format A data.frame with 6300 rows and 6 variables:
 #' \describe{
 #'   \item{REP}{Replicate number}
 #'   \item{REF}{Identifier of the observation within a replicate}
 #'   \item{ID}{Subject identifier}
 #'   \item{TIME}{Time after the dose (h)}
+#'   \item{DV}{Population prediction of the concentration (mg/L); the
+#'   prediction of the independent variable when the concentration is
+#'   \code{xref} and \code{IDV_refcorr = TRUE}}
 #'   \item{CFB}{Population prediction of the change from baseline (per cent)}
 #' }
 #' @rdname rc_pred

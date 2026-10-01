@@ -150,3 +150,17 @@ test_that("the refcorrectCFB() example data give one row per bin and quantile", 
   expect_equal(nrow(vpc$stats), 3 * length(unique(rc_obs$TIME)))
   expect_false(anyNA(vpc$stats))
 })
+
+test_that("the rc_* data work with IDV_refcorr (concentration as x)", {
+  vpc <- observed(rc_obs, x = DV, yobs = CFB) %>%
+    simulated(rc_sim, ysim = CFB) %>%
+    refcorrectCFB(
+      lb = -100, yref = CFB, xref = DV, refdata = rc_ref,
+      PRED_simdata = rc_sim_pred, PRED_refdata = rc_ref_pred,
+      IDV_refcorr = TRUE
+    ) %>%
+    binning(bin = "ntile", nbins = 5) %>%
+    vpcstats(qpred = c(0.1, 0.5, 0.9))
+  expect_equal(nrow(vpc$stats), 15)
+  expect_false(anyNA(vpc$stats))
+})
