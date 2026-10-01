@@ -116,278 +116,159 @@ refcorrect.tidyvpcobj <- function(o,
 
   if (IDV_refcorr) {
     IDV <- rlang::enquo(xref)
-
-    # Read observed DV
-    obsDV <- rep(o$obs$y, nrep)
-    obsIDV <- rep(o$obs$x, nrep)
-
-    # Read PRED and simulated DV:
-    sim1 <- simdata %>%
-      dplyr::mutate(
-        obs_DV = obsDV,
-        sim_DV = o$sim$y,
-        obs_IDV = obsIDV,
-        sim_IDV = !!IDV,
-        sim_PRED = !!PRED,
-        NREF = REP * 1E8 + REF,
-        .row = dplyr::row_number(),
-        .repl = o$sim$repl
-      )
-
-    # Read PRED of IDV:
-    sim2 <- PRED_simdata %>%
-      dplyr::mutate(
-        NREF = REP * 1E8 + REF,
-        IDV_PRED = !!IDV
-      ) %>%
-      dplyr::select(NREF, IDV_PRED)
-
-    # Read simulated DVref & PREDref:
-    sim3 <- refdata %>%
-      dplyr::mutate(
-        NREF = REP * 1E8 + REF,
-        ref_DV = !!DV,
-        ref_PRED = !!PRED,
-        ref_IDV = !!IDV
-      ) %>%
-      dplyr::select(NREF, ref_PRED, ref_DV, ref_IDV)
-
-    # Read PRED of ref_IDV:
-    sim4 <- PRED_refdata %>%
-      dplyr::mutate(
-        NREF = REP * 1E8 + REF,
-        ref_IDV_PRED = !!IDV
-      ) %>%
-      dplyr::select(NREF, ref_IDV_PRED)
-
-    merged_data <- .rc_merge(
-      "refcorrect", sim1, sim2, sim3, sim4,
-      names = c("PRED_simdata", "refdata", "PRED_refdata")
-    ) %>%
-      mutate(
-        RIDV_IPRED = ifelse(
-          ref_IDV_PRED < 1E-6 | IDV_PRED < 1E-6,
-          1,
-          ref_IDV_PRED / IDV_PRED
-        )
-      ) %>%
-      filter(obs_IDV != 0)
-
-    if (!log) {
-      .rc_warn_nonpositive(
-        "refcorrect", merged_data,
-        c("sim_DV", "ref_DV", "sim_PRED", "ref_PRED"), 0
-      )
-    }
-
-    ## Calculate prediction corrected DV and ODV:
-    if (log) {
-      merged_data <- merged_data %>%
-        dplyr::mutate(
-          lnDVref = ref_DV,
-          rpcDV = sim_DV + (ref_PRED - sim_PRED),
-          lnrpcDV = rpcDV,
-          rpcDVobs = obs_DV + (ref_PRED - sim_PRED),
-          lnrpcDVobs = rpcDVobs,
-          lnIDVref = log_protected(ref_IDV),
-          rpcIDV = sim_IDV * RIDV_IPRED,
-          lnrpcIDV = log_protected(rpcIDV),
-          rpcIDVobs = obs_IDV * RIDV_IPRED,
-          lnrpcIDVobs = log_protected(rpcIDVobs)
-        )
-    } else {
-      merged_data <- merged_data %>%
-        dplyr::mutate(
-          lnDVref = log(ref_DV),
-          rpcDV = sim_DV * ref_PRED / sim_PRED,
-          lnrpcDV = log(rpcDV),
-          rpcDVobs = obs_DV * ref_PRED / sim_PRED,
-          lnrpcDVobs = log(rpcDVobs),
-          lnIDVref = log_protected(ref_IDV),
-          rpcIDV = sim_IDV * RIDV_IPRED,
-          lnrpcIDV = log_protected(rpcIDV),
-          rpcIDVobs = obs_IDV * RIDV_IPRED,
-          lnrpcIDVobs = log_protected(rpcIDVobs)
-        )
-    }
-
-    ## Calculate SD of DV, DVref
-    merged_data <- dplyr::left_join(
-      merged_data,
-      sdX(merged_data, "lnrpcDV", by = "REF"),
-      by = "REF"
-    ) %>%
-      rename("SDlnrpcDV" = "SD")
-    merged_data <- dplyr::left_join(
-      merged_data,
-      sdX(merged_data, "lnDVref", by = "REF"),
-      by = "REF"
-    ) %>%
-      rename("SDlnDVref" = "SD")
-
-    merged_data <- dplyr::left_join(
-      merged_data,
-      sdX(merged_data, "lnrpcIDV", by = "REF"),
-      by = "REF"
-    ) %>%
-      rename("SDlnrpcIDV" = "SD")
-    merged_data <- dplyr::left_join(
-      merged_data,
-      sdX(merged_data, "lnIDVref", by = "REF"),
-      by = "REF"
-    ) %>%
-      rename("SDlnIDVref" = "SD")
-
-    ## Calculate rpvc for DV, ODV:
-    # The centre of the IDV correction is the logarithm of the reference IDV
-    # prediction, protected against a prediction of 0 as lnIDVref is.
-    merged_data <- merged_data %>%
-      dplyr::mutate(lnIDV_centre = log_protected(ref_IDV_PRED))
-    if (log) {
-      merged_data <- merged_data %>%
-        dplyr::mutate(
-          rpvcDV = ref_PRED + (lnrpcDV - ref_PRED) * (SDlnDVref / SDlnrpcDV),
-          rpvcDVobs = ref_PRED +
-            (lnrpcDVobs - ref_PRED) * (SDlnDVref / SDlnrpcDV),
-          rpvcIDV = exp(
-            lnIDV_centre +
-              (lnrpcIDV - lnIDV_centre) * (SDlnIDVref / SDlnrpcIDV)
-          ),
-          rpvcIDVobs = exp(
-            lnIDV_centre +
-              (lnrpcIDVobs - lnIDV_centre) * (SDlnIDVref / SDlnrpcIDV)
-          )
-        )
-    } else {
-      merged_data <- merged_data %>%
-        dplyr::mutate(
-          rpvcDV = exp(
-            log(ref_PRED) + (lnrpcDV - log(ref_PRED)) * (SDlnDVref / SDlnrpcDV)
-          ),
-          rpvcDVobs = exp(
-            log(ref_PRED) +
-              (lnrpcDVobs - log(ref_PRED)) * (SDlnDVref / SDlnrpcDV)
-          ),
-          rpvcIDV = exp(
-            lnIDV_centre +
-              (lnrpcIDV - lnIDV_centre) * (SDlnIDVref / SDlnrpcIDV)
-          ),
-          rpvcIDVobs = exp(
-            lnIDV_centre +
-              (lnrpcIDVobs - lnIDV_centre) * (SDlnIDVref / SDlnrpcIDV)
-          )
-        )
-    }
-
-    # Observations with x == 0 are not corrected: they are removed from every
-    # component of the object, so that the rows of o$data, o$strat, o$pred,
-    # o$obs, o$sim and o$simdata stay aligned.
-    o <- .rc_drop_x0(o, merged_data)
-
-    first <- merged_data$.repl == 1
-    o$obs$ypc <- merged_data$rpvcDVobs[first]
-    o$sim$ypc <- merged_data$rpvcDV
-    o$obs$x <- merged_data$rpvcIDVobs[first]
-    o$sim$x <- merged_data$rpvcIDV
-  } else {
-    # Read observed DV
-    obsDV <- rep(o$obs$y, nrep)
-
-    # Read PRED and simulated DV:
-    sim1 <- simdata %>%
-      dplyr::mutate(
-        obs_DV = obsDV,
-        sim_DV = o$sim$y,
-        sim_PRED = !!PRED,
-        NREF = REP * 1E8 + REF,
-        .row = dplyr::row_number(),
-        .repl = o$sim$repl
-      )
-
-    # Read simulated DVref & PREDref:
-    sim2 <- refdata %>%
-      dplyr::mutate(
-        NREF = REP * 1E8 + REF,
-        ref_PRED = !!PRED,
-        ref_DV = !!DV
-      ) %>%
-      dplyr::select(NREF, ref_PRED, ref_DV)
-
-    merged_data <- .rc_merge(
-      "refcorrect", sim1, sim2,
-      names = "refdata"
+    merged_data <- .rcp_merge_idv(
+      o, nrep, simdata, refdata, PRED_simdata, PRED_refdata, DV, PRED, IDV
     )
-
-    if (!log) {
-      .rc_warn_nonpositive(
-        "refcorrect", merged_data,
-        c("sim_DV", "ref_DV", "sim_PRED", "ref_PRED"), 0
-      )
-    }
-
-    ## Calculate prediction corrected DV and ODV:
-    if (log) {
-      merged_data <- merged_data %>%
-        dplyr::mutate(
-          lnDVref = ref_DV,
-          rpcDV = sim_DV + (ref_PRED - sim_PRED),
-          lnrpcDV = rpcDV,
-          rpcDVobs = obs_DV + (ref_PRED - sim_PRED),
-          lnrpcDVobs = rpcDVobs
-        )
-    } else {
-      merged_data <- merged_data %>%
-        dplyr::mutate(
-          lnDVref = log(ref_DV),
-          rpcDV = sim_DV * ref_PRED / sim_PRED,
-          lnrpcDV = log(rpcDV),
-          rpcDVobs = obs_DV * ref_PRED / sim_PRED,
-          lnrpcDVobs = log(rpcDVobs)
-        )
-    }
-
-    ## Calculate SD of DV, DVref
-    merged_data <- dplyr::left_join(
-      merged_data,
-      sdX(merged_data, "lnrpcDV", by = "REF"),
-      by = "REF"
-    ) %>%
-      rename("SDlnrpcDV" = "SD")
-    merged_data <- dplyr::left_join(
-      merged_data,
-      sdX(merged_data, "lnDVref", by = "REF"),
-      by = "REF"
-    ) %>%
-      rename("SDlnDVref" = "SD")
-
-    ## Calculate rpvc for DV, ODV:
-    if (log) {
-      merged_data <- merged_data %>%
-        dplyr::mutate(
-          rpvcDV = ref_PRED + (lnrpcDV - ref_PRED) * (SDlnDVref / SDlnrpcDV),
-          rpvcDVobs = ref_PRED +
-            (lnrpcDVobs - ref_PRED) * (SDlnDVref / SDlnrpcDV)
-        )
-    } else {
-      merged_data <- merged_data %>%
-        dplyr::mutate(
-          rpvcDV = exp(
-            log(ref_PRED) + (lnrpcDV - log(ref_PRED)) * (SDlnDVref / SDlnrpcDV)
-          ),
-          rpvcDVobs = exp(
-            log(ref_PRED) +
-              (lnrpcDVobs - log(ref_PRED)) * (SDlnDVref / SDlnrpcDV)
-          )
-        )
-    }
-
-    # x of the observed and the simulated data is left as it is: each
-    # simulated row keeps the observed x of its row.
-    o$obs$ypc <- merged_data$rpvcDVobs[merged_data$.repl == 1]
-    o$sim$ypc <- merged_data$rpvcDV
+  } else {
+    merged_data <- .rcp_merge(o, nrep, simdata, refdata, DV, PRED)
   }
 
+  if (!log) {
+    .rc_warn_nonpositive(
+      "refcorrect", merged_data,
+      c("sim_DV", "ref_DV", "sim_PRED", "ref_PRED"), 0
+    )
+  }
+
+  merged_data <- .rcp_correct(merged_data, log)
+  if (IDV_refcorr) merged_data <- .rc_idv_columns(merged_data)
+
+  o <- .rc_scale_and_store(
+    o, merged_data, IDV_refcorr,
+    function(m) .rcp_rpvc(m, log)
+  )
+
   update(o, cor = TRUE, cortype = "Reference", cor.log = log)
+}
+
+# ---- refcorrect(): the pieces specific to it ---------------------------------
+
+# Merges the observed and simulated data with the reference data, without
+# correcting the independent variable.
+.rcp_merge <- function(o, nrep, simdata, refdata, DV, PRED) {
+  # Read observed DV
+  obsDV <- rep(o$obs$y, nrep)
+
+  # Read PRED and simulated DV:
+  sim1 <- simdata %>%
+    dplyr::mutate(
+      obs_DV = obsDV,
+      sim_DV = o$sim$y,
+      sim_PRED = !!PRED,
+      NREF = REP * 1E8 + REF,
+      .row = dplyr::row_number(),
+      .repl = o$sim$repl
+    )
+
+  # Read simulated DVref & PREDref:
+  sim2 <- refdata %>%
+    dplyr::mutate(
+      NREF = REP * 1E8 + REF,
+      ref_PRED = !!PRED,
+      ref_DV = !!DV
+    ) %>%
+    dplyr::select(NREF, ref_PRED, ref_DV)
+
+  .rc_merge("refcorrect", sim1, sim2, names = "refdata")
+}
+
+# The same with the correction of the independent variable (IDV_refcorr).
+.rcp_merge_idv <- function(o, nrep, simdata, refdata, PRED_simdata,
+                           PRED_refdata, DV, PRED, IDV) {
+  # Read observed DV
+  obsDV <- rep(o$obs$y, nrep)
+  obsIDV <- rep(o$obs$x, nrep)
+
+  # Read PRED and simulated DV:
+  sim1 <- simdata %>%
+    dplyr::mutate(
+      obs_DV = obsDV,
+      sim_DV = o$sim$y,
+      obs_IDV = obsIDV,
+      sim_IDV = !!IDV,
+      sim_PRED = !!PRED,
+      NREF = REP * 1E8 + REF,
+      .row = dplyr::row_number(),
+      .repl = o$sim$repl
+    )
+
+  # Read PRED of IDV:
+  sim2 <- PRED_simdata %>%
+    dplyr::mutate(
+      NREF = REP * 1E8 + REF,
+      IDV_PRED = !!IDV
+    ) %>%
+    dplyr::select(NREF, IDV_PRED)
+
+  # Read simulated DVref & PREDref:
+  sim3 <- refdata %>%
+    dplyr::mutate(
+      NREF = REP * 1E8 + REF,
+      ref_DV = !!DV,
+      ref_PRED = !!PRED,
+      ref_IDV = !!IDV
+    ) %>%
+    dplyr::select(NREF, ref_PRED, ref_DV, ref_IDV)
+
+  # Read PRED of ref_IDV:
+  sim4 <- PRED_refdata %>%
+    dplyr::mutate(
+      NREF = REP * 1E8 + REF,
+      ref_IDV_PRED = !!IDV
+    ) %>%
+    dplyr::select(NREF, ref_IDV_PRED)
+
+  .rc_merge(
+    "refcorrect", sim1, sim2, sim3, sim4,
+    names = c("PRED_simdata", "refdata", "PRED_refdata")
+  ) %>%
+    .rc_ridv_ipred()
+}
+
+# Prediction corrected DV and ODV (pc step of the correction).
+.rcp_correct <- function(merged_data, log) {
+  if (log) {
+    merged_data %>%
+      dplyr::mutate(
+        lnDVref = ref_DV,
+        rpcDV = sim_DV + (ref_PRED - sim_PRED),
+        lnrpcDV = rpcDV,
+        rpcDVobs = obs_DV + (ref_PRED - sim_PRED),
+        lnrpcDVobs = rpcDVobs
+      )
+  } else {
+    merged_data %>%
+      dplyr::mutate(
+        lnDVref = log(ref_DV),
+        rpcDV = sim_DV * ref_PRED / sim_PRED,
+        lnrpcDV = log(rpcDV),
+        rpcDVobs = obs_DV * ref_PRED / sim_PRED,
+        lnrpcDVobs = log(rpcDVobs)
+      )
+  }
+}
+
+# Variability corrected DV and ODV (rpvc step of the correction).
+.rcp_rpvc <- function(merged_data, log) {
+  if (log) {
+    merged_data %>%
+      dplyr::mutate(
+        rpvcDV = ref_PRED + (lnrpcDV - ref_PRED) * (SDlnDVref / SDlnrpcDV),
+        rpvcDVobs = ref_PRED +
+          (lnrpcDVobs - ref_PRED) * (SDlnDVref / SDlnrpcDV)
+      )
+  } else {
+    merged_data %>%
+      dplyr::mutate(
+        rpvcDV = exp(
+          log(ref_PRED) + (lnrpcDV - log(ref_PRED)) * (SDlnDVref / SDlnrpcDV)
+        ),
+        rpvcDVobs = exp(
+          log(ref_PRED) +
+            (lnrpcDVobs - log(ref_PRED)) * (SDlnDVref / SDlnrpcDV)
+        )
+      )
+  }
 }
 
 #' No ref correction for Visual Predictive Check (VPC)
@@ -589,5 +470,99 @@ norefcorrect.tidyvpcobj <- function(o, ...) {
   o$strat <- rows(o$strat, keep_obs)
   o$pred <- rows(o$pred, keep_obs)
   o$simdata <- rows(o$simdata, keep_sim)
+  o
+}
+
+# The ratio of the reference to the simulated prediction of the independent
+# variable (1 where either is below 1E-6), added to the merged data, and the
+# observations with an observed x of 0 removed (they are not corrected).
+.rc_ridv_ipred <- function(merged_data) {
+  merged_data %>%
+    dplyr::mutate(
+      RIDV_IPRED = ifelse(
+        ref_IDV_PRED < 1E-6 | IDV_PRED < 1E-6,
+        1,
+        ref_IDV_PRED / IDV_PRED
+      )
+    ) %>%
+    filter(obs_IDV != 0)
+}
+
+# The corrected independent variable on the log scale (with the reference
+# values), after the prediction correction of the DV.
+.rc_idv_columns <- function(merged_data) {
+  merged_data %>%
+    dplyr::mutate(
+      lnIDVref = log_protected(ref_IDV),
+      rpcIDV = sim_IDV * RIDV_IPRED,
+      lnrpcIDV = log_protected(rpcIDV),
+      rpcIDVobs = obs_IDV * RIDV_IPRED,
+      lnrpcIDVobs = log_protected(rpcIDVobs)
+    )
+}
+
+# Adds the standard deviation, by REF, of each of `vars` as SD<var>.
+.rc_add_sd <- function(merged_data, vars) {
+  for (v in vars) {
+    merged_data <- dplyr::left_join(
+      merged_data,
+      sdX(merged_data, v, by = "REF"),
+      by = "REF"
+    ) %>%
+      rename(!!paste0("SD", v) := "SD")
+  }
+  merged_data
+}
+
+# The variability correction of the independent variable. The centre of the
+# correction is the logarithm of the reference IDV prediction, protected
+# against a prediction of 0 as lnIDVref is.
+.rc_idv_rpvc <- function(merged_data) {
+  merged_data %>%
+    dplyr::mutate(lnIDV_centre = log_protected(ref_IDV_PRED)) %>%
+    dplyr::mutate(
+      rpvcIDV = exp(
+        lnIDV_centre +
+          (lnrpcIDV - lnIDV_centre) * (SDlnIDVref / SDlnrpcIDV)
+      ),
+      rpvcIDVobs = exp(
+        lnIDV_centre +
+          (lnrpcIDVobs - lnIDV_centre) * (SDlnIDVref / SDlnrpcIDV)
+      )
+    )
+}
+
+# The steps after the prediction correction, shared by refcorrect() and
+# refcorrectCFB(): the standard deviations by REF, the variability correction
+# (`add_rpvc` adds rpvcDV and rpvcDVobs) and the write-back into the object.
+.rc_scale_and_store <- function(o, merged_data, idv, add_rpvc) {
+  ## Calculate SD of DV, DVref (and IDV, IDVref)
+  merged_data <- .rc_add_sd(
+    merged_data,
+    c("lnrpcDV", "lnDVref", if (idv) c("lnrpcIDV", "lnIDVref"))
+  )
+
+  ## Calculate rpvc for DV, ODV (and IDV, ODV):
+  merged_data <- add_rpvc(merged_data)
+
+  if (idv) {
+    merged_data <- .rc_idv_rpvc(merged_data)
+
+    # Observations with x == 0 are not corrected: they are removed from every
+    # component of the object, so that the rows of o$data, o$strat, o$pred,
+    # o$obs, o$sim and o$simdata stay aligned.
+    o <- .rc_drop_x0(o, merged_data)
+
+    first <- merged_data$.repl == 1
+    o$obs$ypc <- merged_data$rpvcDVobs[first]
+    o$sim$ypc <- merged_data$rpvcDV
+    o$obs$x <- merged_data$rpvcIDVobs[first]
+    o$sim$x <- merged_data$rpvcIDV
+  } else {
+    # x of the observed and the simulated data is left as it is: each
+    # simulated row keeps the observed x of its row.
+    o$obs$ypc <- merged_data$rpvcDVobs[merged_data$.repl == 1]
+    o$sim$ypc <- merged_data$rpvcDV
+  }
   o
 }
