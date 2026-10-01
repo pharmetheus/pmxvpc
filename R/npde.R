@@ -91,13 +91,16 @@ npde.tidyvpcobj <- function(o, id, data = o$data, smooth = FALSE, ...) {
 
     epred <- apply(ysim, 1, mean)
     ec <- cov(t(ysim))
-    ec.inv.chol <- chol(solve(ec)) # In future, should we consider different decorrelation methods?
+    # Decorrelation as in the npde package: with ec = t(R) %*% R (R =
+    # chol(ec)), t(solve(R)) %*% (y - epred) has the identity as its covariance.
+    # In future, should we consider different decorrelation methods?
+    ec.chol.inv <- solve(chol(ec))
 
     eres <- yobs - epred
     esres <- ysim - epred
 
-    ewres <- drop(ec.inv.chol %*% eres)
-    eswres <- ec.inv.chol %*% esres
+    ewres <- drop(t(ec.chol.inv) %*% eres)
+    eswres <- t(ec.chol.inv) %*% esres
 
     pde.obs <- apply(eswres < ewres, 1, mean)
 
