@@ -72,3 +72,7 @@ reference:
   - sim_data
   - obs_cat_data
   - sim_cat_data
+  - rc_obs
+  - rc_sim
+  - rc_ref
+  - rc_sim_pred

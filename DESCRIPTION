@@ -47,8 +47,7 @@ Suggests:
     pmxdata,
     ggpubr,
     rmarkdown,
-    testthat (>= 3.0.0),
-    tidyverse
+    testthat (>= 3.0.0)
 LazyData: true
 Encoding: UTF-8
 VignetteBuilder: knitr
