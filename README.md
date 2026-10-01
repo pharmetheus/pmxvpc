@@ -1,125 +1,99 @@
 
+<!-- README.md is generated from README.Rmd. Please edit that file -->
+
 # pmxvpc
 
-## Supported VPC types
+The goal of pmxvpc is to make it easy to create visual predictive checks
+(VPCs) for pharmacometric models. It computes the observed and simulated
+percentiles for continuous data and the observed and simulated
+proportions for categorical data, and plots them with ggplot2.
 
-* Continuous data
-* Categorical data
+pmxvpc supports
 
+- binning of the independent variable, or binless VPCs;
+- prediction-corrected VPCs (pcVPC);
+- reference-corrected VPCs (rcVPC), including change from baseline;
+- censoring (BLQ data);
+- stratification;
+- normalised prediction distribution errors (npde).
 
-### Data Preprocessing
-`pmxvpc` requires specific structure of observed and simulated data in order to sucessfully generate VPC.
+pmxvpc is a fork of [tidyvpc](https://github.com/certara/tidyvpc),
+extended by Pharmetheus AB. See the `NOTICE` file for the origin and the
+licence of the original work.
 
-* DV cannot be missing in observed/simulated data i.e. subset `MDV == 0`
-* Observed data must be ordered by: Subject-ID, IVAR (Time)
-* Simulated data must be ordered by: Replicate, Subject-ID, IVAR (Time)
+## Installation
 
-See `pmxvpc::obs_data` and `pmxvpc::sim_data` for example data structures.
-
-### Usage for continuous VPC
+pmxvpc is proprietary and is not on CRAN. If you have access to the
+private repository, install the development version from
+[GitHub](https://github.com/) with:
 
 ``` r
-library(magrittr)
-library(ggplot2)
+# install.packages("devtools")
+devtools::install_github("pharmetheus/pmxvpc")
+```
+
+To get a stable release, download the file whose name starts with pmxvpc
+from the releases page of the repository, and install it with
+`install.packages`, for example:
+
+``` r
+install.packages("path_to_release.tar.gz")
+```
+
+The vignette sources are in `vignettes/`. Once the package is installed,
+run `browseVignettes("pmxvpc")` to read the versions built at install
+time.
+
+## Example of using pmxvpc
+
+This is a basic example that creates a VPC of a continuous variable from
+the observed and simulated data bundled with the package. The data must
+have no missing `DV`, the observed data must be ordered by subject and
+time, and the simulated data by replicate, subject and time. See
+`?obs_data` and `?sim_data`.
+
+First attach the packages.
+
+``` r
 library(pmxvpc)
-
-# Filter MDV = 0
-obs_data <- pmxvpc::obs_data[MDV == 0]
-sim_data <- pmxvpc::sim_data[MDV == 0]
-
-# Add LLOQ for each Study 
-obs_data$LLOQ <- obs_data[, ifelse(STUDY == "Study A", 50, 25)]
+library(magrittr)
 ```
 
-Use nominal time (NTIME) for binning
+Keep the observation records.
 
 ``` r
-# Binning Method on x-variable (NTIME)
-vpc <- observed(obs_data, x=TIME, y=DV) %>%
-    simulated(sim_data, y=DV) %>%
-    censoring(blq=(DV < LLOQ), lloq=LLOQ) %>%
-    stratify(~ STUDY) %>%
-    binning(bin = NTIME) %>%
-    vpcstats()
-
+obs <- obs_data[MDV == 0]
+sim <- sim_data[MDV == 0]
 ```
 
-Plot the VPC results using *vpcplot* function
+Describe the data, bin on the nominal time and calculate the
+percentiles. `vpcstats()` runs the calculation.
 
 ``` r
-# Plot the vpc results
+vpc <- observed(obs, x = TIME, y = DV) %>%
+  simulated(sim, y = DV) %>%
+  binning(bin = NTIME) %>%
+  vpcstats()
+```
+
+Plot the result.
+
+``` r
 vpcplot(vpc, show.points = FALSE)
 ```
 
-Add LLOQ lines to the previous plot
+<img src="man/figures/README-vpc-plot-1.png" alt="" width="100%" />
 
-``` r
-# Plot the vpc results with 
-# vertical lines for LLOQ
-vpcplot(vpc, show.points = FALSE) +
-  geom_hline(data=unique(obs_data[, .(STUDY, LLOQ)]),
-             aes(yintercept=LLOQ), linetype="dotted", size=1) +
-  geom_text(data=unique(obs_data[, .(STUDY, LLOQ)]),
-            aes(x=10, y=LLOQ, label=paste("LLOQ", LLOQ, sep="="),), vjust=-1)
-```
+## Further information
 
+Censoring, stratification, prediction and reference correction, binless
+VPCs and npde are described in the package vignettes:
 
-Plot the VPC results with explicit ggplot code using vpc$stats data frame
+1.  Quick start
+2.  Walkthrough
+3.  Deep dive: reference-corrected VPCs
 
-``` r
-ggplot(vpc$stats, aes(x=xbin)) +
-    facet_grid(~ STUDY) +
-    geom_ribbon(aes(ymin=lo, ymax=hi, fill=qname, col=qname, group=qname), alpha=0.1, col=NA) +
-    geom_line(aes(y=md, col=qname, group=qname)) +
-    geom_line(aes(y=y, linetype=qname), size=1) +
-    geom_hline(data=unique(obs_data[, .(STUDY, LLOQ)]),
-        aes(yintercept=LLOQ), linetype="dotted", size=1) +
-    geom_text(data=unique(obs_data[, .(STUDY, LLOQ)]),
-        aes(x=10, y=LLOQ, label=paste("LLOQ", LLOQ, sep="="),), vjust=-1) +
-    scale_colour_manual(
-        name="Simulated Percentiles\nMedian (lines) 95% CI (areas)",
-        breaks=c("q0.05", "q0.5", "q0.95"),
-        values=c("red", "blue", "red"),
-        labels=c("5%", "50%", "95%")) +
-    scale_fill_manual(
-        name="Simulated Percentiles\nMedian (lines) 95% CI (areas)",
-        breaks=c("q0.05", "q0.5", "q0.95"),
-        values=c("red", "blue", "red"),
-        labels=c("5%", "50%", "95%")) +
-    scale_linetype_manual(
-        name="Observed Percentiles\n(black lines)",
-        breaks=c("q0.05", "q0.5", "q0.95"),
-        values=c("dotted", "solid", "dashed"),
-        labels=c("5%", "50%", "95%")) +
-    guides(
-        fill=guide_legend(order=2),
-        colour=guide_legend(order=2),
-        linetype=guide_legend(order=1)) +
-    theme(
-        legend.position="top",
-        legend.key.width=grid::unit(1, "cm")) +
-    labs(x="Time (h)", y="Concentration (ng/mL)")
-```
-
-<img src='https://github.com/jameswcraig/tidyvpc/blob/master/inst/img/snapshot1.png?raw=true' align="center" width="900" height="600" />
-
-
-Or use the built in `vpcplot()` function from the pmxvpc package.
-
-``` r
-# Binless method using 10%, 50%, 90% quantiles and LOESS Prediction Corrected
-
-# Add PRED variable to observed data from first replicate of sim_data
-obs_data$PRED <- sim_data[REP == 1, PRED]
-
-vpc <- observed(obs_data, x=TIME, y=DV) %>%
-    simulated(sim_data, y=DV) %>%
-    stratify(~ GENDER) %>%
-    predcorrect(pred=PRED) %>%
-    binless() %>%
-    vpcstats(qpred = c(0.1, 0.5, 0.9))
-
-plot(vpc)
-```
-<img src='https://github.com/jameswcraig/tidyvpc/blob/master/inst/img/snapshot2.png?raw=true' align="center" width="900" height="600" />
-
+Once the package is installed you can issue the command
+`browseVignettes("pmxvpc")`. The vignettes and the function reference
+are also on the internal pkgdown site. The changes in each release are
+in `NEWS.md`.
