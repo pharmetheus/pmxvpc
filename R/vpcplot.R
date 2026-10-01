@@ -357,6 +357,7 @@ vpcplot.tidyvpcobj <- function(x,
 .vpcplot_binless_stats <- function(vpc, leg, alpha.sim.stat, size.sim.stat,
                                    show.points, color.points, color.obs.stat,
                                    PI.identify.outlier) {
+  x <- y <- NULL
   myData <- data.table::copy(vpc$stats)
 
   if (PI.identify.outlier) {
@@ -391,6 +392,7 @@ vpcplot.tidyvpcobj <- function(x,
 .vpcplot_binned_stats <- function(vpc, leg, smooth, alpha.sim.stat,
                                   size.sim.stat, show.points, color.points,
                                   color.obs.stat, PI.identify.outlier) {
+  y <- NULL
   if (smooth) {
     myData <- data.table::copy(vpc$stats)
   } else {
@@ -467,6 +469,7 @@ vpcplot.tidyvpcobj <- function(x,
 .vpcplot_finish_stats <- function(g, vpc, leg, myData, show.points,
                                   color.points, color.obs.stat,
                                   PI.identify.outlier) {
+  y <- NULL
   # Plot outliers
   if (PI.identify.outlier) {
     g <- g +
@@ -492,6 +495,7 @@ vpcplot.tidyvpcobj <- function(x,
 # Adds the column outLier: "Outlier" where the observed percentile is outside
 # the simulated band, "good" otherwise.
 .vpcplot_flag_outliers <- function(myData) {
+  y <- NULL
   myData[
     ,
     outLier := ifelse(
@@ -505,6 +509,7 @@ vpcplot.tidyvpcobj <- function(x,
 # The layer of the observed points (not the censored ones), on the scale that
 # the plot is drawn on.
 .vpcplot_points_layer <- function(vpc, color.points) {
+  x <- y <- fct <- NULL
   points.dat <- copy(vpc$obs)
   if (isTRUE(vpc$cor)) {
     if (isTRUE(vpc$loess.ypc)) {
@@ -606,6 +611,7 @@ vpcplot.tidyvpcobj <- function(x,
 
 # The rug of the bin boundaries (binned VPCs only).
 .vpcplot_boundaries <- function(g, vpc) {
+  x <- NULL
   . <- list
   if (is.null(vpc$rqss.obs.fits)) {
     if (!is.null(vpc$strat)) {
@@ -783,6 +789,7 @@ vpcplot.tidyvpcobj <- function(x,
 # The lines, ribbons and points of the categorical plot.
 .vpcplot_cat_layers <- function(stats, xvar, facet, alpha.sim.stat,
                                 cat.obs.color) {
+  y <- type <- NULL
   if (facet) {
     ggplot() +
       geom_line(

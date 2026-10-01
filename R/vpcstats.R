@@ -533,6 +533,7 @@ vpcstats.tidyvpcobj <- function(o,
 # simulated percentages across the replicates.
 .vpcstats_pctcens <- function(obsflag, simflag, stratbin, .stratbinrepl, xbin,
                               qconf, myquant2, strat) {
+  y <- NULL
   . <- list
   pctobs <- data.table(.cens = obsflag)[,
     .(y = 100 * mean(.cens)),
