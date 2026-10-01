@@ -50,6 +50,8 @@ vpcstats.tidyvpcobj <- function(o,
   . <- list
   qconf <- c(0, 0.5, 1) + c(1, 0, -1) * (1 - conf.level) / 2
 
+  # The branches below add and drop columns by reference.
+  o <- .own(o, c("obs", "sim", ".stratbin", "strat.split"))
   obs <- o$obs
   sim <- o$sim
   cor <- o$cor
@@ -363,6 +365,7 @@ vpcstats.tidyvpcobj <- function(o,
         .lloqsim <- lloqsim
         .alqsim <- alqsim
         .uloqsim <- uloqsim
+        o <- .own(o, "simdata")
         o$simdata[, blq := rep(.blqsim, len = .N)]
         o$simdata[, lloq := rep(.lloqsim, len = .N)]
         o$simdata[, alq := rep(.alqsim, len = .N)]

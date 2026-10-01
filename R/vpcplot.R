@@ -233,7 +233,7 @@ vpcplot.tidyvpcobj <- function(x,
 
     if (show.stats) {
       if (!is.null(vpc$rqss.obs.fits)) {
-        myData <- vpc$stats
+        myData <- data.table::copy(vpc$stats)
 
         # Add flag for outliers
         if (PI.identify.outlier) {
@@ -373,7 +373,7 @@ vpcplot.tidyvpcobj <- function(x,
         }
       } else {
         if (smooth) {
-          myData <- vpc$stats
+          myData <- data.table::copy(vpc$stats)
         } else {
           if (!is.null(vpc$strat.formula)) {
             myStrat <- as.character(vpc$strat.formula)

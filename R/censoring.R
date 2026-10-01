@@ -131,6 +131,18 @@ censoring.tidyvpcobj <- function(o, blq, lloq, alq, uloq, data = o$data, ...) {
     stop("No uloq specified for alq")
   }
 
+  # A flag or limit is either one value or one value per observation.
+  for (nm in c("blq", "lloq", "alq", "uloq")) {
+    len <- length(get(nm))
+    if (len > 1 && len != nrow(o$obs)) {
+      stop(
+        nm, " must have length 1 or one value per observed row (",
+        nrow(o$obs), "), not ", len
+      )
+    }
+  }
+
+  o <- .own(o, "obs")
   .blq <- blq
   .lloq <- lloq
   .alq <- alq

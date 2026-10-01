@@ -58,6 +58,7 @@ predcorrect.tidyvpcobj <- function(o, pred, data = o$data, log = FALSE, ...) {
     stop("No pred specified")
   }
 
+  o <- .own(o, c("obs", "sim"))
   stratbin <- o$.stratbin # create loess predcorrect argument in function if want to use below stop because binless comes after predcorrect
   # if (is.null(stratbin)) {
   #     stop("Need to specify binning before pred correction. For binless method set argument loess.ypc = TRUE.")

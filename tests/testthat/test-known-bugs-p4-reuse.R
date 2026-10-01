@@ -66,28 +66,16 @@ test_that("known bug RO2: censoring() one branch leaves another branch built fro
     vpcstats()
   s_b1 <- vpcstats(b1)
 
-  expect_known_bug(
-    expect_equal(sum(b1$obs$blq), 0),
-    id = "RO2"
-  )
-  expect_known_bug(
-    expect_null(s_b1$pctblq),
-    id = "RO2"
-  )
-  expect_known_bug(
-    expect_equal(s_b1$stats, fresh$stats),
-    id = "RO2"
-  )
+  expect_equal(sum(b1$obs$blq), 0)
+  expect_null(s_b1$pctblq)
+  expect_equal(s_b1$stats, fresh$stats)
 })
 
 test_that("known bug RO2: censoring() a base leaves the base itself uncensored", {
   ru_quiet()
   base <- ru_base()
   censoring(base, blq = DV < 5, lloq = 5)
-  expect_known_bug(
-    expect_false(any(base$obs$blq)),
-    id = "RO2"
-  )
+  expect_false(any(base$obs$blq))
 })
 
 test_that("known bug RO2: a blq or lloq vector of the wrong length is an error", {
@@ -97,14 +85,8 @@ test_that("known bug RO2: a blq or lloq vector of the wrong length is an error",
   n <- nrow(obs)
   # Neither length 1 nor nrow(obs): today the vector is recycled silently.
   short_blq <- obs$DV[1:275] < 5
-  expect_known_bug(
-    expect_error(censoring(base, blq = short_blq, lloq = 5)),
-    id = "RO2"
-  )
-  expect_known_bug(
-    expect_error(suppressWarnings(censoring(base, blq = DV < 5, lloq = c(5, 6, 7)))),
-    id = "RO2"
-  )
+  expect_error(censoring(base, blq = short_blq, lloq = 5))
+  expect_error(suppressWarnings(censoring(base, blq = DV < 5, lloq = c(5, 6, 7))))
   # Control: lengths 1 and nrow(obs) stay valid.
   expect_error(censoring(base, blq = obs$DV < 5, lloq = rep(5, n)), NA)
 })
@@ -124,20 +106,14 @@ test_that("known bug RO3: a second predcorrect() on the same base leaves the fir
     vpcstats()
   s_lin <- vpcstats(o_lin)
 
-  expect_known_bug(
-    expect_equal(s_lin$stats, fresh$stats),
-    id = "RO3"
-  )
+  expect_equal(s_lin$stats, fresh$stats)
 })
 
 test_that("known bug RO3: predcorrect() on a base does not add ypc to the base", {
   ru_quiet()
   base <- ru_base() %>% ru_jenks()
   predcorrect(base)
-  expect_known_bug(
-    expect_false("ypc" %in% names(base$obs)),
-    id = "RO3"
-  )
+  expect_false("ypc" %in% names(base$obs))
 })
 
 # ---- RO4: binning() on a shared base ---------------------------------------
@@ -151,10 +127,7 @@ test_that("known bug RO4: a second binning() on the same base leaves the first o
   o1 <- binning(base, bin = "jenks", nbins = 3, by.strata = FALSE)
   binning(base, bin = "jenks", nbins = 8, by.strata = FALSE)
 
-  expect_known_bug(
-    expect_equal(bininfo(o1), bininfo(mk(3))),
-    id = "RO4"
-  )
+  expect_equal(bininfo(o1), bininfo(mk(3)))
 })
 
 test_that("known bug RO4: a second binning() on the same base leaves the first plot's bin boundaries unchanged", {
@@ -169,10 +142,7 @@ test_that("known bug RO4: a second binning() on the same base leaves the first p
 
   after <- ru_rect_layers(vpcplot(o1, show.boundaries = TRUE))
   before <- ru_rect_layers(vpcplot(fresh, show.boundaries = TRUE))
-  expect_known_bug(
-    expect_equal(after, before),
-    id = "RO4"
-  )
+  expect_equal(after, before)
 })
 
 # ---- RO5 (+PC6): binless vpcstats() with BLQ on a shared base --------------
@@ -198,10 +168,7 @@ test_that("known bug RO5: a binless BLQ vpcstats() leaves a later binned VPC fro
   fresh <- ru_base_blq() %>%
     binning(bin = NTIME) %>%
     vpcstats()
-  expect_known_bug(
-    expect_equal(reused$stats, fresh$stats),
-    id = "RO5"
-  )
+  expect_equal(reused$stats, fresh$stats)
 })
 
 test_that("known bug RO5: a binless BLQ vpcstats() leaves a later prediction-corrected VPC from the same base unchanged", {
@@ -216,10 +183,7 @@ test_that("known bug RO5: a binless BLQ vpcstats() leaves a later prediction-cor
     ru_jenks() %>%
     predcorrect() %>%
     vpcstats()
-  expect_known_bug(
-    expect_equal(reused$stats, fresh$stats),
-    id = "RO5"
-  )
+  expect_equal(reused$stats, fresh$stats)
 })
 
 test_that("known bug RO5: a binless BLQ vpcstats() does not reorder the base's observed data", {
@@ -231,10 +195,32 @@ test_that("known bug RO5: a binless BLQ vpcstats() does not reorder the base's o
       binless(optimize = FALSE, lambda = c(2, 2, 2)) %>%
       vpcstats()
   )
-  expect_known_bug(
-    expect_identical(base$obs$x, x_before),
-    id = "RO5"
-  )
+  expect_identical(base$obs$x, x_before)
+})
+
+# ---- stratify() and vpcstats() on a shared base ----------------------------
+
+test_that("stratify() on a base does not add the stratification columns to the base", {
+  ru_quiet()
+  base <- ru_base()
+  before <- data.table::copy(base$obs)
+  stratify(base, ~GENDER)
+  expect_equal(base$obs, before)
+})
+
+test_that("vpcstats() of a BLQ pcVPC leaves the simdata of its input unchanged", {
+  ru_quiet()
+  obs <- ru_obs()
+  sim <- ru_sim()
+  obs$LLOQ <- sim$LLOQ <- 5
+  vpc <- observed(obs, x = NTIME, yobs = DV, pred = PRED) %>%
+    simulated(sim, ysim = DV) %>%
+    censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
+    binning(bin = "jenks", nbins = 5) %>%
+    predcorrect()
+  before <- data.table::copy(vpc$simdata)
+  suppressWarnings(vpcstats(vpc))
+  expect_equal(vpc$simdata, before)
 })
 
 # ---- PL10: vpcplot() modifies the caller's stats ---------------------------
@@ -247,10 +233,7 @@ test_that("known bug PL10: vpcplot(PI.identify.outlier = TRUE) does not add colu
   # data.table column names change by reference, so snapshot a copy
   before <- data.table::copy(names(v$stats))
   suppressWarnings(vpcplot(v, PI.identify.outlier = TRUE))
-  expect_known_bug(
-    expect_identical(names(v$stats), before),
-    id = "PL10"
-  )
+  expect_identical(names(v$stats), before)
 })
 
 test_that("known bug PL10: vpcplot(smooth = TRUE, PI.identify.outlier = TRUE) does not add columns to a binned object's stats", {
@@ -260,10 +243,7 @@ test_that("known bug PL10: vpcplot(smooth = TRUE, PI.identify.outlier = TRUE) do
     vpcstats()
   before <- data.table::copy(names(v$stats))
   suppressWarnings(vpcplot(v, smooth = TRUE, PI.identify.outlier = TRUE))
-  expect_known_bug(
-    expect_identical(names(v$stats), before),
-    id = "PL10"
-  )
+  expect_identical(names(v$stats), before)
 })
 
 # ---- PC2 (+RC2, RC3): binless after a correction ---------------------------

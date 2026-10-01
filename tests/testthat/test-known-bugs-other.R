@@ -90,14 +90,8 @@ test_that("known bug C11: vpcstats() leaves the sim data of a BLQ-censored pcVPC
   expect_equal(vpc$obs, before$obs)
 
   # vpcstats() adds a `blq` column to the caller's sim data by reference.
-  expect_known_bug(
-    expect_named(vpc$sim, names(before$sim)),
-    id = "C11"
-  )
-  expect_known_bug(
-    expect_equal(vpc$sim, before$sim),
-    id = "C11"
-  )
+  expect_named(vpc$sim, names(before$sim))
+  expect_equal(vpc$sim, before$sim)
 })
 
 test_that("known bug C11: vpcstats() leaves the sim data of a binless LOESS pcVPC unchanged", {
@@ -118,10 +112,7 @@ test_that("known bug C11: vpcstats() leaves the sim data of a binless LOESS pcVP
   expect_s3_class(res, "tidyvpcobj")
 
   # binlessfit() and .fitsim() add pred, l.ypc and the rqss fits to sim.
-  expect_known_bug(
-    expect_named(vpc$sim, names(before$sim)),
-    id = "C11"
-  )
+  expect_named(vpc$sim, names(before$sim))
 })
 
 test_that("known bug C12: a stratified continuous vpcplot(facet = TRUE) builds with a panel column per stratum", {

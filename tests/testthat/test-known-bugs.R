@@ -259,18 +259,12 @@ test_that("known bug B4: an ALQ-censored pcVPC leaves the binned object untouche
   # subject here). The ALQ block adds an `alq` column to the shared bin table
   # by reference and then removes `blq` instead of `alq`.
   pcvpc <- suppressWarnings(base %>% predcorrect(pred = PRED) %>% vpcstats())
-  expect_known_bug(
-    expect_named(base$.stratbin, "bin"),
-    id = "B4"
-  )
+  expect_named(base$.stratbin, "bin")
 
   # So the plain VPC from the same object, repeated, must still give the
   # hand values. Today it errors on the leftover `alq` column.
   again <- tryCatch(vpcstats(base), error = function(e) e)
-  expect_known_bug(
-    expect_equal(value_or_error(again, function(x) x$stats$y), expected_y),
-    id = "B4"
-  )
+  expect_equal(value_or_error(again, function(x) x$stats$y), expected_y)
 
   # With BLQ and ALQ censoring combined, the same two lines try to remove a
   # `blq` column that the BLQ block has already removed, and data.table warns

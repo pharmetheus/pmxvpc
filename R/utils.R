@@ -93,3 +93,20 @@ sdX <- function(data = data, y = y, by = x) {
 log_protected <- function(x) {
   ifelse(x < 1E-5, log(1E-4), log(x))
 }
+
+# data.table modifies by reference and the verbs return `update(o, ...)`, which
+# copies only the list: o$obs, o$sim, ... are shared with the input object. A
+# verb that writes to a component (`:=`, `set*()`) first takes its own copy of
+# that component with this helper. `what` names the components; missing ones
+# are skipped, and a list of data.tables (strat.split) is copied element-wise.
+.own <- function(o, what) {
+  for (nm in what) {
+    x <- o[[nm]]
+    if (data.table::is.data.table(x)) {
+      o[[nm]] <- data.table::copy(x)
+    } else if (is.list(x)) {
+      o[[nm]] <- lapply(x, data.table::copy)
+    }
+  }
+  o
+}

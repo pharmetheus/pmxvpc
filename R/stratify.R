@@ -91,6 +91,7 @@ stratify.tidyvpcobj <- function(o, formula, data = o$data, ...) {
     ))
   }
 
+  o <- .own(o, "obs")
   o$obs[, names(strat) := strat]
 
   strat.split <- split(o$obs, strat)

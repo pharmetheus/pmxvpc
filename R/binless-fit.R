@@ -48,6 +48,9 @@
   )
 
   if (!is.null(obs$blq) && any(obs$blq)) {
+    # setorder() and `:=` below must not reach the caller's tables.
+    obs <- copy(obs)
+    sim <- copy(sim)
     obs.fits[, blq := ifelse(y < lloq, TRUE, FALSE)]
     obs.fits[, y := ifelse(blq == TRUE, NA, y)]
   }

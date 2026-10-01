@@ -221,6 +221,7 @@ binning.tidyvpcobj <- function(o,
   } else {
     stop("Incorrect binning specification")
   }
+  o <- .own(o, "obs")
   o$obs[filter, bin := as.factor(j)]
   bin <- o$obs$bin
 
