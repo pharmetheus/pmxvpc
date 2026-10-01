@@ -32,13 +32,17 @@ to the "auto" option in PsN binning method.}
 
 \item{data}{Observed data supplied in \code{observed()} function}
 
-\item{xbin}{Character string indicating midpoint type for binning}
+\item{xbin}{Character string indicating midpoint type for binning: one of
+\code{"xmedian"} (default), \code{"xmean"}, \code{"xmin"},
+\code{"xmax"}, \code{"xmid"}, \code{"xleft"}, \code{"xright"} or
+\code{"xcenter"} (see \code{\link{bininfo}}). A numeric vector or a
+function is also accepted.}
 
 \item{centers}{Numeric vector of centers for binning. Use \code{bin = "centers"} if supplying centers}
 
 \item{breaks}{Numeric vector of breaks for binning. Use \code{bin = "breaks"} if supplying breaks}
 
-\item{nbins}{Numeric number indicating the number of bins to use}
+\item{nbins}{Positive whole number indicating the number of bins to use}
 
 \item{altx}{Unquoted variable name in observed data for alternative x-variable binning}
 

@@ -38,6 +38,12 @@ stratify.tidyvpcobj <- function(o, formula, data = o$data, ...) {
   if (!inherits(formula, "formula")) {
     stop("Expecting a formula")
   }
+  if (!is.null(o$vpc.method)) {
+    stop(
+      "stratify() must be called before binning() (or binless()): call stratify() first.",
+      call. = FALSE
+    )
+  }
   flist <- as.list(formula)
   if (length(flist) == 3) {
     lhs <- as.call(c(flist[[1]], flist[[2]]))
@@ -45,19 +51,19 @@ stratify.tidyvpcobj <- function(o, formula, data = o$data, ...) {
     if (flist[[2]] == as.symbol(".")) {
       lhsmf <- NULL
     } else {
-      lhsmf <- as.data.table(model.frame(lhs, data))
+      lhsmf <- as.data.table(model.frame(lhs, data, na.action = na.pass))
     }
     if (flist[[3]] == as.symbol(".")) {
       rhsmf <- NULL
     } else {
-      rhsmf <- as.data.table(model.frame(rhs, data))
+      rhsmf <- as.data.table(model.frame(rhs, data, na.action = na.pass))
     }
     if (is.null(lhsmf) && is.null(rhsmf)) {
       stop("Invalid stratification formula: no variables specified")
     }
     strat <- cbind(lhsmf, rhsmf)
   } else {
-    strat <- as.data.table(model.frame(formula, data))
+    strat <- as.data.table(model.frame(formula, data, na.action = na.pass))
   }
 
   reserved.names <- c(
@@ -67,6 +73,8 @@ stratify.tidyvpcobj <- function(o, formula, data = o$data, ...) {
     "pred",
     "blq",
     "lloq",
+    "alq",
+    "uloq",
     "repl",
     "bin",
     "xbin",
@@ -89,6 +97,19 @@ stratify.tidyvpcobj <- function(o, formula, data = o$data, ...) {
       "The names of used for stratification must not include: ",
       paste0(reserved.names, collapse = ", ")
     ))
+  }
+
+  has.na <- vapply(strat, anyNA, logical(1))
+  if (any(has.na)) {
+    stop(
+      sprintf(
+        "The stratification variable%s %s contain%s missing values (NA). Remove or recode them before stratify().",
+        if (sum(has.na) > 1) "s" else "",
+        paste0("`", names(strat)[has.na], "`", collapse = ", "),
+        if (sum(has.na) > 1) "" else "s"
+      ),
+      call. = FALSE
+    )
   }
 
   o <- .own(o, "obs")

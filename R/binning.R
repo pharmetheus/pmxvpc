@@ -12,10 +12,14 @@
 #'   name if binning on x-variable. "kmeans" option for this argument is similar
 #'   to the "auto" option in PsN binning method.
 #' @param data Observed data supplied in \code{observed()} function
-#' @param xbin Character string indicating midpoint type for binning
+#' @param xbin Character string indicating midpoint type for binning: one of
+#'   \code{"xmedian"} (default), \code{"xmean"}, \code{"xmin"},
+#'   \code{"xmax"}, \code{"xmid"}, \code{"xleft"}, \code{"xright"} or
+#'   \code{"xcenter"} (see \code{\link{bininfo}}). A numeric vector or a
+#'   function is also accepted.
 #' @param centers Numeric vector of centers for binning. Use \code{bin = "centers"} if supplying centers
 #' @param breaks Numeric vector of breaks for binning. Use \code{bin = "breaks"} if supplying breaks
-#' @param nbins Numeric number indicating the number of bins to use
+#' @param nbins Positive whole number indicating the number of bins to use
 #' @param altx  Unquoted variable name in observed data for alternative x-variable binning
 #' @param stratum List indicating the name of stratification variable and level if using different binning methods by strata
 #' @param by.strata Logical indicating whether binning should be performed by strata
@@ -79,6 +83,20 @@ binning.tidyvpcobj <- function(o,
 
   # If xbin is numeric, then that is the bin
   xbin <- rlang::eval_tidy(rlang::enquo(xbin), data)
+  if (is.character(xbin)) {
+    xbin.choices <- c(
+      "xmedian", "xmean", "xmin", "xmax", "xmid", "xleft", "xright", "xcenter"
+    )
+    if (length(xbin) != 1 || !xbin %in% xbin.choices) {
+      stop(
+        "xbin must be one of ",
+        paste0('"', xbin.choices, '"', collapse = ", "),
+        ", a numeric vector or a function; not ",
+        paste0('"', utils::head(xbin, 3), '"', collapse = ", "),
+        call. = FALSE
+      )
+    }
+  }
   if (is.numeric(xbin)) {
     if (length(xbin) != nrow(o$obs)) {
       stop("A numeric xbin be of length equal to the number of observations")
@@ -103,6 +121,7 @@ binning.tidyvpcobj <- function(o,
 
   if (!missing(nbins)) {
     nbins <- rlang::eval_tidy(rlang::enquo(nbins), data)
+    pmxvpc:::.check_nbins_value(nbins)
     if (
       is.numeric(nbins) && !is.null(o$strat) && (length(nbins) == nrow(o$strat))
     ) {
@@ -125,9 +144,25 @@ binning.tidyvpcobj <- function(o,
     if (!by.strata) {
       stop("by.strata must be TRUE when stratum is specified")
     }
+    if (is.null(names(stratum)) || any(!names(stratum) %in% names(o$strat))) {
+      stop(
+        "stratum must be a named list of stratification variables (",
+        paste0(names(o$strat), collapse = ", "), "); got: ",
+        paste0(names(stratum), collapse = ", "),
+        call. = FALSE
+      )
+    }
     filter <- copy(o$strat)[, keep := FALSE]
     filter[as.data.table(stratum), keep := TRUE, on = names(stratum)]
     filter <- filter$keep
+    if (!any(filter)) {
+      stop(
+        "No observations match the stratum level(s) ",
+        paste0(names(stratum), " = ", vapply(stratum, function(l) paste(l, collapse = "/"), ""), collapse = ", "),
+        ". Check the spelling of the stratum level(s).",
+        call. = FALSE
+      )
+    }
   } else {
     filter <- rep(TRUE, nrow(o$obs)) # Keep all
   }

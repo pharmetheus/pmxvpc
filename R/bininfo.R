@@ -31,6 +31,8 @@ bininfo.tidyvpcobj <- function(o, by.strata = o$bin.by.strata, ...) {
   x <- xmin <- xmax <- bin <- NULL
 
   f1 <- function(x) {
+    # median() returns an integer or a double depending on the group size
+    x <- as.numeric(x)
     nobs <- sum(!is.na(x))
     xmedian <- median(x, na.rm = TRUE)
     xmean <- mean(x, na.rm = TRUE)

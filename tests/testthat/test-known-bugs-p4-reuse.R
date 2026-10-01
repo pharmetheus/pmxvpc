@@ -462,10 +462,7 @@ test_that("known bug PL1: with qpred = c(0.5, 0.05, 0.95) only.median draws the 
   y_of <- function(q) sort(v$stats[qname == q, y])
 
   # equivalently: the levels are ordered ascending
-  expect_known_bug(
-    expect_identical(levels(v$stats$qname), c("q0.05", "q0.5", "q0.95")),
-    id = "PL1"
-  )
+  expect_identical(levels(v$stats$qname), c("q0.05", "q0.5", "q0.95"))
 
   # The observed-statistic lines of the plot are the layers with a y and a
   # linetype column.
@@ -478,16 +475,10 @@ test_that("known bug PL1: with qpred = c(0.5, 0.05, 0.95) only.median draws the 
     sort(unique(unlist(ys)))
   }
 
-  expect_known_bug(
-    expect_equal(line_y(vpcplot(v, only.median = TRUE)), y_of("q0.5")),
-    id = "PL1"
-  )
-  expect_known_bug(
-    expect_equal(
-      line_y(vpcplot(v, only.outer.pcnl = TRUE)),
-      sort(c(y_of("q0.05"), y_of("q0.95")))
-    ),
-    id = "PL1"
+  expect_equal(line_y(vpcplot(v, only.median = TRUE)), y_of("q0.5"))
+  expect_equal(
+    line_y(vpcplot(v, only.outer.pcnl = TRUE)),
+    sort(c(y_of("q0.05"), y_of("q0.95")))
   )
 })
 
@@ -504,14 +495,8 @@ test_that("known bug RO8: stratify() on a column named alq or uloq is an error, 
 
   # control: blq is reserved already
   expect_error(stratify(base, ~blq), "must not include")
-  expect_known_bug(
-    expect_error(stratify(base, ~alq), "must not include"),
-    id = "RO8"
-  )
-  expect_known_bug(
-    expect_error(stratify(base, ~uloq), "must not include"),
-    id = "RO8"
-  )
+  expect_error(stratify(base, ~alq), "must not include")
+  expect_error(stratify(base, ~uloq), "must not include")
 })
 
 # ---- AE4 / PL2: size.sim.stat ----------------------------------------------

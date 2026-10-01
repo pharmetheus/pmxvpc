@@ -33,13 +33,33 @@ cut_at <- function(breaks) {
   function(x, ..., right = FALSE) {
     breaks <- pmxvpc:::.resolve_breaks(breaks, ...)
     breaks <- sort(unique(breaks))
-    if (min(x) < min(breaks)) {
-      breaks <- c(min(x), breaks)
+    if (!is.null(dim(x))) {
+      x <- as.vector(x)
     }
-    if (max(x) > max(breaks)) {
-      breaks <- c(breaks, max(x))
+    # Bins are (floor, ceiling]: a value on a break goes to the lower bin,
+    # whatever the other values are. Values below the first break form the
+    # first bin, which also includes its lower edge, and values above the last
+    # break form the last bin.
+    g <- findInterval(x, breaks, left.open = TRUE)
+    ng <- length(breaks)
+    lo <- c(min(x, na.rm = TRUE), breaks)
+    hi <- c(breaks, max(x, na.rm = TRUE))
+    # Labels, as cut() would make them (3 significant digits, more if needed
+    # to tell the bins apart).
+    present <- sort(unique(g[!is.na(g)]))
+    for (dig in 3:15) {
+      lab <- paste0(
+        ifelse(present == 0, "[", "("),
+        formatC(lo[present + 1], digits = dig, width = 1),
+        ",",
+        formatC(hi[present + 1], digits = dig, width = 1),
+        "]"
+      )
+      if (!anyDuplicated(lab)) {
+        break
+      }
     }
-    as.character(cut(x, breaks, include.lowest = TRUE, right = right))
+    lab[match(g, present)]
   }
 }
 
@@ -66,7 +86,9 @@ bin_by_ntile <- function(nbins) {
 
     # Mimic the function from dplyr
     len <- sum(!is.na(x))
-    r <- rank(x, ties.method = "first", na.last = "keep")
+    # Tied x values stay together (the first of them decides the bin), so the
+    # result does not depend on the row order.
+    r <- rank(x, ties.method = "min", na.last = "keep")
     as.integer(floor(nbins * (r - 1) / len + 1))
   }
 }
@@ -283,16 +305,30 @@ check_order <- function(obs, sim, tol = 1e-5) {
     if (any(is.na(nbins$nbins))) {
       stop("nbins cannot contain missing values")
     }
+    pmxvpc:::.check_nbins_value(nbins$nbins)
     keycols <- setdiff(names(nbins), "nbins")
     setkeyv(nbins, keycols)
   } else if (is.numeric(nbins) && length(nbins) == 1) {
     if (any(is.na(nbins))) {
       stop("nbins cannot contain missing values")
     }
+    pmxvpc:::.check_nbins_value(nbins)
   } else {
     stop("nbins must be a numeric vector of length 1 or data.frame")
   }
   nbins
+}
+
+# Internal function: the number of bins is a positive whole number.
+.check_nbins_value <- function(nbins) {
+  if (!is.numeric(nbins) || any(!is.finite(nbins)) ||
+    any(nbins < 1) || any(nbins != round(nbins))) {
+    stop("nbins must be a positive whole number (number of bins), not ",
+      paste(utils::head(unique(nbins), 3), collapse = ", "),
+      call. = FALSE
+    )
+  }
+  invisible(nbins)
 }
 
 # Internal function

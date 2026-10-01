@@ -53,9 +53,41 @@ observed.data.frame <- function(o,
   blq <- rlang::eval_tidy(rlang::enquo(blq), data)
   alq <- rlang::eval_tidy(rlang::enquo(alq), data)
 
+  n <- nrow(data)
+  .checkLength(x, "x", n, allow.null = TRUE)
+  .checkLength(yobs, "yobs", n)
+  .checkLength(pred, "pred", n, allow.null = TRUE)
+  .checkLength(blq, "blq", n, allow.null = TRUE)
+  .checkLength(alq, "alq", n, allow.null = TRUE)
+  .checkLength(lloq, "lloq", n, allow.scalar = TRUE)
+  .checkLength(uloq, "uloq", n, allow.scalar = TRUE)
+
   obs <- data.table(x, y = yobs, blq, lloq, alq, uloq)
 
   o <- structure(list(data = data), class = "tidyvpcobj")
   o <- update(o, obs = obs, pred = pred, lnDV = logDV)
   censoring(o)
+}
+
+# Internal: an argument of observed() must have one value per row of the
+# observed data (or, where allow.scalar, a single value).
+.checkLength <- function(value, name, n, allow.null = FALSE, allow.scalar = FALSE) {
+  if (is.null(value)) {
+    if (allow.null) {
+      return(invisible(TRUE))
+    }
+    stop(sprintf("`%s` must be specified.", name), call. = FALSE)
+  }
+  len <- NROW(value)
+  if (len == n || (allow.scalar && len == 1)) {
+    return(invisible(TRUE))
+  }
+  stop(
+    sprintf(
+      "`%s` has length %d but the observed data has %d rows; it must have %s.",
+      name, len, n,
+      if (allow.scalar) sprintf("length 1 or %d", n) else sprintf("length %d", n)
+    ),
+    call. = FALSE
+  )
 }

@@ -45,6 +45,8 @@ vpcstats.tidyvpcobj <- function(o,
 
   stopifnot(method$method %in% c("binless", "binning"))
   stopifnot(length(qpred) == 3)
+  # The plot and the qname levels assume ascending percentiles.
+  qpred <- sort(qpred)
 
   repl <- ypc <- y <- x <- blq <- lloq <- alq <- uloq <- .cens <- NULL
   . <- list
@@ -58,6 +60,20 @@ vpcstats.tidyvpcobj <- function(o,
   stratbin <- o$.stratbin
   xbin <- o$xbin
   strat <- o$strat
+
+  if (type == "continuous") {
+    for (v in list(list("observed", obs$y), list("simulated", sim$y))) {
+      if (is.factor(v[[2]]) || is.character(v[[2]])) {
+        stop(
+          sprintf(
+            "The %s y-variable is a %s: a continuous VPC needs a numeric variable. Convert it with as.numeric(), or use vpc.type = \"categorical\" for categories.",
+            v[[1]], if (is.factor(v[[2]])) "factor" else "character vector"
+          ),
+          call. = FALSE
+        )
+      }
+    }
+  }
 
   if (method$method == "binless" && type == "continuous") {
     o <- pmxvpc:::binlessaugment(

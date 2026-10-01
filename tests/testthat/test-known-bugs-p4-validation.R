@@ -77,27 +77,21 @@ test_that("known bug PL5: a factor or character DV in a continuous VPC is an err
 
   # Today the factor DV is analysed through its integer codes, silently (the
   # observed median of the codes is 233 against a simulated 61.7).
-  expect_known_bug(
-    kv_expect_error(
-      observed(obs, x = TIME, yobs = DVF) %>%
-        simulated(sim, ysim = DV) %>%
-        binning(bin = NTIME) %>%
-        vpcstats(),
-      regexp = "factor"
-    ),
-    id = "PL5"
+  kv_expect_error(
+    observed(obs, x = TIME, yobs = DVF) %>%
+      simulated(sim, ysim = DV) %>%
+      binning(bin = NTIME) %>%
+      vpcstats(),
+    regexp = "factor"
   )
   # Today the character DV fails in vpcstats() with "non-numeric argument to
   # binary operator".
-  expect_known_bug(
-    kv_expect_error(
-      observed(obs, x = TIME, yobs = DVC) %>%
-        simulated(sim, ysim = DV) %>%
-        binning(bin = NTIME) %>%
-        vpcstats(),
-      regexp = "character"
-    ),
-    id = "PL5"
+  kv_expect_error(
+    observed(obs, x = TIME, yobs = DVC) %>%
+      simulated(sim, ysim = DV) %>%
+      binning(bin = NTIME) %>%
+      vpcstats(),
+    regexp = "character"
   )
 })
 
@@ -119,40 +113,25 @@ test_that("known bug PL6: observed() rejects arguments of the wrong length", {
   expect_gt(nrow(obs), 5)
 
   # Today pred = 1:5 is stored untouched and later recycled into a pcVPC.
-  expect_known_bug(
-    kv_expect_error(
-      observed(obs, x = TIME, yobs = DV, pred = 1:5),
-      regexp = "pred"
-    ),
-    id = "PL6"
+  kv_expect_error(
+    observed(obs, x = TIME, yobs = DV, pred = 1:5),
+    regexp = "pred"
   )
-  expect_known_bug(
-    kv_expect_error(
-      observed(obs, x = TIME[1:5], yobs = DV),
-      regexp = "\\bx\\b"
-    ),
-    id = "PL6"
+  kv_expect_error(
+    observed(obs, x = TIME[1:5], yobs = DV),
+    regexp = "\\bx\\b"
   )
-  expect_known_bug(
-    kv_expect_error(
-      observed(obs, x = TIME, yobs = DV[1:5]),
-      regexp = "yobs"
-    ),
-    id = "PL6"
+  kv_expect_error(
+    observed(obs, x = TIME, yobs = DV[1:5]),
+    regexp = "yobs"
   )
-  expect_known_bug(
-    kv_expect_error(
-      observed(obs, x = TIME, yobs = DV, blq = DV < 5, lloq = rep(5, 5)),
-      regexp = "lloq"
-    ),
-    id = "PL6"
+  kv_expect_error(
+    observed(obs, x = TIME, yobs = DV, blq = DV < 5, lloq = rep(5, 5)),
+    regexp = "lloq"
   )
-  expect_known_bug(
-    kv_expect_error(
-      observed(obs, x = TIME, yobs = DV, alq = DV > 50, uloq = rep(50, 5)),
-      regexp = "uloq"
-    ),
-    id = "PL6"
+  kv_expect_error(
+    observed(obs, x = TIME, yobs = DV, alq = DV > 50, uloq = rep(50, 5)),
+    regexp = "uloq"
   )
 })
 
@@ -171,18 +150,12 @@ test_that("known bug PL6: simulated() needs ysim and a whole number of replicate
   vpc <- observed(obs, x = TIME, yobs = DV)
 
   # Today: "object '' not found".
-  expect_known_bug(
-    kv_expect_error(simulated(vpc, sim), regexp = "ysim"),
-    id = "PL6"
-  )
+  kv_expect_error(simulated(vpc, sim), regexp = "ysim")
   # Rows that are not a whole multiple of the observed rows: today the
   # replicate numbers are silently recycled.
-  expect_known_bug(
-    kv_expect_error(
-      suppressWarnings(simulated(vpc, sim[seq_len(nrow(obs) * 3 + 7)], ysim = DV)),
-      regexp = "multiple|replicate"
-    ),
-    id = "PL6"
+  kv_expect_error(
+    suppressWarnings(simulated(vpc, sim[seq_len(nrow(obs) * 3 + 7)], ysim = DV)),
+    regexp = "multiple|replicate"
   )
 })
 
@@ -289,26 +262,19 @@ test_that("known bug AE10: simulated() errors with one replicate", {
   obs <- kv_obs()
   sim <- kv_sim(nrep = 1)
   expect_equal(nrow(sim), nrow(obs))
-  expect_known_bug(
-    kv_expect_error(
-      observed(obs, x = TIME, yobs = DV) %>% simulated(sim, ysim = DV),
-      regexp = "replicate"
-    ),
-    id = "AE10"
+  kv_expect_error(
+    observed(obs, x = TIME, yobs = DV) %>% simulated(sim, ysim = DV),
+    regexp = "replicate"
   )
 })
 
 test_that("known bug AE10: simulated() warns with 2 to 19 replicates and not with 20", {
+  # The suite switches the warning off (setup-options.R); turn it on here.
+  withr::local_options(pmxvpc.min_replicates_warning = TRUE)
   obs <- kv_obs()
   vpc <- observed(obs, x = TIME, yobs = DV)
-  expect_known_bug(
-    expect_warning(simulated(vpc, kv_sim(nrep = 5), ysim = DV), regexp = "replicate"),
-    id = "AE10"
-  )
-  expect_known_bug(
-    expect_warning(simulated(vpc, kv_sim(nrep = 19), ysim = DV), regexp = "replicate"),
-    id = "AE10"
-  )
+  expect_warning(simulated(vpc, kv_sim(nrep = 5), ysim = DV), regexp = "replicate")
+  expect_warning(simulated(vpc, kv_sim(nrep = 19), ysim = DV), regexp = "replicate")
   # Control: 20 replicates are enough.
   expect_no_warning(simulated(vpc, kv_sim(nrep = 20), ysim = DV))
 })
@@ -340,10 +306,7 @@ test_that("known bug BN1: binning(bin = 'ntile') puts rows with the same x in th
   vpc <- bn1_vpc()
   bins_per_x <- vpc$obs[, .(nbin = data.table::uniqueN(bin)), by = x]
   # Today x = 2, 3 and 5 straddle a bin boundary (rank ties.method = "first").
-  expect_known_bug(
-    expect_equal(bins_per_x$nbin, rep(1L, 6)),
-    id = "BN1"
-  )
+  expect_equal(bins_per_x$nbin, rep(1L, 6))
 })
 
 test_that("known bug BN1: ntile statistics do not depend on the row order", {
@@ -351,10 +314,7 @@ test_that("known bug BN1: ntile statistics do not depend on the row order", {
   perm <- sample(20)
   a <- suppressWarnings(vpcstats(bn1_vpc()))
   b <- suppressWarnings(vpcstats(bn1_vpc(perm)))
-  expect_known_bug(
-    expect_equal(a$stats, b$stats),
-    id = "BN1"
-  )
+  expect_equal(a$stats, b$stats)
 })
 
 # ---- BN2: bins are (floor, ceiling], the first including its lower edge -----
@@ -371,29 +331,20 @@ bn2_bins <- function(breaks, x) {
 test_that("known bug BN2: a value on a break goes to the lower bin", {
   # Bins [1, 2], (2, 4], (4, 5]: 2 is in the first bin, 4 in the second.
   # Today 2 and 4 both go to the upper bin: [1, 2) [2, 4) [2, 4) [4, 5] [4, 5].
-  expect_known_bug(
-    expect_equal(bn2_bins(c(2, 4), c(1, 2, 3, 4, 5)), c(1, 1, 2, 2, 3)),
-    id = "BN2"
-  )
+  expect_equal(bn2_bins(c(2, 4), c(1, 2, 3, 4, 5)), c(1, 1, 2, 2, 3))
 })
 
 test_that("known bug BN2: the bin of a value on a break does not depend on the other values", {
   # Bins [2, 2], (2, 4]: 2 is in the first bin and 3 and 4 in the second.
   # Today 4 moves to the lower bin when no value exceeds it: the single bin
   # [2, 4] holds all three.
-  expect_known_bug(
-    expect_equal(bn2_bins(c(2, 4), c(2, 3, 4)), c(1, 2, 2)),
-    id = "BN2"
-  )
+  expect_equal(bn2_bins(c(2, 4), c(2, 3, 4)), c(1, 2, 2))
   # The shared values 2, 3 and 4 are assigned alike with 1 and 5 added: 2 on
   # its own, 3 and 4 together.
   with_extra <- bn2_bins(c(2, 4), c(1, 2, 3, 4, 5))[2:4]
-  expect_known_bug(
-    expect_equal(
-      match(with_extra, unique(with_extra)),
-      bn2_bins(c(2, 4), c(2, 3, 4))
-    ),
-    id = "BN2"
+  expect_equal(
+    match(with_extra, unique(with_extra)),
+    bn2_bins(c(2, 4), c(2, 3, 4))
   )
 })
 
@@ -405,16 +356,13 @@ test_that("known bug BN3: NA in a stratification variable is a clear error", {
   sim <- kv_sim()
   # Today: "Column 7 ['GENDER'] is a data.frame or data.table; malformed
   # data.table."
-  expect_known_bug(
-    kv_expect_error(
-      suppressWarnings(
-        observed(obs, x = TIME, yobs = DV) %>%
-          simulated(sim, ysim = DV) %>%
-          stratify(~GENDER)
-      ),
-      regexp = "(NA|missing).*GENDER|GENDER.*(NA|missing)"
+  kv_expect_error(
+    suppressWarnings(
+      observed(obs, x = TIME, yobs = DV) %>%
+        simulated(sim, ysim = DV) %>%
+        stratify(~GENDER)
     ),
-    id = "BN3"
+    regexp = "(NA|missing).*GENDER|GENDER.*(NA|missing)"
   )
 })
 
@@ -536,12 +484,9 @@ test_that("known bug BN7: a stratum level that does not exist is an error", {
     simulated(kv_sim(), ysim = DV) %>%
     stratify(~GENDER)
   # Today binning() returns silently with no bin assigned.
-  expect_known_bug(
-    kv_expect_error(
-      binning(vpc, stratum = list(GENDER = "X"), bin = "ntile", nbins = 3),
-      regexp = "stratum|level|GENDER"
-    ),
-    id = "BN7"
+  kv_expect_error(
+    binning(vpc, stratum = list(GENDER = "X"), bin = "ntile", nbins = 3),
+    regexp = "stratum|level|GENDER"
   )
 })
 
@@ -559,19 +504,10 @@ test_that("known bug BN8: invalid nbins and xbin are errors at binning() time", 
   vpc <- observed(kv_obs(), x = TIME, yobs = DV) %>%
     simulated(kv_sim(), ysim = DV)
   # Today nbins = 0 gives one bin and nbins = 2.5 gives three bins.
-  expect_known_bug(
-    kv_expect_error(binning(vpc, bin = "ntile", nbins = 0), regexp = "nbins"),
-    id = "BN8"
-  )
-  expect_known_bug(
-    kv_expect_error(binning(vpc, bin = "ntile", nbins = 2.5), regexp = "nbins"),
-    id = "BN8"
-  )
+  kv_expect_error(binning(vpc, bin = "ntile", nbins = 0), regexp = "nbins")
+  kv_expect_error(binning(vpc, bin = "ntile", nbins = 2.5), regexp = "nbins")
   # Today "median" (a typo of "xmedian") is only caught in vpcstats().
-  expect_known_bug(
-    kv_expect_error(binning(vpc, bin = "ntile", nbins = 4, xbin = "median"), regexp = "xbin"),
-    id = "BN8"
-  )
+  kv_expect_error(binning(vpc, bin = "ntile", nbins = 4, xbin = "median"), regexp = "xbin")
 })
 
 test_that("known bug BN9: stratify() after binning() is a clear error", {
@@ -580,10 +516,7 @@ test_that("known bug BN9: stratify() after binning() is a clear error", {
     binning(bin = NTIME)
   # Today stratify() succeeds and vpcstats() fails with "some columns are not
   # in the data.table: GENDER".
-  expect_known_bug(
-    kv_expect_error(stratify(vpc, ~GENDER), regexp = "stratify\\(\\).*before.*binning\\(\\)"),
-    id = "BN9"
-  )
+  kv_expect_error(stratify(vpc, ~GENDER), regexp = "stratify\\(\\).*before.*binning\\(\\)")
 })
 
 # ---- RC1: npde() simulated npd and npde match their own observation ----------
