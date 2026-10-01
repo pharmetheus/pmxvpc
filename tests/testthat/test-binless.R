@@ -180,13 +180,24 @@ test_that("stratified binless chooses each stratum's lambda at the minimum of it
 })
 
 test_that("with optimize = FALSE no smoothing parameter is searched for", {
-  # optimize() is the last step of every search; make it fail loudly.
-  local_mocked_bindings(
-    optimize = function(...) stop("an optimiser ran"),
-    .package = "pmxvpc"
-  )
+  # optimize() is the last step of every search; make it fail loudly. trace()
+  # is used rather than local_mocked_bindings(), which needs testthat >= 3.1.7
+  # (CI has an older one).
+  suppressMessages(trace(
+    "optimize",
+    tracer = quote(stop("an optimiser ran")),
+    where = asNamespace("pmxvpc"), print = FALSE
+  ))
+  withr::defer(suppressMessages(
+    untrace("optimize", where = asNamespace("pmxvpc"))
+  ))
   base <- observed(bl_obs(), x = TIME, yobs = DV) %>%
     simulated(bl_sim(), ysim = DV)
+  # The trace is active: with optimize = TRUE the search does run.
+  expect_error(
+    suppressWarnings(base %>% binless(optimize = TRUE) %>% vpcstats()),
+    "an optimiser ran"
+  )
   expect_no_error(suppressWarnings(
     base %>% binless(optimize = FALSE, lambda = c(2, 3, 2)) %>% vpcstats()
   ))
