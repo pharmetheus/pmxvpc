@@ -1,17 +1,74 @@
+url: https://rpkgs-docs.pmx.one/pmxvpc/
 template:
-  params:
-    bootswatch: united
+  bootstrap: 5
+  light-switch: true
+home:
+  sidebar:
+    structure: [links, license, community, authors, dev]
 navbar:
-  structure:
-    left:  [home, reference, articles]
-    right: [github]
-    navbar:
   components:
-    home: ~
-    articles:
-     text: Vignettes
-     menu:
-     - text: Continuous VPC
-       href: articles/tidyvpc_cont.html
-     - text: Categorical VPC
-       href: articles/tidyvpc_cat.html
+    back_to_versions:
+      text: "All Versions"
+      href: ../
+      icon: fa-arrow-left
+  structure:
+    left:  [intro, reference, articles, tutorials, news]
+    right: [back_to_versions, search, github, lightswitch]
+articles:
+- title: Tutorials
+  navbar: ~
+  contents:
+  - Part1-quick-start
+  - Part2-walkthrough
+- title: Deep dives
+  navbar: Deep dives
+  contents:
+  - Part3-deep-dive-rcVPC
+reference:
+- title: Workflow
+  desc: Describe the data, calculate the VPC statistics and inspect the result.
+  contents:
+  - generics
+  - observed
+  - simulated
+  - vpcstats
+  - print.tidyvpcobj
+  - check_order
+- title: Binning
+  desc: Bin the independent variable.
+  contents:
+  - binning
+  - binningfunctions
+  - bininfo
+  - applyPMXbins
+- title: Binless VPCs
+  contents:
+  - binless
+- title: Corrections
+  desc: Prediction and reference correction.
+  contents:
+  - predcorrect
+  - nopredcorrect
+  - refcorrect
+  - norefcorrect
+  - refcorrectCFB
+  - norefcorrectCFB
+- title: Censoring
+  contents:
+  - censoring
+- title: Stratification
+  contents:
+  - stratify
+- title: Plotting
+  contents:
+  - vpcplot
+- title: npde
+  contents:
+  - npde
+- title: Data
+  desc: Example data bundled with the package.
+  contents:
+  - obs_data
+  - sim_data
+  - obs_cat_data
+  - sim_cat_data
