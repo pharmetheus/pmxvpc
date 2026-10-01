@@ -268,10 +268,10 @@ vpcplot.tidyvpcobj <- function(x,
             alpha = alpha.sim.stat,
             col = NA
           ) +
-          ggplot2::geom_line(
-            ggplot2::aes(y = y, linetype = qname, color = qname),
-            linewidth = if (is.null(size.sim.stat)) 0.25 else size.sim.stat
-          )
+          do.call(ggplot2::geom_line, c(
+            list(mapping = ggplot2::aes(y = y, linetype = qname, color = qname)),
+            .lw(if (is.null(size.sim.stat)) 0.25 else size.sim.stat)
+          ))
 
         # Plot outliers
         if (PI.identify.outlier) {
@@ -448,10 +448,10 @@ vpcplot.tidyvpcobj <- function(x,
 
         # Add simulated percentiles
         g <- g +
-          ggplot2::geom_line(
-            ggplot2::aes(y = y, linetype = qname, color = qname),
-            linewidth = if (is.null(size.sim.stat)) 0.5 else size.sim.stat
-          )
+          do.call(ggplot2::geom_line, c(
+            list(mapping = ggplot2::aes(y = y, linetype = qname, color = qname)),
+            .lw(if (is.null(size.sim.stat)) 0.5 else size.sim.stat)
+          ))
 
         # Plot outliers
         if (PI.identify.outlier) {
@@ -625,12 +625,10 @@ vpcplot.tidyvpcobj <- function(x,
         }
 
         g <- g +
-          ggplot2::geom_rug(
-            data = boundaries,
-            ggplot2::aes(x = x),
-            sides = "t",
-            linewidth = 1
-          )
+          do.call(ggplot2::geom_rug, c(
+            list(data = boundaries, mapping = ggplot2::aes(x = x), sides = "t"),
+            .lw(1)
+          ))
       }
     }
 

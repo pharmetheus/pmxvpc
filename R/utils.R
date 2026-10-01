@@ -110,3 +110,14 @@ log_protected <- function(x) {
   }
   o
 }
+
+# Line width argument for ggplot2 geoms: ggplot2 3.4.0 renamed `size` to
+# `linewidth` for lines. Older versions (still in use) ignore `linewidth`, and
+# newer ones deprecate `size`, so pick the name the installed version expects.
+.lw <- function(width) {
+  if (utils::packageVersion("ggplot2") >= "3.4.0") {
+    list(linewidth = width)
+  } else {
+    list(size = width)
+  }
+}
