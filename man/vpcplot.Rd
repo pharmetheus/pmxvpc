@@ -26,7 +26,7 @@ vpcplot(x, ...)
   lty.obs.stat = c("dashed", "solid", "dashed"),
   color.sim.stat = c("lightgrey", "#F4ADAD", "lightgrey"),
   alpha.sim.stat = 0.4,
-  size.sim.stat = 0.5,
+  size.sim.stat = NULL,
   xlab = NA,
   ylab = NA,
   legend.position = "top",
@@ -123,8 +123,9 @@ continuous vpc. Default is \strong{c("lightgrey", "#F4ADAD", "lightgrey")}}
 the shaded confidence intervals for the simulated percentiles. Default is
 \strong{0.4}.}
 
-\item{size.sim.stat}{A number giving the width of the percentile lines, for
-both binning and binless continuous vpc. Default is \strong{0.5}.}
+\item{size.sim.stat}{A number giving the width of the percentile lines in a
+continuous vpc. Default \code{NULL} uses \strong{0.5} for binning and
+\strong{0.25} for binless.}
 
 \item{xlab}{A character label for the x-axis. To remove x-axis label set
 \code{xlab = NULL}}

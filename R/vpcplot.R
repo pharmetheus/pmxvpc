@@ -61,8 +61,9 @@
 #' @param color.sim.stat A character vector of colors for the percentiles and
 #'   the confidence intervals, from low to high of the simulated data for
 #'   continuous vpc. Default is \strong{c("lightgrey", "#F4ADAD", "lightgrey")}
-#' @param size.sim.stat A number giving the width of the percentile lines, for
-#'   both binning and binless continuous vpc. Default is \strong{0.5}.
+#' @param size.sim.stat A number giving the width of the percentile lines in a
+#'   continuous vpc. Default \code{NULL} uses \strong{0.5} for binning and
+#'   \strong{0.25} for binless.
 #' @param alpha.sim.stat A number between 0 and 1 giving the transparency of
 #'   the shaded confidence intervals for the simulated percentiles. Default is
 #'   \strong{0.4}.
@@ -134,7 +135,7 @@ vpcplot.tidyvpcobj <- function(x,
                                lty.obs.stat = c("dashed", "solid", "dashed"),
                                color.sim.stat = c("lightgrey", "#F4ADAD", "lightgrey"),
                                alpha.sim.stat = 0.4,
-                               size.sim.stat = 0.5,
+                               size.sim.stat = NULL,
                                xlab = NA,
                                ylab = NA,
                                legend.position = "top",
@@ -269,7 +270,7 @@ vpcplot.tidyvpcobj <- function(x,
           ) +
           ggplot2::geom_line(
             ggplot2::aes(y = y, linetype = qname, color = qname),
-            linewidth = size.sim.stat
+            linewidth = if (is.null(size.sim.stat)) 0.25 else size.sim.stat
           )
 
         # Plot outliers
@@ -449,7 +450,7 @@ vpcplot.tidyvpcobj <- function(x,
         g <- g +
           ggplot2::geom_line(
             ggplot2::aes(y = y, linetype = qname, color = qname),
-            linewidth = size.sim.stat
+            linewidth = if (is.null(size.sim.stat)) 0.5 else size.sim.stat
           )
 
         # Plot outliers
