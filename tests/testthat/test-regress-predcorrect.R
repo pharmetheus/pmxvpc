@@ -64,7 +64,7 @@ test_that("current output: predcorrect + binless, normal scale", {
   vpc <- predcorrect(vpc, pred = PRED)
   vpc <- binless(
     vpc,
-    optimize = FALSE, loess.ypc = TRUE, lambda = pc_lambda, span = pc_span
+    optimize = FALSE, lambda = pc_lambda, span = pc_span
   )
   vpc <- suppressWarnings(vpcstats(vpc))
 
@@ -81,7 +81,7 @@ test_that("current output: predcorrect + binless, log scale", {
   vpc <- predcorrect(vpc, pred = PRED, log = TRUE)
   vpc <- binless(
     vpc,
-    optimize = FALSE, loess.ypc = TRUE, lambda = pc_lambda, span = pc_span
+    optimize = FALSE, lambda = pc_lambda, span = pc_span
   )
   vpc <- suppressWarnings(vpcstats(vpc))
 

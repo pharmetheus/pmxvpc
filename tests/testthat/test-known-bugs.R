@@ -49,13 +49,12 @@ test_that("known bug B1: npde() numbers the replicates 1..nrep in the order of t
     DV = rep(10 * (1:6), 4) + as.vector(sapply(1:4, function(r) rep(c(e_time1[r], e_time2[r]), 3)))
   )
 
-  # Today npde() also warns "first element used of 'length.out' argument"
-  # (rep(..., len = nrow(NULL))); those warnings are set aside here.
-  res <- suppressWarnings(
+  # (npde() gives no warning here.)
+  res <-
     observed(obs, x = NULL, y = DV) %>%
-      simulated(sim, y = DV) %>%
-      npde(id = ID)
-  )
+    simulated(sim, y = DV) %>%
+    npde(id = ID)
+
 
   # The simulated rows are replicate 1 (rows 1-6), replicate 2 (rows 7-12), ...
   expect_equal(res$npdesim$iter, rep(1:4, each = 6))
@@ -140,7 +139,7 @@ test_that("known bug B3: rows with PRED <= 0 get an NA correction and a warning 
   # ypc = (mpred / pred) * y, NA where PRED <= 0:
   #   bin 1:  NA, NA, 5/2 * 4 = 10, 5/5 * 2 = 2, 6, 8, 5/10 * 12 = 6
   #   bin 10: 20/10 * 5 = 10, 20/20 * 6 = 6, 20/40 * 8 = 4
-  # (Today: 5/-1 * 3 = -15 and 5/0 * 1 = Inf.)
+  # (Not 5/-1 * 3 = -15 and 5/0 * 1 = Inf.)
   expected_obs_ypc <- c(NA, NA, 10, 2, 6, 8, 6, 10, 6, 4)
   # Replicate 1 has y = observed y, replicate 2 has y = 2 * observed y.
   expected_sim_ypc <- c(expected_obs_ypc, 2 * expected_obs_ypc)
@@ -160,7 +159,7 @@ test_that("known bug B3: rows with PRED <= 0 get an NA correction and a warning 
   )
   expect_equal(log_corrected$obs$ypc, c(9, 6, 7, 2, 6, 8, 7, 15, 6, -12))
 
-  # --- LOESS path: binless(loess.ypc = TRUE) ------------------------------
+  # --- LOESS path: binless() ------------------------------
   # PRED = TIME - 2 is linear in TIME: -1, 0, 1, ..., 8. A local quadratic
   # LOESS fit reproduces a linear function exactly, so lpred = pred at every
   # row (also if the PRED <= 0 rows are left out of the fit), and
@@ -180,7 +179,7 @@ test_that("known bug B3: rows with PRED <= 0 get an NA correction and a warning 
     observed(lobs, x = TIME, y = DV) %>%
       simulated(lsim, y = DV) %>%
       predcorrect(pred = PRED) %>%
-      binless(loess.ypc = TRUE) %>%
+      binless() %>%
       vpcstats()
   )
   # An error (known bug B5 below) appears as the "actual" value.
@@ -213,26 +212,38 @@ test_that("a bad PRED is warned about once: by predcorrect(), not again by binni
 
   # predcorrect() first, then the bins
   expect_equal(
-    n_pred_warnings(base %>% predcorrect(pred = PRED) %>% binning(bin = TIME)),
+    n_pred_warnings(
+      base %>%
+        predcorrect(pred = PRED) %>%
+        binning(bin = TIME)
+    ),
     1
   )
   # bins first: predcorrect() is the only place the correction is computed
   expect_equal(
-    n_pred_warnings(base %>% binning(bin = TIME) %>% predcorrect(pred = PRED)),
+    n_pred_warnings(
+      base %>%
+        binning(bin = TIME) %>%
+        predcorrect(pred = PRED)
+    ),
     1
   )
   # predcorrect() then the LOESS correction of binless(), before or after
   expect_equal(
     n_pred_warnings(
-      base %>% predcorrect(pred = PRED) %>%
-        binless(optimize = FALSE, lambda = c(2, 2, 2)) %>% vpcstats()
+      base %>%
+        predcorrect(pred = PRED) %>%
+        binless(optimize = FALSE, lambda = c(2, 2, 2)) %>%
+        vpcstats()
     ),
     1
   )
   expect_equal(
     n_pred_warnings(
-      base %>% binless(optimize = FALSE, lambda = c(2, 2, 2)) %>%
-        predcorrect(pred = PRED) %>% vpcstats()
+      base %>%
+        binless(optimize = FALSE, lambda = c(2, 2, 2)) %>%
+        predcorrect(pred = PRED) %>%
+        vpcstats()
     ),
     1
   )
@@ -274,11 +285,13 @@ test_that("known bug B4: an ALQ-censored pcVPC leaves the binned object untouche
   # A pcVPC from the same binned object (its other warnings are not the
   # subject here). The ALQ block adds an `alq` column to the shared bin table
   # by reference and then removes `blq` instead of `alq`.
-  pcvpc <- suppressWarnings(base %>% predcorrect(pred = PRED) %>% vpcstats())
+  pcvpc <- base %>%
+    predcorrect(pred = PRED) %>%
+    vpcstats()
   expect_named(base$.stratbin, "bin")
 
   # So the plain VPC from the same object, repeated, must still give the
-  # hand values. Today it errors on the leftover `alq` column.
+  # hand values (guards B4: no leftover `alq` column to fail on).
   again <- tryCatch(vpcstats(base), error = function(e) e)
   expect_equal(value_or_error(again, function(x) x$stats$y), expected_y)
 
@@ -294,7 +307,7 @@ test_that("known bug B4: an ALQ-censored pcVPC leaves the binned object untouche
   expect_equal(both_res$warnings, character())
 })
 
-test_that("known bug B5: binless(loess.ypc = TRUE) runs and corrects with the LOESS fit of PRED", {
+test_that("known bug B5: binless() runs and corrects with the LOESS fit of PRED", {
   # Same construction as the LOESS part of B3, with PRED = TIME + 1 > 0 at
   # every row. lpred = pred exactly (linear PRED), so l.ypc = y.
   lobs <- data.table::data.table(TIME = 1:10, PRED = (1:10) + 1)
@@ -309,7 +322,7 @@ test_that("known bug B5: binless(loess.ypc = TRUE) runs and corrects with the LO
       observed(lobs, x = TIME, y = DV) %>%
         simulated(lsim, y = DV) %>%
         predcorrect(pred = PRED) %>%
-        binless(loess.ypc = TRUE) %>%
+        binless() %>%
         vpcstats()
     ),
     error = function(e) e

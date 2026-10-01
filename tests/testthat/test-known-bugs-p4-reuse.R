@@ -83,7 +83,7 @@ test_that("known bug RO2: a blq or lloq vector of the wrong length is an error",
   obs <- ru_obs()
   base <- ru_base(obs)
   n <- nrow(obs)
-  # Neither length 1 nor nrow(obs): today the vector is recycled silently.
+  # Guards RO2: neither length 1 nor nrow(obs) is an error, not recycled.
   short_blq <- obs$DV[1:275] < 5
   expect_error(censoring(base, blq = short_blq, lloq = 5))
   expect_error(suppressWarnings(censoring(base, blq = DV < 5, lloq = c(5, 6, 7))))
@@ -262,8 +262,9 @@ test_that("known bug PC2: binless() after predcorrect() uses the LOESS correctio
   uncorrected <- fit(ru_base())
 
   # Decided behaviour: LOESS switched on automatically (as upstream 1.5.0), so
-  # the automatic fit equals the explicit loess.ypc = TRUE fit.
-  explicit <- fit(mk(), loess.ypc = TRUE)
+  # the automatic fit equals the fit with the deprecated loess.ypc = TRUE,
+  # which still works but warns.
+  expect_warning(explicit <- fit(mk(), loess.ypc = TRUE), "loess.ypc.*deprecated")
   expect_equal(auto, explicit)
   expect_false(isTRUE(all.equal(auto, uncorrected)))
 })
@@ -331,14 +332,14 @@ test_that("known bug RC3: refcorrect() without IDV correction keeps each simulat
   nrep <- nrow(d$sim) / nrow(d$obs)
 
   # (a) x = TIME. The reference times differ from the observed ones, and sim x
-  # is taken from the reference data today.
+  # is taken from the reference data.
   oa <- observed(d$obs, x = TIME, yobs = DV) %>%
     simulated(d$sim, ysim = DV) %>%
     refcorrect(refdata = d$ref, yref = DV, xref = TIME, ypred = PRED)
   expect_equal(oa$sim$x, rep(oa$obs$x, nrep))
 
   # (b) x is a transform of xref (the vignette pattern): obs x in days, sim x
-  # in hours today.
+  # in hours (guards RC3).
   ob <- observed(d$obs, x = TIME / 24, yobs = DV) %>%
     simulated(d$sim, ysim = DV) %>%
     refcorrect(refdata = d$ref, yref = DV, xref = TIME, ypred = PRED)
@@ -368,10 +369,11 @@ ru_rc_idv <- function() {
 test_that("known bug RC4: censoring() after refcorrect(IDV_refcorr = TRUE) flags exactly the rows below the limit", {
   ru_quiet()
   d <- ru_rc_idv()
-  # Today the first 32 flags of the 40-row data are recycled onto the 32
-  # remaining rows: 13 of 32 flags disagree with y < 5. Once censoring()
-  # checks the flag length, the call errors instead; either way the result is
-  # captured so that a failure is reported as a failed expectation.
+  # Guards RC4: the flags have the length of the 32 remaining rows (the
+  # first 32 flags of the 40-row data must not be recycled onto them). When
+  # censoring() checks the flag length, the call errors instead; either way
+  # the result is captured so that a failure is reported as a failed
+  # expectation.
   res <- tryCatch(
     {
       o <- d$mk() %>% censoring(blq = DV < 5, lloq = 5)

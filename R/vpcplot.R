@@ -157,7 +157,7 @@ vpcplot.tidyvpcobj <- function(x,
   # `...` is forwarded to add_stamp() only
   if (!isTRUE(add.stamp)) rlang::check_dots_empty()
 
-  xbin <- lo <- hi <- qname <- md <- y <- xleft <- xright <- ypc <- l.ypc <- bin <- blq <- alq <- pname <- NULL
+  xbin <- lo <- hi <- qname <- md <- y <- xleft <- xright <- ypc <- l.ypc <- bin <- blq <- alq <- pname <- fct <- type <- NULL
   . <- list
 
   # Check median and outer pclt

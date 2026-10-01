@@ -75,8 +75,8 @@ test_that("known bug PL5: a factor or character DV in a continuous VPC is an err
   obs[, DVF := factor(DV)]
   obs[, DVC := as.character(DV)]
 
-  # Today the factor DV is analysed through its integer codes, silently (the
-  # observed median of the codes is 233 against a simulated 61.7).
+  # Guards PL5: a factor DV is an error, not analysed through its integer
+  # codes.
   kv_expect_error(
     observed(obs, x = TIME, yobs = DVF) %>%
       simulated(sim, ysim = DV) %>%
@@ -84,8 +84,8 @@ test_that("known bug PL5: a factor or character DV in a continuous VPC is an err
       vpcstats(),
     regexp = "factor"
   )
-  # Today the character DV fails in vpcstats() with "non-numeric argument to
-  # binary operator".
+  # Guards PL5: a character DV is a clear error in observed(), not a
+  # "non-numeric argument" error from vpcstats().
   kv_expect_error(
     observed(obs, x = TIME, yobs = DVC) %>%
       simulated(sim, ysim = DV) %>%
@@ -112,7 +112,8 @@ test_that("known bug PL6: observed() rejects arguments of the wrong length", {
   obs <- kv_obs()
   expect_gt(nrow(obs), 5)
 
-  # Today pred = 1:5 is stored untouched and later recycled into a pcVPC.
+  # Guards PL6: a pred of the wrong length is an error, not recycled later
+  # into a pcVPC.
   kv_expect_error(
     observed(obs, x = TIME, yobs = DV, pred = 1:5),
     regexp = "pred"
@@ -149,10 +150,10 @@ test_that("known bug PL6: simulated() needs ysim and a whole number of replicate
   sim <- kv_sim()
   vpc <- observed(obs, x = TIME, yobs = DV)
 
-  # Today: "object '' not found".
+  # Guards PL6: a missing ysim is named in the error.
   kv_expect_error(simulated(vpc, sim), regexp = "ysim")
-  # Rows that are not a whole multiple of the observed rows: today the
-  # replicate numbers are silently recycled.
+  # Guards PL6: rows that are not a whole multiple of the observed rows are
+  # an error, not silently recycled replicate numbers.
   kv_expect_error(
     suppressWarnings(simulated(vpc, sim[seq_len(nrow(obs) * 3 + 7)], ysim = DV)),
     regexp = "multiple|replicate"
@@ -190,7 +191,8 @@ test_that("known bug AE7: predcorrect() takes the bin median PRED over the non-m
   # Bin 1 median over the non-missing PRED 2, 4 is 3; ypc = 3 / PRED * DV:
   # 3 / 2 * 6 = 9, 3 / 4 * 6 = 4.5, and NA for the record with PRED = NA.
   # Bin 2: median PRED 20, ypc = 20 / c(10, 20, 40) * 10 = 20, 10, 5.
-  # Today the median is NA, so the whole of bin 1 is NA.
+  # Guards AE7: the bin median PRED ignores the NA record, so bin 1 is not
+  # all NA.
   expect_equal(res$value$obs$ypc, c(9, 4.5, NA, 20, 10, 5))
   # The NA record is reported, with a count.
   expect_match(
@@ -296,7 +298,7 @@ bn1_vpc <- function(perm = NULL) {
 test_that("known bug BN1: binning(bin = 'ntile') puts rows with the same x in the same bin", {
   vpc <- bn1_vpc()
   bins_per_x <- vpc$obs[, .(nbin = data.table::uniqueN(bin)), by = x]
-  # Today x = 2, 3 and 5 straddle a bin boundary (rank ties.method = "first").
+  # Guards BN1: tied x values do not straddle a bin boundary.
   expect_equal(bins_per_x$nbin, rep(1L, 6))
 })
 
@@ -321,14 +323,14 @@ bn2_bins <- function(breaks, x) {
 
 test_that("known bug BN2: a value on a break goes to the lower bin", {
   # Bins [1, 2], (2, 4], (4, 5]: 2 is in the first bin, 4 in the second.
-  # Today 2 and 4 both go to the upper bin: [1, 2) [2, 4) [2, 4) [4, 5] [4, 5].
+  # Guards BN2: with breaks 2 and 4 the values are put in [1, 2], (2, 4],
+  # (4, 5], not [1, 2) [2, 4) [4, 5].
   expect_equal(bn2_bins(c(2, 4), c(1, 2, 3, 4, 5)), c(1, 1, 2, 2, 3))
 })
 
 test_that("known bug BN2: the bin of a value on a break does not depend on the other values", {
   # Bins [2, 2], (2, 4]: 2 is in the first bin and 3 and 4 in the second.
-  # Today 4 moves to the lower bin when no value exceeds it: the single bin
-  # [2, 4] holds all three.
+  # Guards BN2: 4 stays in the upper bin even when no value exceeds it.
   expect_equal(bn2_bins(c(2, 4), c(2, 3, 4)), c(1, 2, 2))
   # The shared values 2, 3 and 4 are assigned alike with 1 and 5 added: 2 on
   # its own, 3 and 4 together.
@@ -345,8 +347,8 @@ test_that("known bug BN3: NA in a stratification variable is a clear error", {
   obs <- kv_obs()
   obs$GENDER[c(1, 5)] <- NA
   sim <- kv_sim()
-  # Today: "Column 7 ['GENDER'] is a data.frame or data.table; malformed
-  # data.table."
+  # Guards BN3: the error names the NA in the stratification variable, not a
+  # malformed data.table.
   kv_expect_error(
     suppressWarnings(
       observed(obs, x = TIME, yobs = DV) %>%
@@ -369,7 +371,8 @@ test_that("known bug BN5: a category only in the simulations appears in the stat
     binning(bin = round(agemonths, 0))
   res <- kv_try(suppressWarnings(vpcstats(vpc, vpc.type = "categorical")))
   expect_s3_class(res, "tidyvpcobj")
-  # Today prop2 is dropped without a message: only prop0 and prop1 remain.
+  # Guards BN5: prop2 of a category missing from the data is kept, not
+  # dropped without a message.
   expect_true("prop2" %in% as.character(res$stats$pname))
   # The observed proportion of the missing category is 0 in every bin.
   expect_true({
@@ -385,7 +388,8 @@ test_that("known bug BN5: a category absent from the simulations has proportion 
   vpc <- observed(d$obs, x = agemonths, yobs = zlencat) %>%
     simulated(d$sim, ysim = DV) %>%
     binning(bin = round(agemonths, 0))
-  # Today: "Some items of .SDcols are not column names: [y_2]".
+  # Guards BN5: a category with no observations in a stratum or bin does not
+  # fail with a .SDcols error.
   res <- kv_try(suppressWarnings(vpcstats(vpc, vpc.type = "categorical")))
   expect_s3_class(res, "tidyvpcobj")
   prop2 <- if (inherits(res, "tidyvpcobj")) res$stats[pname == "prop2"] else NULL
@@ -404,8 +408,7 @@ cat_vpc <- function(...) {
 
 test_that("known bug PL8: cat.levels without cat.labels plots, with labels defaulting to the levels", {
   vc <- cat_vpc()
-  # Today: error "Length of cat.levels does not match the length of
-  # cat.labels." (and a warning about the number of categories).
+  # Guards PL8: cat.levels alone plots, with labels defaulting to the levels.
   p <- kv_try(suppressWarnings(vpcplot(vc, cat.levels = c(0, 1))))
   expect_s3_class(p, "ggplot")
   built <- if (inherits(p, "ggplot")) kv_try(ggplot2::ggplot_build(p)) else p
@@ -414,7 +417,7 @@ test_that("known bug PL8: cat.levels without cat.labels plots, with labels defau
 
 test_that("known bug PL8: selecting a subset of the levels does not warn", {
   vc <- cat_vpc()
-  # Today: "Length of cat.levels does not match the number of categories".
+  # Guards PL8: a subset of the levels is not a warning.
   expect_no_warning(vpcplot(vc, cat.levels = c(0, 1), cat.labels = c("a", "b")))
 })
 
@@ -438,8 +441,7 @@ test_that("known bug PL9: a categorical vpcplot with 7 categories builds", {
     vpcstats(vpc.type = "categorical")
   expect_equal(nlevels(v7$stats$pname), 7)
 
-  # Today: "Insufficient values in manual scale. 7 needed but only 1
-  # provided." at build time.
+  # Guards PL9: seven categories get enough colours to build the plot.
   built <- kv_try(ggplot2::ggplot_build(vpcplot(v7)))
   expect_s3_class(built, "ggplot_built")
 })
@@ -450,7 +452,8 @@ test_that("known bug BN7: a stratum level that does not exist is an error", {
   vpc <- observed(kv_obs(), x = TIME, yobs = DV) %>%
     simulated(kv_sim(), ysim = DV) %>%
     stratify(~GENDER)
-  # Today binning() returns silently with no bin assigned.
+  # Guards BN7: a stratum level that does not exist is an error, not a
+  # silent return with no bin assigned.
   kv_expect_error(
     binning(vpc, stratum = list(GENDER = "X"), bin = "ntile", nbins = 3),
     regexp = "stratum|level|GENDER"
@@ -470,10 +473,14 @@ test_that("binning() with an existing stratum level works", {
 test_that("known bug BN8: invalid nbins and xbin are errors at binning() time", {
   vpc <- observed(kv_obs(), x = TIME, yobs = DV) %>%
     simulated(kv_sim(), ysim = DV)
-  # Today nbins = 0 gives one bin and nbins = 2.5 gives three bins.
+  # Guards BN8: nbins below 2 (as in PsN; 0 and 1) and non-integer nbins are
+  # errors.
   kv_expect_error(binning(vpc, bin = "ntile", nbins = 0), regexp = "nbins")
+  kv_expect_error(binning(vpc, bin = "ntile", nbins = 1), regexp = "at least 2")
+  kv_expect_error(binning(vpc, bin = "pam", nbins = 1), regexp = "at least 2")
   kv_expect_error(binning(vpc, bin = "ntile", nbins = 2.5), regexp = "nbins")
-  # Today "median" (a typo of "xmedian") is only caught in vpcstats().
+  # Guards BN8: "median" (a typo of "xmedian") is caught in binning(), not
+  # only in vpcstats().
   kv_expect_error(binning(vpc, bin = "ntile", nbins = 4, xbin = "median"), regexp = "xbin")
 })
 
@@ -481,8 +488,8 @@ test_that("known bug BN9: stratify() after binning() is a clear error", {
   vpc <- observed(kv_obs(), x = TIME, yobs = DV) %>%
     simulated(kv_sim(), ysim = DV) %>%
     binning(bin = NTIME)
-  # Today stratify() succeeds and vpcstats() fails with "some columns are not
-  # in the data.table: GENDER".
+  # Guards BN9: stratify() after binning() is an error at once, not a
+  # "some columns are not in the data.table" error from vpcstats().
   kv_expect_error(stratify(vpc, ~GENDER), regexp = "stratify\\(\\).*before.*binning\\(\\)")
 })
 
@@ -501,25 +508,28 @@ test_that("known bug RC1: simulated npd and npde are ranks within the same obser
     ID = 1, TIME = rep(1:2, 4), REP = rep(1:4, each = 2),
     DV = c(1, 40, 2, 10, 3, 30, 4, 20)
   )
-  # Today npde() also warns about 'length.out' (known bug B1).
-  res <- suppressWarnings(
+  # (npde() gives no warning here.)
+  res <-
     observed(obs, x = NULL, y = DV) %>%
-      simulated(sim, y = DV) %>%
-      npde(id = ID)
-  )
+    simulated(sim, y = DV) %>%
+    npde(id = ID)
 
-  # Today (with B1 unfixed too) the values are wrong; with only B1 fixed they
-  # are qnorm(c(1, 2, 3, 4, 4, 1, 3, 2) / 5): the ranks laid out observation
-  # by observation instead of replicate by replicate. B1 is tested above.
+
+  # Guards RC1 (with B1): the simulated npd are qnorm(c(1, 4, 2, 1, 3, 3, 4,
+  # 2) / 5), the ranks across replicates of each observation laid out
+  # replicate by replicate; ranks laid out observation by observation, as
+  # qnorm(c(1, 2, 3, 4, 4, 1, 3, 2) / 5), are wrong. B1 is tested above.
   expect_equal(res$npdesim$npd, qnorm(c(1, 4, 2, 1, 3, 3, 4, 2) / 5))
 
   # npde: the same ranking after decorrelation. Computed independently here:
-  # epred = mean of the replicates per observation, U = chol(solve(cov)),
-  # eswres = U (ysim - epred); rank each observation's row across replicates.
+  # epred = mean of the replicates per observation, L = t(chol(cov)) (lower
+  # triangular, cov = L %*% t(L)), eswres = L^-1 (ysim - epred) by forward
+  # substitution; rank each observation's row across replicates.
   ysim <- matrix(sim$DV, nrow = 2) # observations x replicates
   epred <- rowMeans(ysim)
-  u <- chol(solve(cov(t(ysim))))
-  eswres <- u %*% (ysim - epred)
+  eswres <- forwardsolve(t(chol(cov(t(ysim)))), ysim - epred)
+  # The decorrelated residuals have the identity as their covariance.
+  expect_equal(cov(t(eswres)), diag(2))
   ranks <- t(apply(eswres, 1, rank)) # observations x replicates
   expect_equal(res$npdesim$npde, qnorm(as.vector(ranks) / 5))
 })
@@ -603,7 +613,7 @@ test_that("known bug RC5: refcorrect() warns, with a count, about values <= 0 on
 
   # The NA behaviour is kept: the observation of an affected REF is NA.
   expect_true(all(is.na(res$value$obs$ypc[c(5, 6)])))
-  # Today there is no warning at all.
+  # Guards RC5: a warning gives the number of affected records.
   expect_match(paste(msgs, collapse = " | "), "\\b2\\b")
 })
 
@@ -611,7 +621,7 @@ test_that("known bug RC6: a reference IDV prediction of 0 does not give NaN x", 
   d <- rc_data()
   d$pred_ref$TIME[d$pred_ref$REF == 5] <- 0
   o <- suppressWarnings(rc_refcorrect(d, idv = TRUE))
-  # Today the observed x and the simulated x of REF 5 are NaN.
+  # Guards RC6: no NaN x.
   expect_false(any(is.nan(o$obs$x)))
   expect_false(any(is.nan(o$sim$x)))
 })
@@ -624,15 +634,15 @@ test_that("known bug RC7: REP numbered 2..n+1 works or the error mentions REP", 
   ok_or_mentions_rep <- function(res) {
     !inherits(res, "error") || grepl("REP", conditionMessage(res))
   }
-  # Today: "RHS of assignment to existing column 'x' is zero length".
+  # Guards RC7: either it works or the error mentions REP.
   expect_true(ok_or_mentions_rep(kv_try(suppressWarnings(rc_refcorrect(d)))))
   expect_true(ok_or_mentions_rep(kv_try(suppressWarnings(rc_refcorrect(d, idv = TRUE)))))
   expect_true(ok_or_mentions_rep(kv_try(suppressWarnings(rc_refcorrect_cfb(d)))))
 })
 
 test_that("known bug GitHub issue 11: refcorrect() and refcorrectCFB() name a missing REF column", {
-  # Matches an error that names the data set and the REF column. Today the
-  # error is the unrelated "object 'REF' not found" from dplyr.
+  # Matches an error that names the data set and the REF column (GitHub
+  # issue 11), not the unrelated "object 'REF' not found" from dplyr.
   names_ref <- "(?=.*REF)(?=.*(simdata|refdata))"
 
   d <- rc_data()

@@ -60,11 +60,9 @@
 #'
 #' # Using LLOQ variable in data with different values of LLOQ by Study:
 #'
-#' # The simulated data are in the same row order as the observed data, so
-#' # STUDY can be copied across.
-#' sim_data$STUDY <- rep(obs_data$STUDY, length.out = nrow(sim_data))
+#' # The limit is taken from the observed data; each simulated value is
+#' # censored against the limit of its own observation.
 #' obs_data$LLOQ <- obs_data[, ifelse(STUDY == "Study A", 50, 25)]
-#' sim_data$LLOQ <- sim_data[, ifelse(STUDY == "Study A", 50, 25)]
 #'
 #' vpc <- observed(obs_data, x = TIME, y = DV) %>%
 #'   simulated(sim_data, y = DV) %>%

@@ -568,7 +568,7 @@ binlessfit <- function(o,
 # has warned about the same records; it stays when the correction is first
 # applied here.
 .applyLoessCorrection <- function(o, groups, span) {
-  l.ypc <- NULL
+  l.ypc <- y <- NULL
   x <- o$obs$x
   pred <- o$pred
   lpred <- rep(NA_real_, length(pred))

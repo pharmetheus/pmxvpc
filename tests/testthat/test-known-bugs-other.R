@@ -83,7 +83,7 @@ test_that("known bug C11: vpcstats() leaves the sim data of a BLQ-censored pcVPC
   res <- suppressWarnings(vpcstats(vpc))
   expect_s3_class(res, "tidyvpcobj")
 
-  # The observed data is not touched today; this guards the fix.
+  # Guards C11: the observed data is not touched.
   expect_named(vpc$obs, names(before$obs))
   expect_equal(vpc$obs, before$obs)
 
@@ -97,7 +97,7 @@ test_that("known bug C11: vpcstats() leaves the sim data of a binless LOESS pcVP
   vpc <- observed(obs, x = TIME, y = DV) %>%
     simulated(kb_sim(), y = DV) %>%
     predcorrect(pred = PRED) %>%
-    binless(loess.ypc = TRUE)
+    binless()
   before <- lapply(vpc[c("obs", "sim")], data.table::copy)
 
   res <- suppressWarnings(vpcstats(vpc))
@@ -116,8 +116,8 @@ test_that("known bug C12: a stratified continuous vpcplot(facet = TRUE) builds w
     vpcstats()
   p <- suppressWarnings(vpcplot(vpc, facet = TRUE)) # ggplot2 "size" deprecation
 
-  # Today: "`scale_id` must not contain any "NA"", because the strata names
-  # are quoted and facet_grid() sees constants instead of variables.
+  # Guards C12: the plot builds, which needs the strata names as variables
+  # in facet_grid() rather than as quoted constants.
   expect_no_error(ggplot2::ggplot_build(p))
 
   # The facet grid is one row per percentile and one column per stratum level
@@ -161,7 +161,7 @@ test_that("known bug C13: user lambda works for any stratification, matched by s
     data.table::setorder(s, qname, x)[]
   }
 
-  # Control, passes today: one stratification variable.
+  # Control: one stratification variable.
   v1 <- observed(obs, x = TIME, yobs = DV) %>%
     simulated(sim, ysim = DV) %>%
     stratify(~GENDER)

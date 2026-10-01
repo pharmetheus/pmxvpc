@@ -70,29 +70,30 @@ stat_values <- function(x) as.data.frame(x$stats)[, c("y", "lo", "md", "hi")]
 
 test_that("known bug PC1: with predcorrect(), BLQ declared in observed() gives the same statistics as BLQ declared in censoring()", {
   # The warnings set aside are known bug B4.
-  via_censoring <- suppressWarnings(
+  via_censoring <-
     observed(pc_obs(), x = TIME, yobs = DV) %>%
-      simulated(pc_sim(), ysim = DV) %>%
-      censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
-      binning(bin = TIME) %>%
-      predcorrect(pred = PRED) %>%
-      vpcstats()
-  )
-  via_observed <- suppressWarnings(
+    simulated(pc_sim(), ysim = DV) %>%
+    censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
+    binning(bin = TIME) %>%
+    predcorrect(pred = PRED) %>%
+    vpcstats()
+
+  via_observed <-
     observed(pc_obs(), x = TIME, yobs = DV, blq = DV < LLOQ, lloq = LLOQ) %>%
-      simulated(pc_sim(), ysim = DV) %>%
-      binning(bin = TIME) %>%
-      predcorrect(pred = PRED) %>%
-      vpcstats()
-  )
+    simulated(pc_sim(), ysim = DV) %>%
+    binning(bin = TIME) %>%
+    predcorrect(pred = PRED) %>%
+    vpcstats()
+
 
   # Control: the censoring() route removes the BLQ records from both sides
-  # and gives the hand-calculated values today.
+  # and gives the hand-calculated values.
   expect_equal(stat_values(via_censoring), pc_expected)
 
-  # Today the observed() route skips the removal (it is gated on the
-  # censoring() expression): observed BLQ values are rank-censored at -Inf
-  # on the corrected scale and simulated values are not censored at all.
+  # Guards PC1: the observed() route must remove the censored records too
+  # (it was gated on the censoring() expression); otherwise observed BLQ
+  # values are rank-censored at -Inf on the corrected scale and simulated
+  # values are not censored at all.
   #   observed bin 1 (-Inf, 4, 6): q0.05 = NA, q0.5 = 4, q0.95 = 4 + 0.9 * 2 = 5.8
   #   simulated bin 1 (1, 4 + s, 6 + s): q0.05 = 1 + 0.1 * (3 + s), md = 1.3
   expect_equal(stat_values(via_observed), stat_values(via_censoring))
@@ -102,14 +103,14 @@ test_that("known bug PC5: with predcorrect() and censoring(), each simulated val
   # Layout 1: BLQ declared through a flag column. In the sim table the flag
   # holds the observed record's status (rows 1 and 5), not the simulated one.
   # The warnings set aside are known bug B4.
-  via_flag <- suppressWarnings(
+  via_flag <-
     observed(pc_obs(), x = TIME, yobs = DV) %>%
-      simulated(pc_sim(), ysim = DV) %>%
-      censoring(blq = CENS == 1, lloq = LLOQ) %>%
-      binning(bin = TIME) %>%
-      predcorrect(pred = PRED) %>%
-      vpcstats()
-  )
+    simulated(pc_sim(), ysim = DV) %>%
+    censoring(blq = CENS == 1, lloq = LLOQ) %>%
+    binning(bin = TIME) %>%
+    predcorrect(pred = PRED) %>%
+    vpcstats()
+
 
   # Layout 2: the simulated values are in column SIM and the sim table's DV
   # column holds the observed values, so `DV < LLOQ` evaluated in the sim
@@ -117,21 +118,22 @@ test_that("known bug PC5: with predcorrect() and censoring(), each simulated val
   sim2 <- pc_sim()
   sim2$SIM <- sim2$DV
   sim2$DV <- rep(pc_obs()$DV, 3)
-  via_other_column <- suppressWarnings(
+  via_other_column <-
     observed(pc_obs(), x = TIME, yobs = DV) %>%
-      simulated(sim2, ysim = SIM) %>%
-      censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
-      binning(bin = TIME) %>%
-      predcorrect(pred = PRED) %>%
-      vpcstats()
-  )
+    simulated(sim2, ysim = SIM) %>%
+    censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
+    binning(bin = TIME) %>%
+    predcorrect(pred = PRED) %>%
+    vpcstats()
+
 
   # Control: the observed side is censored correctly already.
   expect_equal(via_flag$stats$y, pc_q)
   expect_equal(via_other_column$stats$y, pc_q)
 
-  # Today the simulated rows removed are rows 1 and 5 of each replicate (the
-  # observed BLQ rows), which leaves bin 1 = (1, 6 + s), bin 2 = (1, 8 + s):
+  # Guards PC5: the simulated rows removed are those of the censored
+  # simulated values, not rows 1 and 5 of each replicate (the observed BLQ
+  # rows), which would leave bin 1 = (1, 6 + s), bin 2 = (1, 8 + s):
   # bin 1 q0.05 per replicate 1 + 0.05 * (5 + s), md 1.25 instead of 4.1.
   expect_equal(stat_values(via_flag), pc_expected)
   expect_equal(stat_values(via_other_column), pc_expected)
@@ -173,10 +175,10 @@ test_that("known bug AE8: with censoring() and predcorrect(), a bin where every 
   # Any other warnings (known bug B4) are set aside.
   res <- suppressWarnings(vpcstats(censored()))
 
-  # Today bin 2 is dropped from `stats`: 3 rows instead of 6.
+  # Guards AE8: bin 2 is kept in `stats` (6 rows, not 3).
   expect_equal(stat_values(res), expected)
-  # Today nothing says that a bin was all censored.
-  suppressWarnings(expect_warning(vpcstats(censored()), "censored"))
+  # Guards AE8: a warning says that a bin was all censored.
+  expect_warning(vpcstats(censored()), "censored")
 })
 
 test_that("known bug PC7: with binned censoring and no correction, reported percentiles at or beyond the limits are NA", {
@@ -220,8 +222,7 @@ test_that("known bug PC7: with binned censoring and no correction, reported perc
   #   q0.5:  lo 4 + 0.1 * 1 = 4.1,        md 5,    hi 5 + 0.9 * 2 = 6.8
   #   q0.95: lo 6.7 + 0.1 * 1 = 6.8,      md 7.7,  hi 7.7 + 0.9 * 2 = 9.5
   # 1.485 is below LLOQ = 2 and 9.5 is above ULOQ = 8, so both are NA; the
-  # others are inside the limits and are reported. Today 1.485 and 9.5 are
-  # reported as numbers.
+  # others are inside the limits and are reported (guards PC7).
   sim_values <- as.data.frame(res$stats)[, c("lo", "md", "hi")]
   expect_equal(sim_values$md, c(3.15, 5, 7.7))
   expect_equal(sim_values$lo, c(NA, 4.1, 6.8))
@@ -246,9 +247,9 @@ test_that("known bug PC7: with binless censoring and no correction, no reported 
   # Control: the observed curve is masked below the LLOQ already.
   expect_equal(n_at_or_below(s$y), 0)
 
-  # Today the simulated lo/md/hi are not masked: about 2200 of the 4950
-  # values (550 x-points x 3 percentiles x lo/md/hi) are below 50, every
-  # simulated value of the 5th percentile among them.
+  # Guards PC7: the simulated lo/md/hi are masked at the limit (a value is
+  # below 50 in about 2200 of the 4950 values, 550 x-points x 3 percentiles x
+  # lo/md/hi, if they are not).
   expect_equal(n_at_or_below(c(s$lo, s$md, s$hi)), 0)
 })
 

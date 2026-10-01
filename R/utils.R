@@ -20,7 +20,7 @@ update.tidyvpcobj <- function(object, ...) {
 }
 
 # Function to calculate SD for dependent variables at each independent variable bin:
-sdX <- function(data = data, y = y, by = x) {
+sdX <- function(data, y, by) {
   data %>%
     group_by(across(all_of(by))) %>%
     summarise(across(all_of(y), ~ sd(.), .names = "SD"))

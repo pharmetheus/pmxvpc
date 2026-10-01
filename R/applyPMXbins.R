@@ -2,7 +2,7 @@
 #'
 #' @param vpc_obj The VPC object (post-stratify, if applicable)
 #' @param bins The output list from PMXbins::auto_binner, or a summary_stats dataframe
-#' @param strat_col The name of the column used for stratification as a string (eg, "DOSENF"). Default is NULL for unstratified VPCs.
+#' @param strat_col The name of the column used for stratification as a string (e.g., "DOSENF"). Default is NULL for unstratified VPCs.
 #' @export
 applyPMXbins <- function(vpc_obj, bins, strat_col = NULL) {
   # 1. Safely extract the dataframe from the PMXbins object

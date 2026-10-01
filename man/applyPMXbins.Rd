@@ -11,7 +11,7 @@ applyPMXbins(vpc_obj, bins, strat_col = NULL)
 
 \item{bins}{The output list from PMXbins::auto_binner, or a summary_stats dataframe}
 
-\item{strat_col}{The name of the column used for stratification as a string (eg, "DOSENF"). Default is NULL for unstratified VPCs.}
+\item{strat_col}{The name of the column used for stratification as a string (e.g., "DOSENF"). Default is NULL for unstratified VPCs.}
 }
 \description{
 Apply custom strata-specific or global bin centers to a pmxvpc object

@@ -59,23 +59,21 @@ test_that("known bug C3: with BLQ and ALQ censoring and predcorrect(), each simu
   )
 
   # The two "Column 'blq' does not exist to remove" warnings are known bug B4.
-  res <- suppressWarnings(
+  res <-
     observed(obs, x = TIME, yobs = DV) %>%
-      simulated(sim, ysim = DV) %>%
-      censoring(blq = DV < LLOQ, lloq = LLOQ, alq = DV > ULOQ, uloq = ULOQ) %>%
-      binning(bin = TIME) %>%
-      predcorrect(pred = PRED) %>%
-      vpcstats()
-  )
+    simulated(sim, ysim = DV) %>%
+    censoring(blq = DV < LLOQ, lloq = LLOQ, alq = DV > ULOQ, uloq = ULOQ) %>%
+    binning(bin = TIME) %>%
+    predcorrect(pred = PRED) %>%
+    vpcstats()
+
 
   # Control: the observed side is censored correctly already.
   expect_equal(res$stats$y, expected_obs_y)
 
-  # Today the BLQ block drops 2 rows per replicate from `sim` and the ALQ
-  # block then recycles the full-length ALQ flags over the 18 rows left, so
-  # the rows dropped as ALQ are replicate 1 row 6 (5 + s), replicate 2 rows 1
-  # (4 + s) and 8 (8 + s), and replicate 3 row 4 (14); 14 and 16 stay in
-  # replicate 1, 16 in replicate 2 and 3.
+  # Guards C3: the ALQ flags belong to the simulated rows that are left after
+  # the BLQ rows are dropped, not recycled over them; the expected statistics
+  # are calculated by hand with each simulated value censored by its own value.
   expect_equal(sim_stats(res), expected_sim_stats)
 })
 
@@ -101,23 +99,22 @@ test_that("known bug C10: ALQ-only censoring with predcorrect() drops the simula
     ULOQ = 10
   )
 
-  # Today the warnings are "'x' is NULL so the result will be NULL", column
-  # removal warnings (partly known bug B4) and one about a missing `repl`
-  # column, all consequences of the empty simulated table.
-  res <- suppressWarnings(
+  # Guards C10: ALQ censoring without BLQ censoring, with predcorrect(), gives
+  # the simulated statistics.
+  res <-
     observed(obs, x = TIME, yobs = DV) %>%
-      simulated(sim, ysim = DV) %>%
-      censoring(alq = DV > ULOQ, uloq = ULOQ) %>%
-      binning(bin = TIME) %>%
-      predcorrect(pred = PRED) %>%
-      vpcstats()
-  )
+    simulated(sim, ysim = DV) %>%
+    censoring(alq = DV > ULOQ, uloq = ULOQ) %>%
+    binning(bin = TIME) %>%
+    predcorrect(pred = PRED) %>%
+    vpcstats()
+
 
   # Control: the observed side is censored correctly already.
   expect_equal(res$stats$y, expected_obs_y)
 
-  # Today every lo/md/hi is NA: without BLQ the simulated ALQ flags are never
-  # set up, and `sim[!(alq)]` then keeps no rows.
+  # Guards C10: the simulated lo/md/hi are not NA when there is no BLQ
+  # censoring (the simulated ALQ flags must still be set up).
   expect_equal(sim_stats(res), expected_sim_stats)
 })
 
@@ -170,18 +167,18 @@ test_that("known bug C2: pctblq and pctalq are reported with predcorrect(), as w
       binning(bin = TIME)
   }
 
-  # Control: without correction the hand values are reported today.
+  # Control: without correction the hand values are reported.
   plain <- vpcstats(censored())
   expect_equal(pct_values(plain$pctblq), expected_pctblq)
   expect_equal(pct_values(plain$pctalq), expected_pctalq)
 
   # With correction the same percentages must be reported. The warnings set
   # aside are known bug B4.
-  corrected <- suppressWarnings(
+  corrected <-
     vpcstats(predcorrect(censored(), pred = PRED))
-  )
-  # Today both are NULL: the censored rows are dropped from `obs` before
-  # `any(obs$blq)` and `any(obs$alq)` are checked.
+
+  # Guards C2: pctblq and pctalq are still reported after the correction,
+  # although the censored rows are no longer in `obs`.
   expect_equal(pct_values(corrected$pctblq), expected_pctblq)
   expect_equal(pct_values(corrected$pctalq), expected_pctalq)
 })
