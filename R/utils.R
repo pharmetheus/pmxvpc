@@ -85,7 +85,7 @@ runShinyVPC <- function() {
 # Function to calculate SD for dependent variables at each independent variable bin:
 sdX <- function(data = data, y = y, by = x) {
   data %>%
-    group_by(across(by)) %>%
+    group_by(across(all_of(by))) %>%
     summarise(across(all_of(y), ~ sd(.), .names = "SD"))
 }
 

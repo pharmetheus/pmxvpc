@@ -716,10 +716,7 @@ test_that("known bug RC5: refcorrect() warns, with a count, about values <= 0 on
   # The NA behaviour is kept: the observation of an affected REF is NA.
   expect_true(all(is.na(res$value$obs$ypc[c(5, 6)])))
   # Today there is no warning at all.
-  expect_known_bug(
-    expect_match(paste(msgs, collapse = " | "), "\\b2\\b"),
-    id = "RC5"
-  )
+  expect_match(paste(msgs, collapse = " | "), "\\b2\\b")
 })
 
 test_that("known bug RC6: a reference IDV prediction of 0 does not give NaN x", {
@@ -727,14 +724,8 @@ test_that("known bug RC6: a reference IDV prediction of 0 does not give NaN x", 
   d$pred_ref$TIME[d$pred_ref$REF == 5] <- 0
   o <- suppressWarnings(rc_refcorrect(d, idv = TRUE))
   # Today the observed x and the simulated x of REF 5 are NaN.
-  expect_known_bug(
-    expect_false(any(is.nan(o$obs$x))),
-    id = "RC6"
-  )
-  expect_known_bug(
-    expect_false(any(is.nan(o$sim$x))),
-    id = "RC6"
-  )
+  expect_false(any(is.nan(o$obs$x)))
+  expect_false(any(is.nan(o$sim$x)))
 })
 
 test_that("known bug RC7: REP numbered 2..n+1 works or the error mentions REP", {
@@ -746,18 +737,9 @@ test_that("known bug RC7: REP numbered 2..n+1 works or the error mentions REP", 
     !inherits(res, "error") || grepl("REP", conditionMessage(res))
   }
   # Today: "RHS of assignment to existing column 'x' is zero length".
-  expect_known_bug(
-    expect_true(ok_or_mentions_rep(kv_try(suppressWarnings(rc_refcorrect(d))))),
-    id = "RC7"
-  )
-  expect_known_bug(
-    expect_true(ok_or_mentions_rep(kv_try(suppressWarnings(rc_refcorrect(d, idv = TRUE))))),
-    id = "RC7"
-  )
-  expect_known_bug(
-    expect_true(ok_or_mentions_rep(kv_try(suppressWarnings(rc_refcorrect_cfb(d))))),
-    id = "RC7"
-  )
+  expect_true(ok_or_mentions_rep(kv_try(suppressWarnings(rc_refcorrect(d)))))
+  expect_true(ok_or_mentions_rep(kv_try(suppressWarnings(rc_refcorrect(d, idv = TRUE)))))
+  expect_true(ok_or_mentions_rep(kv_try(suppressWarnings(rc_refcorrect_cfb(d)))))
 })
 
 test_that("known bug GitHub issue 11: refcorrect() and refcorrectCFB() name a missing REF column", {
@@ -767,28 +749,16 @@ test_that("known bug GitHub issue 11: refcorrect() and refcorrectCFB() name a mi
 
   d <- rc_data()
   d$sim$REF <- NULL
-  expect_known_bug(
-    kv_expect_error(suppressWarnings(rc_refcorrect(d)), regexp = names_ref),
-    id = "issue-11"
-  )
+  kv_expect_error(suppressWarnings(rc_refcorrect(d)), regexp = names_ref)
   d <- rc_data()
   d$ref$REF <- NULL
-  expect_known_bug(
-    kv_expect_error(suppressWarnings(rc_refcorrect(d)), regexp = names_ref),
-    id = "issue-11"
-  )
+  kv_expect_error(suppressWarnings(rc_refcorrect(d)), regexp = names_ref)
   d <- rc_data()
   d$sim$REF <- NULL
-  expect_known_bug(
-    kv_expect_error(suppressWarnings(rc_refcorrect_cfb(d)), regexp = names_ref),
-    id = "issue-11"
-  )
+  kv_expect_error(suppressWarnings(rc_refcorrect_cfb(d)), regexp = names_ref)
   d <- rc_data()
   d$ref$REF <- NULL
-  expect_known_bug(
-    kv_expect_error(suppressWarnings(rc_refcorrect_cfb(d)), regexp = names_ref),
-    id = "issue-11"
-  )
+  kv_expect_error(suppressWarnings(rc_refcorrect_cfb(d)), regexp = names_ref)
 })
 
 test_that("refcorrect() and refcorrectCFB() run on complete synthetic data", {

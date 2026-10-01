@@ -13,7 +13,7 @@ refcorrect(o, ...)
   xref,
   ypred,
   refdata,
-  obsdata = o$data,
+  obsdata = NULL,
   simdata = o$simdata,
   PRED_simdata = NULL,
   PRED_refdata = NULL,
@@ -29,15 +29,17 @@ refcorrect(o, ...)
 
 \item{yref}{dependent variable}
 
-\item{xref}{independent variable}
+\item{xref}{independent variable (used if \code{IDV_refcorr = TRUE})}
 
 \item{ypred}{population prediction variable}
 
-\item{refdata}{simulated reference data}
+\item{refdata}{simulated reference data; must contain the columns \code{REP} and \code{REF}
+(see Details)}
 
-\item{obsdata}{Currently unused.}
+\item{obsdata}{Deprecated and unused. A warning is given if it is supplied.}
 
-\item{simdata}{simulated data; by default the simulated data stored in \code{o}}
+\item{simdata}{simulated data, with the columns \code{REP} and \code{REF}
+(see Details); by default the simulated data stored in \code{o}}
 
 \item{PRED_simdata}{the simulated data with the prediction variable of the independent variable, with the same variable name as xref}
 
@@ -55,7 +57,43 @@ Updates \code{tidyvpcobj} with required information to performing Reference corr
 reference corrected Visual Predictive Check (rcVPC)
 }
 \details{
-This function creates a reference corrected Visual Predictive Check (rcVPC)
+This function creates a reference corrected Visual Predictive Check (rcVPC).
+
+\strong{The REP and REF columns.} Each simulated record is paired with the
+record of the simulated reference data (\code{refdata}) that has the same
+\code{REP} and \code{REF} values, so \code{simdata} and \code{refdata}
+(and \code{PRED_simdata} and \code{PRED_refdata} when
+\code{IDV_refcorr = TRUE}) must all contain these two columns:
+\itemize{
+  \item \code{REP}: the replicate number of the simulation. The replicates
+  must follow the order of the simulated data given to
+  \code{\link{simulated}}; the numbering need not start at 1.
+  \item \code{REF}: an identifier of the observation within a replicate,
+  the same in every replicate and the same in the simulated and the
+  reference data, e.g. the row number of the observed record. A record in
+  \code{simdata} and the record in \code{refdata} that describe the same
+  observation (same subject and time, simulated with the reference
+  settings) must have the same \code{REF}. The reference-correction
+  variability is calculated per \code{REF}, across replicates.
+}
+A missing column, a \code{REP}/\code{REF} combination missing from a
+reference data set, or a different number of rows in \code{simdata} and the
+simulated data is an error.
+
+When \code{IDV_refcorr = TRUE}, the observations with an independent
+variable equal to 0 (in the observed \code{x}) are removed from the object,
+including from the data stored in it, so that \code{\link{censoring}},
+\code{\link{stratify}} and \code{\link{binning}} see the same rows. The
+\code{x} given to \code{\link{observed}} should then be the same variable,
+on the same scale, as \code{xref}.
+
+Without \code{IDV_refcorr}, the independent variable of the observed and
+simulated data is left as it is and \code{xref} is not used.
+
+On the normal scale (\code{log = FALSE}) the variability correction takes
+the logarithm of the simulated and reference values, so a value that is
+zero or negative gives \code{NA} for all the records with the same
+\code{REF}; a warning reports the number of such values.
 }
 \examples{
 # Needs rcVPC reference data; a runnable example comes with the bundled dataset (plan step 29)

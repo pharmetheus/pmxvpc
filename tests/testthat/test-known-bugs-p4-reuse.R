@@ -347,20 +347,14 @@ test_that("known bug RC3: refcorrect() without IDV correction keeps each simulat
   oa <- observed(d$obs, x = TIME, yobs = DV) %>%
     simulated(d$sim, ysim = DV) %>%
     refcorrect(refdata = d$ref, yref = DV, xref = TIME, ypred = PRED)
-  expect_known_bug(
-    expect_equal(oa$sim$x, rep(oa$obs$x, nrep)),
-    id = "RC3"
-  )
+  expect_equal(oa$sim$x, rep(oa$obs$x, nrep))
 
   # (b) x is a transform of xref (the vignette pattern): obs x in days, sim x
   # in hours today.
   ob <- observed(d$obs, x = TIME / 24, yobs = DV) %>%
     simulated(d$sim, ysim = DV) %>%
     refcorrect(refdata = d$ref, yref = DV, xref = TIME, ypred = PRED)
-  expect_known_bug(
-    expect_equal(ob$sim$x, rep(ob$obs$x, nrep)),
-    id = "RC3"
-  )
+  expect_equal(ob$sim$x, rep(ob$obs$x, nrep))
 })
 
 # ---- RC4 (+RO7): IDV_refcorr = TRUE with x == 0 records --------------------
@@ -397,39 +391,27 @@ test_that("known bug RC4: censoring() after refcorrect(IDV_refcorr = TRUE) flags
     },
     error = function(e) list(flagged = conditionMessage(e), below = NA)
   )
-  expect_known_bug(
-    expect_equal(res$flagged, res$below),
-    id = "RC4"
-  )
+  expect_equal(res$flagged, res$below)
 })
 
 test_that("known bug RC4: stratify() and binning(bin = column) work after refcorrect(IDV_refcorr = TRUE)", {
   ru_quiet()
   d <- ru_rc_idv()
-  expect_known_bug(
-    expect_error(suppressWarnings(d$mk() %>% stratify(~GRP)), NA),
-    id = "RC4"
-  )
-  expect_known_bug(
-    expect_error(d$mk() %>% binning(bin = NTIME) %>% vpcstats(), NA),
-    id = "RC4"
-  )
+  expect_error(suppressWarnings(d$mk() %>% stratify(~GRP)), NA)
+  expect_error(d$mk() %>% binning(bin = NTIME) %>% vpcstats(), NA)
   # stratify() before refcorrect(): o$strat keeps 40 rows (RO7)
-  expect_known_bug(
-    expect_error(
-      observed(d$obs, x = TIME, yobs = DV) %>%
-        simulated(d$sim, ysim = DV) %>%
-        stratify(~GRP) %>%
-        refcorrect(
-          refdata = d$ref, yref = DV, xref = TIME, ypred = PRED,
-          PRED_simdata = d$pred_sim, PRED_refdata = d$pred_ref,
-          IDV_refcorr = TRUE
-        ) %>%
-        binning(bin = "breaks", breaks = c(0, 1.5, 3, 6, 12)) %>%
-        vpcstats(),
-      NA
-    ),
-    id = "RC4"
+  expect_error(
+    observed(d$obs, x = TIME, yobs = DV) %>%
+      simulated(d$sim, ysim = DV) %>%
+      stratify(~GRP) %>%
+      refcorrect(
+        refdata = d$ref, yref = DV, xref = TIME, ypred = PRED,
+        PRED_simdata = d$pred_sim, PRED_refdata = d$pred_ref,
+        IDV_refcorr = TRUE
+      ) %>%
+      binning(bin = "breaks", breaks = c(0, 1.5, 3, 6, 12)) %>%
+      vpcstats(),
+    NA
   )
 })
 
