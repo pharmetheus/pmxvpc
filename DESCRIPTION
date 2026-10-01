@@ -37,6 +37,7 @@ Imports:
     classInt,
     ggplot2,
     stats,
+    utils,
     PhRame
 Suggests:
     cluster,
@@ -46,9 +47,10 @@ Suggests:
     pmxdata,
     ggpubr,
     rmarkdown,
-    testthat (>= 2.1.0),
+    testthat (>= 3.0.0),
     tidyverse
 LazyData: true
 Encoding: UTF-8
 VignetteBuilder: knitr
+Config/testthat/edition: 3
 RoxygenNote: 7.2.3
