@@ -42,7 +42,7 @@ function is also accepted.}
 
 \item{breaks}{Numeric vector of breaks for binning. Use \code{bin = "breaks"} if supplying breaks}
 
-\item{nbins}{Positive whole number indicating the number of bins to use}
+\item{nbins}{Whole number of at least 2 indicating the number of bins to use}
 
 \item{altx}{Unquoted variable name in observed data for alternative x-variable binning}
 

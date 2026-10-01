@@ -319,11 +319,12 @@ check_order <- function(obs, sim, tol = 1e-5) {
   nbins
 }
 
-# Internal function: the number of bins is a positive whole number.
+# Internal function: the number of bins is a whole number of at least 2 (as in
+# PsN; a single bin is not a binned VPC).
 .check_nbins_value <- function(nbins) {
   if (!is.numeric(nbins) || any(!is.finite(nbins)) ||
-    any(nbins < 1) || any(nbins != round(nbins))) {
-    stop("nbins must be a positive whole number (number of bins), not ",
+    any(nbins < 2) || any(nbins != round(nbins))) {
+    stop("nbins must be a whole number of at least 2 (number of bins), not ",
       paste(utils::head(unique(nbins), 3), collapse = ", "),
       call. = FALSE
     )

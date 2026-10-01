@@ -19,7 +19,7 @@
 #'   function is also accepted.
 #' @param centers Numeric vector of centers for binning. Use \code{bin = "centers"} if supplying centers
 #' @param breaks Numeric vector of breaks for binning. Use \code{bin = "breaks"} if supplying breaks
-#' @param nbins Positive whole number indicating the number of bins to use
+#' @param nbins Whole number of at least 2 indicating the number of bins to use
 #' @param altx  Unquoted variable name in observed data for alternative x-variable binning
 #' @param stratum List indicating the name of stratification variable and level if using different binning methods by strata
 #' @param by.strata Logical indicating whether binning should be performed by strata
