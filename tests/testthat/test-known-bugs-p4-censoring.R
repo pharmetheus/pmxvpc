@@ -224,14 +224,8 @@ test_that("known bug PC7: with binned censoring and no correction, reported perc
   # reported as numbers.
   sim_values <- as.data.frame(res$stats)[, c("lo", "md", "hi")]
   expect_equal(sim_values$md, c(3.15, 5, 7.7))
-  expect_known_bug(
-    expect_equal(sim_values$lo, c(NA, 4.1, 6.8)),
-    id = "PC7"
-  )
-  expect_known_bug(
-    expect_equal(sim_values$hi, c(4.95, 6.8, NA)),
-    id = "PC7"
-  )
+  expect_equal(sim_values$lo, c(NA, 4.1, 6.8))
+  expect_equal(sim_values$hi, c(4.95, 6.8, NA))
 })
 
 test_that("known bug PC7: with binless censoring and no correction, no reported percentile is at or below the LLOQ", {
@@ -255,10 +249,7 @@ test_that("known bug PC7: with binless censoring and no correction, no reported 
   # Today the simulated lo/md/hi are not masked: about 2200 of the 4950
   # values (550 x-points x 3 percentiles x lo/md/hi) are below 50, every
   # simulated value of the 5th percentile among them.
-  expect_known_bug(
-    expect_equal(n_at_or_below(c(s$lo, s$md, s$hi)), 0),
-    id = "PC7"
-  )
+  expect_equal(n_at_or_below(c(s$lo, s$md, s$hi)), 0)
 })
 
 # ---- Stratified binless with an LLOQ that varies ----

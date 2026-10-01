@@ -61,6 +61,12 @@
     stats <- obs.fits[sim.fits, on = c("x", "qname")]
   }
 
+  # Without correction, no percentile at or below the LLOQ is reported
+  # (PsN's rule; binless has no ULOQ).
+  if (!isTRUE(cor) && !is.null(stats$lloq)) {
+    stats <- .blankCensored(stats, lloq = stats$lloq)
+  }
+
   if (!is.null(obs$blq) && any(obs$blq)) {
     if (is.null(o$strat)) {
       sim[, lloq := rep(obs$lloq, len = .N)]

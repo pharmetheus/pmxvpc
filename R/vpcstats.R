@@ -383,6 +383,24 @@ vpcstats.tidyvpcobj <- function(o,
       stats <- qobs[qqsim, on = names(.stratbinquant)]
       stats <- xbin[stats, on = names(stratbin)]
 
+      # Without correction, no percentile at or below the LLOQ (at or above
+      # the ULOQ) is reported (PsN's rule). Where the limit varies within a
+      # bin, the strictest one applies: the highest LLOQ, the lowest ULOQ.
+      if (!isTRUE(cor) && (blqActive || alqActive)) {
+        lim <- data.table(lloq = fl$obs.lloq, uloq = fl$obs.uloq)[,
+          .(
+            lloq = suppressWarnings(max(lloq, na.rm = TRUE)),
+            uloq = suppressWarnings(min(uloq, na.rm = TRUE))
+          ),
+          by = stratbin
+        ]
+        i <- lim[stats, on = names(stratbin), which = TRUE]
+        stats <- .blankCensored(
+          stats,
+          lloq = lim$lloq[i],
+          uloq = lim$uloq[i]
+        )
+      }
       setkeyv(stats, c(names(o$strat), "xbin"))
 
       # The percentage of censored values per bin, from every row (also with

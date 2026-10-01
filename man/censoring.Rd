@@ -55,12 +55,21 @@ Censoring can be declared here or through the same arguments of
   percentiles follow the rules of PsN:
   \itemize{
   \item Without prediction correction, a censored observed value takes
-  part in a binned percentile as below (above) every other value.
+  part in a binned percentile as below (above) every other value, and every
+  reported percentile, observed or simulated, at or below the LLOQ (at or
+  above the ULOQ) is \code{NA}. When the limit varies within a bin, the strictest one
+  applies: the highest LLOQ and the lowest ULOQ. \code{binless()} applies
+  the LLOQ rule at each x (it has no ULOQ).
   \item With \code{\link{predcorrect}} in a binned VPC, the censored
   observed and simulated values are left out before the percentiles are
   computed. A bin with every observed or every simulated value censored is
   kept, with \code{NA} statistics and a warning.
   }
+
+  \code{binless()} fits its observed percentiles to the observed values as
+  they are, so they depend on the value stored in DV for the censored
+  records (for example 0 or the LLOQ) near the limit. Censored quantile
+  regression, which would not, is not implemented.
 }
 \examples{
 require(magrittr)
