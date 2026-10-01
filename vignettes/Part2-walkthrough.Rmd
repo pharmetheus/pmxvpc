@@ -416,7 +416,7 @@ censored has `NA` statistics and a warning. The simulated data need no
 `LLOQ` column; the limit of the observed row is used for the same row of every
 replicate.
 
-```{r predcorrect-censoring, warning = TRUE}
+```{r predcorrect-censoring}
 vpc <- observed(obs, x = TIME, yobs = DV) %>%
   simulated(sim, ysim = DV) %>%
   censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
