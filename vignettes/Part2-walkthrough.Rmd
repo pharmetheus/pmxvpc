@@ -1,0 +1,791 @@
+---
+title: "2. Walkthrough"
+output:
+  rmarkdown::html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 2
+    theme: default
+vignette: >
+  %\VignetteIndexEntry{2. Walkthrough}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  warning = FALSE,
+  message = FALSE,
+  fig.width = 10,
+  fig.height = 6.5
+)
+options(datatable.print.nrows = 8)
+```
+
+```{r setup}
+suppressPackageStartupMessages({
+  library(pmxvpc)
+  library(magrittr)
+  library(data.table)
+  library(ggplot2)
+})
+
+set.seed(1014)
+```
+
+# Introduction
+
+This walkthrough covers visual predictive checks (VPCs) with `pmxvpc` from the
+data to the plot. It extends the [Quick start](Part1-quick-start.html) with
+binning methods, binless VPCs, stratification, censoring, prediction
+correction, categorical VPCs, plotting options and the normalised prediction
+distribution errors (npde). Reference-corrected VPCs have their own vignette:
+[3. Deep dive: reference-corrected VPCs](Part3-deep-dive-rcVPC.html).
+
+`pmxvpc` is based on the `tidyvpc` package. The functions take the VPC object
+as their first argument, with the exception of `observed()`, which starts the
+chain and takes the observed data. The result of each step is piped
+(`%>%`, from `magrittr`) into the next one.
+
+The functions are used in this order:
+
+| Step | Function | |
+| --- | --- | --- |
+| 1 | `observed()` | observed data (required) |
+| 2 | `simulated()` | simulated data (required) |
+| 3 | `censoring()` | values below or above the limits of quantification (optional) |
+| 4 | `stratify()` | stratification variables (optional) |
+| 5 | `binning()` or `binless()` | how to group on the x-variable (required) |
+| 6 | `predcorrect()` | prediction correction (optional; before or after step 5) |
+| 7 | `vpcstats()` | the statistics (required) |
+| 8 | `vpcplot()` | the plot |
+
+The model-based computations use `data.table`, and the plots use `ggplot2`.
+
+# Data
+
+## Continuous data
+
+`obs_data` holds observed concentrations and `sim_data` 100 simulated
+replicates of the same design. Both are `data.table`s, and both are bundled
+with `pmxvpc`. Real data are usually read from NONMEM tables (an `xptab` for
+the observations and a `vpctab` or `simtab` for the simulations); the VPC
+functions only need data frames with the columns below.
+
+```{r data-head}
+head(obs_data)
+head(sim_data)
+```
+
+The columns used here are:
+
+* `TIME`, the x-variable, and `NTIME`, the nominal time, for binning.
+* `DV`, the dependent variable.
+* `GENDER` and `STUDY`, for stratification.
+* `PRED`, the population prediction (in `sim_data`), for prediction correction.
+* `REP`, the replicate number (in `sim_data`).
+* `MDV`, which is 1 for the dosing records.
+
+The VPC functions need the data in a fixed order. The observed data are ordered by
+subject and x; the simulated data by replicate, subject and x, and each replicate
+has exactly the rows of the observed data. A DV must not be missing in either
+data set. `check_order()` compares the two orders and returns the number of
+replicates.
+
+```{r data-prep}
+obs <- obs_data[MDV == 0]
+sim <- sim_data[MDV == 0]
+
+check_order(obs[, .(ID, TIME)], sim[, .(ID, TIME)])
+```
+
+For prediction correction the observed data need the prediction, too. The first
+replicate of the simulation has the observed design, so its `PRED` can be copied.
+
+```{r data-pred}
+obs$PRED <- sim[REP == 1, PRED]
+```
+
+Two further requirements:
+
+* `simulated()` needs at least 20 replicates and warns below 20. The percentiles
+  of the simulated statistics are not meaningful from fewer, and PsN also asks for
+  at least 20.
+* If the DV in the model is log transformed, give `logDV = TRUE` to `observed()`
+  and `log = TRUE` to `predcorrect()`.
+
+The example data are read from the package, so the rest of this vignette does
+not need the NONMEM table readers. In an analysis they would be replaced by,
+for example, `pmxdata::gof_data()` and `pmxdata::sim_obj()`, which read the
+tables of a run.
+
+## Categorical data
+
+`obs_cat_data` and `sim_cat_data` are the observed and simulated data of a
+three-category outcome (`zlencat`, 0, 1 or 2) against age in months. The
+columns have other names than above, which shows that the names are free:
+
+* `zlencat`, the observed category, and `DV`, the simulated category.
+* `agemonths`, the observed x-variable, and `IVAR`, the simulated one.
+* `Country_ID_code`, for stratification, and `PID_code`, the subject.
+* `Replicate`, the replicate number of the simulated data.
+
+```{r cat-head}
+head(obs_cat_data)
+head(sim_cat_data)
+```
+
+```{r cat-prep}
+obs_cat <- obs_cat_data[order(PID_code, agemonths)]
+sim_cat <- sim_cat_data[order(Replicate, PID_code, IVAR)]
+```
+
+# The VPC steps
+
+## `observed()` and `simulated()`
+
+`observed()` takes the observed data, the x-variable and the dependent
+variable. `simulated()` takes the simulated data and its dependent variable;
+the x-variable is the one from `observed()`. All variable names are unquoted.
+
+```{r observed-simulated}
+vpc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV)
+vpc
+```
+
+A misspelt argument name is an error, not silently ignored.
+
+## `binning()` {#binning}
+
+`binning()` groups the observations on the x-variable. Its `bin` argument is
+one of these:
+
+* The unquoted name of a variable in the observed data: `bin = NTIME` bins on
+  the nominal time. An expression such as `bin = round(agemonths, 0)` works too.
+* `"ntile"` and `"eqcut"`: bins with about the same number of observations.
+  `"ntile"` never splits observations with the same x.
+* `"pam"`, `"kmeans"`, `"jenks"`, `"sd"`, `"pretty"`, `"fisher"`, `"hclust"`,
+  `"bclust"` and `"dpih"`: clustering and interval methods from `classInt`.
+  `"kmeans"` is similar to the `auto` method of PsN.
+* `"centers"` with `centers = c(...)`, and `"breaks"` with `breaks = c(...)`:
+  bins around the given centres, or between the given limits.
+
+`"ntile"`, `"eqcut"` and `"pam"` need `nbins`, which must be at least 2. Other
+`classInt` methods take `nbins` too. As in PsN, a bin includes its upper limit
+and not its lower one: the bin `(2,4]` holds the x values greater than 2 and
+up to 4.
+
+Bin on the nominal time:
+
+```{r binning-ntime}
+vpc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  binning(bin = NTIME)
+```
+
+`bininfo()` returns the information on the bins of an object: the number of
+observations, and the median, mean, minimum, maximum, midpoint, limits and
+centre of the x values in each bin. The limits show how the methods divide the
+same data. Here are four of them (the lines are the bin limits):
+
+```{r binning-compare, fig.width = 10, fig.height = 7}
+bin_limits <- function(label, ...) {
+  observed(obs, x = TIME, yobs = DV) %>%
+    simulated(sim, ysim = DV) %>%
+    binning(...) %>%
+    bininfo() %>%
+    .[, .(method = label, x = sort(unique(c(xleft, xright))))]
+}
+
+limits <- rbind(
+  bin_limits("ntile, 9 bins", bin = "ntile", nbins = 9),
+  bin_limits("jenks, 5 bins", bin = "jenks", nbins = 5),
+  bin_limits("pam, 4 bins", bin = "pam", nbins = 4),
+  bin_limits("breaks 1, 5, 7, 9, 10", bin = "breaks", breaks = c(1, 5, 7, 9, 10))
+)
+
+ggplot(obs, aes(x = TIME, y = DV)) +
+  geom_point(alpha = 0.3) +
+  geom_vline(data = limits, aes(xintercept = x), colour = "red") +
+  facet_wrap(~method) +
+  theme_bw()
+```
+
+`binning(xbin = )` chooses which of these columns is the x value of the bin in
+the plot (the median, `"xmedian"`, by default). `bininfo()` works on an object
+before or after `vpcstats()`.
+
+```{r bininfo}
+vpc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  binning(bin = "jenks", nbins = 4) %>%
+  vpcstats()
+
+bininfo(vpc)
+```
+
+### Different binning methods by stratum
+
+When the data are stratified (see below), each stratum can have its own method.
+Call `binning()` once per stratum, with `stratum` set to a list that names the
+stratum, and `by.strata = TRUE`.
+
+```{r binning-strata}
+vpc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  stratify(~GENDER) %>%
+  binning(stratum = list(GENDER = "M"), bin = "jenks", nbins = 5, by.strata = TRUE) %>%
+  binning(stratum = list(GENDER = "F"), bin = "pam", nbins = 4, by.strata = TRUE) %>%
+  vpcstats()
+
+vpcplot(vpc)
+```
+
+## `vpcstats()`
+
+`vpcstats()` ends the chain and calculates what the plot needs. By default it
+returns the 5th, 50th and 95th percentiles of the observed data and the 90%
+interval of the same percentiles over the simulated replicates.
+
+* `qpred` changes the percentiles: a vector of three, in increasing order.
+  The binless method uses it too.
+* `conf.level` sets the level of the interval (default 0.9).
+* `quantile.type` sets the quantile algorithm of `stats::quantile()` for the
+  simulated percentiles.
+* `vpc.type = "categorical"` gives a VPC of categories (see below).
+
+```{r vpcstats}
+vpc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  binning(bin = NTIME) %>%
+  vpcstats(qpred = c(0.1, 0.5, 0.9), conf.level = 0.95)
+
+head(vpc$stats)
+```
+
+The columns are the bin and its x value (`bin`, `xbin`), the percentile
+(`qname`), the observed percentile (`y`) and the interval of the simulated
+percentile (`lo`, `md`, `hi`).
+
+## `stratify()`
+
+`stratify()` gives a VPC per level of one or more variables in the observed
+data. It comes before `binning()` and `binless()`, and a `stratify()` after them
+is an error. The stratification variables are given as a formula.
+
+```{r stratify}
+vpc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  stratify(~ GENDER + STUDY) %>%
+  binning(bin = NTIME) %>%
+  vpcstats()
+```
+
+`vpcplot()` makes one panel per combination. A stratification variable must
+not have missing values.
+
+```{r stratify-plot, fig.width = 13, fig.height = 5.5}
+vpcplot(vpc)
+```
+
+With `facet = TRUE` the panels are one row per percentile and one column per
+combination, which makes the percentiles easier to read; `facet.scales` sets
+their scales.
+
+```{r stratify-facet, fig.width = 13, fig.height = 9}
+vpcplot(vpc, facet = TRUE)
+```
+
+## `censoring()`
+
+`censoring()` handles the observations below the lower limit of quantification
+(LLOQ) and above the upper limit (ULOQ). It is for continuous VPCs. The
+arguments are
+
+* `blq`, a logical expression that flags the observations below the limit, for
+  example `DV < LLOQ`, and `lloq`, the limit itself;
+* `alq` and `uloq`, in the same way, above the upper limit.
+
+`lloq` and `uloq` are a number or a variable in the observed data. They can
+vary by observation, for instance by study. Their length must be 1 or the
+number of observations.
+
+The data have a concentration time course that falls to about 0.1 after 12
+hours. To show censoring, give Study A an LLOQ of 2 and Study B an LLOQ of 1.
+
+```{r censoring}
+obs$LLOQ <- ifelse(obs$STUDY == "Study A", 2, 1)
+
+vpc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
+  stratify(~STUDY) %>%
+  binning(bin = NTIME) %>%
+  vpcstats()
+```
+
+The censored observed values are not used for the percentiles. Instead, the
+object gets the proportion of observations below the limit in each bin and
+the interval of the same proportion in the simulated data, in `vpc$pctblq`.
+
+```{r censoring-pctblq}
+head(vpc$pctblq)
+```
+
+An observed or simulated percentile that is at or below the LLOQ (at or above
+the ULOQ) is not reported: it is `NA`, as in PsN, and the line of the plot ends.
+Within a bin, the strictest limit counts when the limit varies. In the plot,
+the observed 5th percentile ends at the last bin where it is above the LLOQ of
+the study.
+
+```{r censoring-plot}
+vpcplot(vpc, logy = TRUE)
+```
+
+A limit can be drawn with ordinary `ggplot2` layers. The limit is in the data
+of the object, `vpc$data`.
+
+```{r censoring-lloq}
+lloq <- unique(vpc$data[, .(STUDY, LLOQ)])
+
+vpcplot(vpc, logy = TRUE) +
+  geom_hline(data = lloq, aes(yintercept = LLOQ), linetype = "dotted") +
+  geom_text(
+    data = lloq, aes(x = 12, y = LLOQ, label = paste("LLOQ =", LLOQ)),
+    vjust = 1.5, hjust = 1
+  )
+```
+
+### The proportion below the limit
+
+`vpc$pctblq` has the same layout as `vpc$stats` and plots with `ggplot2` in the
+same way. It is the usual companion to the VPC when a lot of data is
+censored.
+
+```{r pctblq-plot}
+ggplot(vpc$pctblq, aes(x = xbin)) +
+  facet_wrap(~STUDY) +
+  geom_ribbon(aes(ymin = lo, ymax = hi), fill = "red", alpha = 0.2) +
+  geom_line(aes(y = md), colour = "red") +
+  geom_line(aes(y = y)) +
+  labs(x = "TIME", y = "% BLQ")
+```
+
+## `predcorrect()`
+
+`predcorrect()` gives a prediction corrected VPC (pcVPC). It takes the
+prediction variable in the observed data. Both the observed and the simulated
+values are scaled by the ratio of the median prediction of the bin and their own
+prediction, so that the variability that comes from differences in the
+predictions, for example in dose or covariates, is removed.
+
+* It can come before or after `binning()`. In both cases the median prediction
+  of each bin (and stratum) is used.
+* With `log = TRUE` the correction is additive, for a model of the log DV.
+* A record with a missing `PRED`, or with `PRED <= 0` on the normal scale,
+  gets a missing corrected value. A warning says how many. The median of
+  the bin is taken over the other records.
+* `nopredcorrect()` removes the correction again.
+
+```{r predcorrect}
+vpc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  stratify(~GENDER) %>%
+  binning(bin = NTIME) %>%
+  predcorrect(pred = PRED) %>%
+  vpcstats()
+
+vpcplot(vpc, facet = TRUE, ylab = "Prediction corrected DV")
+```
+
+Printing the object states what it holds:
+
+```{r predcorrect-print}
+vpc
+```
+
+### Censoring and prediction correction
+
+With a prediction correction the censored values are left out of the
+statistics, observed and simulated alike, and each simulated value is censored
+by its own value against the limit of its row. A bin where every value is
+censored has `NA` statistics and a warning. The simulated data need no
+`LLOQ` column; the limit of the observed row is used for the same row of every
+replicate.
+
+```{r predcorrect-censoring, warning = TRUE}
+vpc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
+  stratify(~GENDER) %>%
+  binning(bin = NTIME) %>%
+  predcorrect(pred = PRED) %>%
+  vpcstats()
+
+vpcplot(vpc, ylab = "Prediction corrected DV")
+```
+
+## `binless()`
+
+`binless()` replaces `binning()`. It fits the percentiles as smooth functions of
+the x-variable by additive quantile regression, so it needs no bins. For a
+categorical outcome it fits a binomial GAM for each category.
+
+The percentiles are those of `qpred` in `vpcstats()`; `binless()` has no
+`qpred` argument. The smoothing of each percentile is set by the log-lambda
+values:
+
+* By default (`optimize = TRUE`) they are chosen by an AIC-type criterion over
+  the `optimization.interval`. The choice is reproducible: the same data give
+  the same smoothing on every machine.
+* With `optimize = FALSE`, give `lambda`: a vector of three, for the lower, the
+  middle and the upper percentile. A larger value gives a smoother curve.
+
+The optimisation takes some time. This is a binless VPC with the defaults:
+
+```{r binless-default}
+vpc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  binless() %>%
+  vpcstats()
+
+vpcplot(vpc)
+```
+
+With a `lambda` of your own, it is fast.
+
+```{r binless-lambda}
+vpc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  binless(optimize = FALSE, lambda = c(1, 3, 2)) %>%
+  vpcstats(qpred = c(0.1, 0.5, 0.9))
+
+vpcplot(vpc)
+```
+
+### Prediction correction and censoring with `binless()`
+
+After `predcorrect()`, `binless()` uses a LOESS fit of the prediction over the
+x-variable instead of the bin median, and the correction is the same
+`DV * lpred / pred` as for bins. `predcorrect()` can come before or after
+`binless()`, and the LOESS correction is always the one used. (The `loess.ypc`
+argument of `binless()` is deprecated: it is not needed, and gives a warning.)
+
+The span of the LOESS fit is chosen automatically, by AICc, unless it is given
+with `span` (between 0 and 1: a larger value gives a smoother fit).
+
+```{r binless-pc}
+vpc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  predcorrect(pred = PRED) %>%
+  binless(optimize = FALSE, lambda = c(0.95, 3, 1.2), span = 0.6) %>%
+  vpcstats()
+
+vpcplot(vpc, ylab = "Prediction corrected DV")
+```
+
+With `censoring()`, the censored values are left out of the fits of a
+prediction corrected VPC. The proportion below the limit is smoothed too and
+is in `vpc$pctblq`.
+
+### Smoothing by stratum
+
+With `stratify()`, a vector `lambda` of length three applies to all strata. To
+give each stratum its own values, use a data frame with one column per stratum
+and one row per percentile. The columns are named after the stratum: with one
+variable the level (`"F"`) or the variable and level (`"GENDER_F"`); with two
+variables, the levels joined by a dot. Every stratum needs a column. `span`
+takes one value for all strata or one per stratum. Here the prediction falls
+steeply for the males, so a small span is needed for the LOESS fit to follow it.
+
+```{r binless-strata}
+user_lambda <- data.frame(GENDER_F = c(2, 4, 2), GENDER_M = c(1.9, 3, 2.25))
+
+vpc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  stratify(~GENDER) %>%
+  predcorrect(pred = PRED) %>%
+  binless(optimize = FALSE, lambda = user_lambda, span = c(0.3, 0.3)) %>%
+  vpcstats()
+
+vpcplot(vpc, ylab = "Prediction corrected DV")
+```
+
+Several stratification variables work with `optimize = FALSE` and a single
+`lambda`, as well as with `optimize = TRUE`. The optimisation runs per
+percentile and stratum, so a binless VPC with many strata and `optimize = TRUE`
+takes a minute or more.
+
+# Categorical VPCs
+
+A categorical VPC compares the proportion of observations in each category with
+the same proportion in the simulated data. It uses the same steps as the
+continuous VPC, without `censoring()` and `predcorrect()`, and `vpcstats()` is
+given `vpc.type = "categorical"`.
+
+```{r cat-vpc}
+vpc <- observed(obs_cat, x = agemonths, yobs = zlencat) %>%
+  simulated(sim_cat, ysim = DV) %>%
+  binning(bin = round(agemonths, 0)) %>%
+  vpcstats(vpc.type = "categorical")
+
+head(vpc$stats)
+```
+
+The categories are the values found in the observed and the simulated data
+together. A category that is missing from the simulations has the simulated
+proportion 0 and one that is missing from the observations the observed
+proportion 0. To fix the categories and their order, declare them with
+`levels` in `vpcstats()`: a value that is not one of them is an error.
+
+```{r cat-levels}
+vpc <- observed(obs_cat, x = agemonths, yobs = zlencat) %>%
+  simulated(sim_cat, ysim = DV) %>%
+  stratify(~Country_ID_code) %>%
+  binning(bin = "pam", nbins = 6) %>%
+  vpcstats(vpc.type = "categorical", levels = c(0, 1, 2), conf.level = 0.9)
+```
+
+`vpcplot()` shows the categories in one panel by default. The categories are
+labelled `prop0`, `prop1` and so on; `cat.levels` and `cat.labels` rename them
+(and `cat.levels` alone selects them). The lines, the median and the labels
+have their own colour arguments.
+
+```{r cat-plot}
+vpc <- observed(obs_cat, x = agemonths, yobs = zlencat) %>%
+  simulated(sim_cat, ysim = DV) %>%
+  binning(bin = round(agemonths, 0)) %>%
+  vpcstats(vpc.type = "categorical")
+
+vpcplot(vpc,
+  cat.levels = c(0, 1, 2), cat.labels = c("Low", "Medium", "High"),
+  cat.labels.color = c("#f46d43", "#a6d96a", "#2166ac"), cat.obs.color = "#762a83",
+  xlab = "Age (months)"
+)
+```
+
+`facet = TRUE` gives each category its own panel. The order of `cat.levels`
+and `cat.labels` sets the order of the panels, and a subset of the levels plots
+only those.
+
+```{r cat-facet, fig.width = 11, fig.height = 5}
+vpcplot(vpc,
+  facet = TRUE, cat.levels = c(2, 1, 0),
+  cat.labels = c("High", "Medium", "Low"),
+  cat.fct.obs.color = "#993404", cat.fct.sim.color = "#a6bddb",
+  xlab = "Age (months)"
+)
+```
+
+Stratified, the panels are one row per stratum and one column per category.
+
+```{r cat-strata, fig.width = 11, fig.height = 8}
+vpc <- observed(obs_cat, x = agemonths, yobs = zlencat) %>%
+  simulated(sim_cat, ysim = DV) %>%
+  stratify(~Country_ID_code) %>%
+  binning(bin = "pam", nbins = 6) %>%
+  vpcstats(vpc.type = "categorical")
+
+vpcplot(vpc, facet = TRUE, xlab = "Age (months)")
+```
+
+## Binless categorical VPCs
+
+`binless()` fits a GAM with the binomial family to each category. By default
+(`optimize = TRUE`) the smoothing parameter of each category (and stratum) is
+chosen by AIC, and `optimization.interval` widens the search range.
+
+```{r cat-binless}
+vpc <- observed(obs_cat, x = agemonths, yobs = zlencat) %>%
+  simulated(sim_cat, ysim = DV) %>%
+  binless() %>%
+  vpcstats(vpc.type = "categorical", quantile.type = 6)
+
+vpcplot(vpc, facet = TRUE, legend.position = "bottom", xlab = "Age (months)")
+```
+
+With `optimize = FALSE`, give `sp`: a list with one smoothing parameter per
+category, in ascending order of the category. With stratification there is
+one element per combination of stratum and category, in ascending order, the
+category varying fastest. With more than one stratification variable, the
+variable named first varies slowest. The names of the list are not used; only
+its order matters.
+
+```{r cat-sp}
+unique_levels <- sort(unique(obs_cat$zlencat))
+unique_strata <- sort(unique(obs_cat$Country_ID_code))
+
+# Country 1: categories 0, 1, 2; country 2: ...; country 3: ...
+user_sp <- as.list(rep(c(100, 3, 4), times = length(unique_strata)))
+names(user_sp) <- paste0(
+  "Country", rep(unique_strata, each = length(unique_levels)),
+  "_prop", rep(unique_levels, times = length(unique_strata))
+)
+
+vpc <- observed(obs_cat, x = agemonths, yobs = zlencat) %>%
+  simulated(sim_cat, ysim = DV) %>%
+  stratify(~Country_ID_code) %>%
+  binless(optimize = FALSE, sp = user_sp) %>%
+  vpcstats(vpc.type = "categorical", quantile.type = 6)
+
+vpcplot(vpc, facet = TRUE, xlab = "Age (months)")
+```
+
+# Plotting
+
+`vpcplot()` returns a `ggplot`. Its main arguments:
+
+| Argument | Effect |
+| --- | --- |
+| `show.points` | plot the observed values (default `TRUE` for bins) |
+| `show.boundaries` | draw the bin limits |
+| `show.stats` | draw the percentiles of the observed data |
+| `only.median`, `only.outer.pcnl` | show less |
+| `logy` | logarithmic y-axis |
+| `smooth` | smooth, not stepped, bands and lines |
+| `facet`, `facet.scales`, `facet.label` | one panel per stratum or category |
+| `xlab`, `ylab`, `legend.position` | labels and legend |
+| `color.obs.stat`, `lty.obs.stat`, `color.sim.stat`, `size.sim.stat`, `alpha.sim.stat` | colours, line types and widths |
+| `PI.identify.outlier` | mark the percentiles outside the interval |
+
+`?vpcplot` lists all of them and their defaults.
+
+```{r plot-options}
+vpc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  stratify(~STUDY) %>%
+  binning(bin = NTIME) %>%
+  vpcstats()
+
+vpcplot(vpc, smooth = TRUE, logy = TRUE, show.points = TRUE, facet = TRUE)
+```
+
+## A VPC from the statistics
+
+For complete control, plot `vpc$stats` with `ggplot2`. The statistics of a
+stratified VPC have the stratification variables as columns; `vpc$obs` holds
+the observed points and `bininfo(vpc)` the bin limits.
+
+```{r ggplot-custom, fig.height = 7}
+vpc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
+  stratify(~STUDY) %>%
+  binning(bin = NTIME) %>%
+  vpcstats(qpred = c(0.1, 0.5, 0.9))
+
+bin_limits <- bininfo(vpc)[, .(x = sort(unique(c(xleft, xright)))), by = names(vpc$strat)]
+lloq <- unique(vpc$data[, .(STUDY, LLOQ)])
+q_breaks <- c("q0.1", "q0.5", "q0.9")
+q_labels <- c("10%", "50%", "90%")
+
+ggplot(vpc$stats, aes(x = xbin)) +
+  facet_grid(~STUDY) +
+  geom_ribbon(aes(ymin = lo, ymax = hi, fill = qname, group = qname), alpha = 0.1) +
+  geom_line(aes(y = md, colour = qname, group = qname)) +
+  geom_line(aes(y = y, linetype = qname), linewidth = 1) +
+  geom_point(data = vpc$obs, aes(x = x, y = y), size = 1, alpha = 0.1) +
+  geom_hline(data = lloq, aes(yintercept = LLOQ), linetype = "dotted") +
+  geom_rug(data = bin_limits, aes(x = x), sides = "t", inherit.aes = FALSE) +
+  scale_colour_manual(
+    name = "Simulated percentiles\nMedian (lines), 90% interval (areas)",
+    breaks = q_breaks, values = c("red", "blue", "red"), labels = q_labels
+  ) +
+  scale_fill_manual(
+    name = "Simulated percentiles\nMedian (lines), 90% interval (areas)",
+    breaks = q_breaks, values = c("red", "blue", "red"), labels = q_labels
+  ) +
+  scale_linetype_manual(
+    name = "Observed percentiles",
+    breaks = q_breaks, values = c("dotted", "solid", "dashed"), labels = q_labels
+  ) +
+  scale_y_log10() +
+  theme_bw() +
+  theme(legend.position = "top", legend.box = "vertical", legend.key.width = grid::unit(1, "cm")) +
+  labs(x = "TIME", y = "Concentration")
+```
+
+## Bins as rectangles
+
+Joining `vpc$stats` to `bininfo(vpc)` on the bin (and the stratum) gives the
+limits of each bin beside its statistics. That is enough to draw each
+interval as a rectangle that spans its bin.
+
+```{r ggplot-rectangles, fig.height = 7}
+rect_data <- vpc$stats[bininfo(vpc), on = c("STUDY", "bin")]
+
+ggplot(rect_data, aes(x = xbin)) +
+  facet_grid(~STUDY) +
+  geom_rect(
+    aes(xmin = xleft, xmax = xright, ymin = lo, ymax = hi, fill = qname),
+    alpha = 0.2
+  ) +
+  geom_segment(
+    aes(x = xleft, xend = xright, y = md, yend = md, colour = qname)
+  ) +
+  geom_segment(
+    aes(x = xleft, xend = xright, y = y, yend = y, linetype = qname),
+    linewidth = 1
+  ) +
+  scale_colour_manual(
+    name = "Simulated percentiles", breaks = q_breaks,
+    values = c("red", "blue", "red"), labels = q_labels
+  ) +
+  scale_fill_manual(
+    name = "Simulated percentiles", breaks = q_breaks,
+    values = c("red", "blue", "red"), labels = q_labels
+  ) +
+  scale_linetype_manual(
+    name = "Observed percentiles", breaks = q_breaks,
+    values = c("dotted", "solid", "dashed"), labels = q_labels
+  ) +
+  scale_y_log10() +
+  theme_bw() +
+  theme(legend.position = "top", legend.box = "vertical", legend.key.width = grid::unit(1, "cm")) +
+  labs(x = "TIME", y = "Concentration")
+```
+
+# Normalised prediction distribution errors
+
+`npde()` computes the prediction discrepancies (`npd`) and the normalised
+prediction distribution errors (`npde`) from an object that holds the observed
+and the simulated data. It needs the subject identifier. The result has the
+observed values and the simulated ones as `npdeobs` and `npdesim`, with the
+columns `epred` (the mean of the simulations), `eres`, `ewres`, `npd` and
+`npde`.
+
+```{r npde}
+res <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  npde(id = ID)
+
+head(res$npdeobs)
+```
+
+If the model describes the data, `npde` follows a standard normal
+distribution.
+
+```{r npde-qq, fig.width = 6, fig.height = 6}
+ggplot(res$npdeobs, aes(sample = npde)) +
+  stat_qq() +
+  stat_qq_line() +
+  labs(x = "Theoretical quantiles", y = "npde") +
+  theme_bw()
+```
+
+A VPC of the npde works with the same chain: the npde is the DV and the
+population prediction is the x-variable, with the simulated values from
+`npdesim`.
+
+```{r npde-vpc}
+vpc <- observed(res$npdeobs, x = epred, yobs = npde) %>%
+  simulated(res$npdesim, ysim = npde) %>%
+  binning(bin = "eqcut", nbins = 10) %>%
+  vpcstats()
+
+vpcplot(vpc) +
+  labs(x = "Simulation-based population prediction", y = "npde")
+```
