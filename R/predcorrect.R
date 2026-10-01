@@ -7,7 +7,10 @@
 #'   taken over the records with a non-missing \code{pred}. A record with a
 #'   missing \code{pred}, or with \code{pred <= 0} when \code{log = FALSE}, gets
 #'   an \code{NA} corrected value, and a warning gives the number of such
-#'   records.
+#'   records. The LOESS correction in \code{binless()} does the same. This
+#'   differs from tidyvpc, which sets the corrected value to 0 when
+#'   \code{pred} is 0 and still divides by \code{pred} in its LOESS
+#'   correction.
 #'
 #' @title predcorrect
 #' @param o tidyvpc object
