@@ -218,17 +218,11 @@ test_that("known bug AE7: predcorrect() takes the bin median PRED over the non-m
   # 3 / 2 * 6 = 9, 3 / 4 * 6 = 4.5, and NA for the record with PRED = NA.
   # Bin 2: median PRED 20, ypc = 20 / c(10, 20, 40) * 10 = 20, 10, 5.
   # Today the median is NA, so the whole of bin 1 is NA.
-  expect_known_bug(
-    expect_equal(res$value$obs$ypc, c(9, 4.5, NA, 20, 10, 5)),
-    id = "AE7"
-  )
+  expect_equal(res$value$obs$ypc, c(9, 4.5, NA, 20, 10, 5))
   # The NA record is reported, with a count.
-  expect_known_bug(
-    expect_match(
-      paste(res$warnings, collapse = " | "),
-      "(missing|NA).*\\b1\\b|\\b1\\b.*(missing|NA)"
-    ),
-    id = "AE7"
+  expect_match(
+    paste(res$warnings, collapse = " | "),
+    "(missing|NA).*\\b1\\b|\\b1\\b.*(missing|NA)"
   )
 })
 
@@ -240,14 +234,8 @@ test_that("known bug AE7: a bin with one NA PRED still has statistics", {
   expect_equal(nrow(stats), 2)
 
   # Bin 1 observed median: median(9, 4.5) = 6.75 (the NA record is ignored).
-  expect_known_bug(
-    expect_equal(stats$y[1], 6.75),
-    id = "AE7"
-  )
-  expect_known_bug(
-    expect_false(anyNA(stats[1, .(lo, md, hi)])),
-    id = "AE7"
-  )
+  expect_equal(stats$y[1], 6.75)
+  expect_false(anyNA(stats[1, .(lo, md, hi)]))
   # Bin 2 is untouched: median(20, 10, 5) = 10.
   expect_equal(stats$y[2], 10)
 })

@@ -244,5 +244,14 @@ binning.tidyvpcobj <- function(o,
     stop("Invalid xbin")
   }
   vpc.method <- list(method = "binning")
-  update(o, xbin = xbin, vpc.method = vpc.method)
+  o <- update(o, xbin = xbin, vpc.method = vpc.method)
+
+  # predcorrect() was called before binning(): redo the correction with the
+  # per-bin median PRED. A reference correction (rcVPC, cortype "Reference")
+  # is left alone.
+  if (isTRUE(o$cor) && identical(o$cortype, "Prediction") && !is.null(o$pred)) {
+    o <- .own(o, c("obs", "sim"))
+    o <- .applyPredcorrect(o, pred = o$pred, log = isTRUE(o$cor.log))
+  }
+  o
 }

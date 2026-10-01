@@ -30,6 +30,13 @@ Prediction corrected Visual Predictive Check (pcVPC)
 }
 \details{
 Specify prediction variable for pcVPC
+
+\code{predcorrect()} can be called before or after \code{binning()}.
+  The correction uses the median \code{pred} of each bin (and stratum),
+  taken over the records with a non-missing \code{pred}. A record with a
+  missing \code{pred}, or with \code{pred <= 0} when \code{log = FALSE}, gets
+  an \code{NA} corrected value, and a warning gives the number of such
+  records.
 }
 \examples{
 require(magrittr)

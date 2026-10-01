@@ -2,6 +2,13 @@
 #'
 #' Specify prediction variable for pcVPC
 #'
+#' @details \code{predcorrect()} can be called before or after \code{binning()}.
+#'   The correction uses the median \code{pred} of each bin (and stratum),
+#'   taken over the records with a non-missing \code{pred}. A record with a
+#'   missing \code{pred}, or with \code{pred <= 0} when \code{log = FALSE}, gets
+#'   an \code{NA} corrected value, and a warning gives the number of such
+#'   records.
+#'
 #' @title predcorrect
 #' @param o tidyvpc object
 #' @param pred prediction variable in observed data
@@ -59,22 +66,7 @@ predcorrect.tidyvpcobj <- function(o, pred, data = o$data, log = FALSE, ...) {
   }
 
   o <- .own(o, c("obs", "sim"))
-  stratbin <- o$.stratbin # create loess predcorrect argument in function if want to use below stop because binless comes after predcorrect
-  # if (is.null(stratbin)) {
-  #     stop("Need to specify binning before pred correction. For binless method set argument loess.ypc = TRUE.")
-  # }
-
-  mpred <- data.table(stratbin, pred)
-  mpred <- mpred[, mpred := median(pred), by = stratbin]
-  mpred <- mpred$mpred
-
-  if (log) {
-    o$obs[, ypc := (mpred - pred) + y]
-    o$sim[, ypc := (mpred - pred) + y]
-  } else {
-    o$obs[, ypc := (mpred / pred) * y]
-    o$sim[, ypc := (mpred / pred) * y]
-  }
+  o <- .applyPredcorrect(o, pred = pred, log = log)
 
   update(o, cor = TRUE, cor.log = log, cortype = "Prediction", pred = pred)
 }
@@ -93,4 +85,52 @@ nopredcorrect <- function(o, ...) UseMethod("nopredcorrect")
 #' @export
 nopredcorrect.tidyvpcobj <- function(o, ...) {
   update(o, cor = FALSE)
+}
+
+# Compute the prediction corrected values ypc in o$obs and o$sim. The median
+# PRED is taken per stratum-and-bin (over the whole data while no binning is
+# set, which binning() then redoes) over the non-missing PRED values. A record
+# with a missing PRED, or with PRED <= 0 on the normal scale (where the
+# correction divides by PRED), gets an NA correction, and one warning gives
+# how many. The caller must own o$obs and o$sim.
+.applyPredcorrect <- function(o, pred, log) {
+  ypc <- y <- NULL
+
+  stratbin <- o$.stratbin
+  mpred <- data.table(stratbin, pred)
+  mpred <- mpred[, mpred := median(pred, na.rm = TRUE), by = stratbin]
+  mpred <- mpred$mpred
+
+  bad <- is.na(pred)
+  nmissing <- sum(bad)
+  nnonpos <- 0L
+  if (!log) {
+    nonpos <- !bad & pred <= 0
+    nnonpos <- sum(nonpos)
+    bad <- bad | nonpos
+  }
+  if (any(bad)) {
+    what <- c(
+      if (nmissing > 0) "a missing PRED",
+      if (nnonpos > 0) "PRED <= 0 (not possible on the normal scale)"
+    )
+    warning(
+      sprintf(
+        "%d record(s) have %s; their prediction corrected values are NA. The bin median PRED is taken over the other records.",
+        sum(bad),
+        paste(what, collapse = " or ")
+      ),
+      call. = FALSE
+    )
+  }
+
+  if (log) {
+    o$obs[, ypc := (mpred - pred) + y]
+    o$sim[, ypc := (mpred - pred) + y]
+  } else {
+    pred[bad] <- NA
+    o$obs[, ypc := (mpred / pred) * y]
+    o$sim[, ypc := (mpred / pred) * y]
+  }
+  o
 }

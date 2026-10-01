@@ -428,7 +428,9 @@ vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
 
 To derive a pcVPC use the `predcorrect()` function. The `predcorrect()` function takes one required argument `pred` which should be the unquoted variable name of the population prediction variable in the data.
 
-If using binning methods, the `predcorrect()` function should be called *after* `binning()`, however, if performing LOESS pcVPC for `binless()` methods, use `predcorrect()` *before* calling `binless()` and set `binless(loess.ypc = TRUE)`.
+If using binning methods, `predcorrect()` can be called either before or after `binning()`; the correction always uses the median `pred` of each bin (and stratum). If performing LOESS pcVPC for `binless()` methods, use `predcorrect()` *before* calling `binless()` and set `binless(loess.ypc = TRUE)`.
+
+Records with a missing `pred` get a missing corrected value, and so do records with `pred <= 0` (unless `log = TRUE`); a warning gives how many. The bin median `pred` is taken over the remaining records.
 
 Note: if model was fit using log scale of DV make sure to include the argument `log = TRUE` in `predcorrect()` to perform the appropriate prediction correction calculation.
 

@@ -110,18 +110,9 @@ test_that("known bug B2: predcorrect() before binning() corrects with the per-bi
     predcorrect(pred = PRED) %>%
     binning(bin = TIME) %>%
     vpcstats()
-  expect_known_bug(
-    expect_equal(pc_first$obs$ypc, expected_obs_ypc),
-    id = "B2"
-  )
-  expect_known_bug(
-    expect_equal(pc_first$sim$ypc, expected_sim_ypc),
-    id = "B2"
-  )
-  expect_known_bug(
-    expect_equal(pc_first$stats[qname == "q0.5", y], expected_median),
-    id = "B2"
-  )
+  expect_equal(pc_first$obs$ypc, expected_obs_ypc)
+  expect_equal(pc_first$sim$ypc, expected_sim_ypc)
+  expect_equal(pc_first$stats[qname == "q0.5", y], expected_median)
 })
 
 test_that("known bug B3: rows with PRED <= 0 get an NA correction and a warning with the row count", {
@@ -155,19 +146,10 @@ test_that("known bug B3: rows with PRED <= 0 get an NA correction and a warning 
   expected_sim_ypc <- c(expected_obs_ypc, 2 * expected_obs_ypc)
 
   # Two observation rows have PRED <= 0, so the warning must state "2".
-  expect_known_bug(
-    expect_warning(predcorrect(binned, pred = PRED), "\\b2\\b"),
-    id = "B3"
-  )
+  expect_warning(predcorrect(binned, pred = PRED), "\\b2\\b")
   corrected <- suppressWarnings(predcorrect(binned, pred = PRED))
-  expect_known_bug(
-    expect_equal(corrected$obs$ypc, expected_obs_ypc),
-    id = "B3"
-  )
-  expect_known_bug(
-    expect_equal(corrected$sim$ypc, expected_sim_ypc),
-    id = "B3"
-  )
+  expect_equal(corrected$obs$ypc, expected_obs_ypc)
+  expect_equal(corrected$sim$ypc, expected_sim_ypc)
 
   # The log scale subtracts, so PRED <= 0 is legitimate there: no NA, no
   # warning. ypc = (mpred - pred) + y:
