@@ -564,7 +564,9 @@ binlessfit <- function(o,
 # y + lpred - pred (log scale). The simulated rows reuse the observed lpred of
 # their row. On the normal scale a record with PRED <= 0 (or a missing PRED)
 # gets an NA l.ypc, and a warning gives how many. Censored values get an NA
-# l.ypc too.
+# l.ypc too. The warning is left out when predcorrect() has been called, which
+# has warned about the same records; it stays when the correction is first
+# applied here.
 .applyLoessCorrection <- function(o, groups, span) {
   l.ypc <- NULL
   x <- o$obs$x
@@ -589,7 +591,7 @@ binlessfit <- function(o,
     nnonpos <- sum(nonpos)
     bad <- bad | nonpos
   }
-  if (any(bad)) {
+  if (any(bad) && !.isPredCorrected(o)) {
     what <- c(
       if (nmissing > 0) "a missing PRED",
       if (nnonpos > 0) "PRED <= 0 (not possible on the normal scale)"

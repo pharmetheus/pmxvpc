@@ -173,14 +173,16 @@ test_that("known bug B3: rows with PRED <= 0 get an NA correction and a warning 
     TIME = rep(lobs$TIME, 3),
     DV = rep(lobs$DV, 3) + rep(-1:1, each = 10) * rep((1:10) %% 3, 3)
   )
-  # The PRED <= 0 rows also reach the binned correction inside predcorrect();
-  # its warning is set aside so that only the LOESS step is judged below.
-  lcorr <- suppressWarnings(
+  # predcorrect() warns about the PRED <= 0 rows; the LOESS step that follows
+  # recomputes the correction quietly, so the warning is collected over the
+  # whole pipeline and there must be exactly one.
+  lres <- collect_warnings(
     observed(lobs, x = TIME, y = DV) %>%
       simulated(lsim, y = DV) %>%
-      predcorrect(pred = PRED)
+      predcorrect(pred = PRED) %>%
+      binless(loess.ypc = TRUE) %>%
+      vpcstats()
   )
-  lres <- collect_warnings(vpcstats(binless(lcorr, loess.ypc = TRUE)))
   # An error (known bug B5 below) appears as the "actual" value.
   expect_equal(
     value_or_error(lres$value, function(x) x$obs$l.ypc),
@@ -188,7 +190,52 @@ test_that("known bug B3: rows with PRED <= 0 get an NA correction and a warning 
   )
   # A warning about PRED that states the two affected observation rows.
   pred_warnings <- grep("pred", lres$warnings, ignore.case = TRUE, value = TRUE)
-  expect_match(pred_warnings, "\\b2\\b", all = FALSE)
+  expect_length(pred_warnings, 1)
+  expect_match(pred_warnings, "\\b2\\b")
+})
+
+test_that("a bad PRED is warned about once: by predcorrect(), not again by binning() or binless()", {
+  obs <- data.table::data.table(
+    TIME = rep(c(1, 10), c(7, 3)),
+    PRED = c(-1, NA, 2, 5, 5, 5, 10, 10, 20, 40),
+    DV = c(3, 1, 4, 2, 6, 8, 12, 5, 6, 8)
+  )
+  sim <- data.table::data.table(
+    REP = rep(1:3, each = 10),
+    TIME = rep(obs$TIME, 3),
+    DV = rep(obs$DV, 3) + rep(-1:1, each = 10) * rep((1:10) %% 3, 3)
+  )
+  base <- observed(obs, x = TIME, y = DV) %>% simulated(sim, y = DV)
+  n_pred_warnings <- function(expr) {
+    w <- collect_warnings(expr)$warnings
+    sum(grepl("PRED", w))
+  }
+
+  # predcorrect() first, then the bins
+  expect_equal(
+    n_pred_warnings(base %>% predcorrect(pred = PRED) %>% binning(bin = TIME)),
+    1
+  )
+  # bins first: predcorrect() is the only place the correction is computed
+  expect_equal(
+    n_pred_warnings(base %>% binning(bin = TIME) %>% predcorrect(pred = PRED)),
+    1
+  )
+  # predcorrect() then the LOESS correction of binless(), before or after
+  expect_equal(
+    n_pred_warnings(
+      base %>% predcorrect(pred = PRED) %>%
+        binless(optimize = FALSE, lambda = c(2, 2, 2)) %>% vpcstats()
+    ),
+    1
+  )
+  expect_equal(
+    n_pred_warnings(
+      base %>% binless(optimize = FALSE, lambda = c(2, 2, 2)) %>%
+        predcorrect(pred = PRED) %>% vpcstats()
+    ),
+    1
+  )
 })
 
 test_that("known bug B4: an ALQ-censored pcVPC leaves the binned object untouched and warns about nothing", {

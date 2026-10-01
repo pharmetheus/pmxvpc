@@ -93,8 +93,10 @@ nopredcorrect.tidyvpcobj <- function(o, ...) {
 # set, which binning() then redoes) over the non-missing PRED values. A record
 # with a missing PRED, or with PRED <= 0 on the normal scale (where the
 # correction divides by PRED), gets an NA correction, and one warning gives
-# how many. The caller must own o$obs and o$sim.
-.applyPredcorrect <- function(o, pred, log) {
+# how many unless `warn = FALSE`. predcorrect() always warns, so the
+# recomputation once the bins are known (binning()) is quiet: the user has had
+# the warning about the same records. The caller must own o$obs and o$sim.
+.applyPredcorrect <- function(o, pred, log, warn = TRUE) {
   ypc <- y <- NULL
 
   stratbin <- o$.stratbin
@@ -110,7 +112,7 @@ nopredcorrect.tidyvpcobj <- function(o, ...) {
     nnonpos <- sum(nonpos)
     bad <- bad | nonpos
   }
-  if (any(bad)) {
+  if (warn && any(bad)) {
     what <- c(
       if (nmissing > 0) "a missing PRED",
       if (nnonpos > 0) "PRED <= 0 (not possible on the normal scale)"

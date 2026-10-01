@@ -282,11 +282,12 @@ binning.tidyvpcobj <- function(o,
   o <- update(o, xbin = xbin, vpc.method = vpc.method)
 
   # predcorrect() was called before binning(): redo the correction with the
-  # per-bin median PRED. A reference correction (rcVPC, cortype "Reference")
-  # is left alone.
+  # per-bin median PRED, quietly: predcorrect() has already warned about
+  # records with a missing PRED or PRED <= 0. A reference correction (rcVPC,
+  # cortype "Reference") is left alone.
   if (isTRUE(o$cor) && identical(o$cortype, "Prediction") && !is.null(o$pred)) {
     o <- .own(o, c("obs", "sim"))
-    o <- .applyPredcorrect(o, pred = o$pred, log = isTRUE(o$cor.log))
+    o <- .applyPredcorrect(o, pred = o$pred, log = isTRUE(o$cor.log), warn = FALSE)
   }
   o
 }
