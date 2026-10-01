@@ -33,8 +33,9 @@ test_that("current output: BLQ censoring with prediction correction", {
   set.seed(1)
   vpc <- make_censored_vpc(blq = TRUE, alq = FALSE)
   expect_snapshot_value(as.data.frame(vpc$stats), style = "json2", tolerance = 1e-6)
-  # censored rows are dropped from obs before pctblq is computed, so it is NULL
-  expect_null(vpc$pctblq)
+  # The percentage BLQ is computed from every row, before the censored values
+  # are removed (C2).
+  expect_snapshot_value(as.data.frame(vpc$pctblq), style = "json2", tolerance = 1e-6)
   expect_null(vpc$pctalq)
   expect_identical(names(vpc$.stratbin), "bin")
 })
@@ -44,16 +45,15 @@ test_that("current output: ALQ censoring with prediction correction", {
   vpc <- make_censored_vpc(blq = FALSE, alq = TRUE)
   expect_snapshot_value(as.data.frame(vpc$stats), style = "json2", tolerance = 1e-6)
   expect_null(vpc$pctblq)
-  expect_null(vpc$pctalq)
-  # leftover alq column: the cleanup at R/vpcstats.R:1299 removes blq instead
-  expect_identical(names(vpc$.stratbin), c("bin", "alq"))
+  expect_snapshot_value(as.data.frame(vpc$pctalq), style = "json2", tolerance = 1e-6)
+  expect_identical(names(vpc$.stratbin), "bin")
 })
 
 test_that("current output: BLQ and ALQ censoring together with prediction correction", {
   set.seed(1)
   vpc <- make_censored_vpc(blq = TRUE, alq = TRUE)
   expect_snapshot_value(as.data.frame(vpc$stats), style = "json2", tolerance = 1e-6)
-  expect_null(vpc$pctblq)
-  expect_null(vpc$pctalq)
+  expect_snapshot_value(as.data.frame(vpc$pctblq), style = "json2", tolerance = 1e-6)
+  expect_snapshot_value(as.data.frame(vpc$pctalq), style = "json2", tolerance = 1e-6)
   expect_identical(names(vpc$.stratbin), "bin")
 })

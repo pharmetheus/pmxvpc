@@ -11,7 +11,10 @@
 #' @param blq logical variable indicating below limit of quantification
 #' @param lloq number or numeric variable in data indicating the lower limit of quantification
 #' @param alq logical variable indicating above limit of quantification
-#' @param uloq number or numeric variable in data indicating the upper limit of quantification
+#' @param uloq number or numeric variable in data indicating the upper limit of
+#'   quantification. \code{blq}, \code{lloq}, \code{alq} and \code{uloq} are
+#'   the arguments of \code{\link{censoring}}, which describes their use;
+#'   declaring them here or there gives the same result.
 #' @param logDV if \code{TRUE} DV and PRED values will be exponentiated in the
 #'   output. Default is \strong{FALSE}
 #' @param ... other arguments

@@ -76,10 +76,7 @@ test_that("known bug C3: with BLQ and ALQ censoring and predcorrect(), each simu
   # the rows dropped as ALQ are replicate 1 row 6 (5 + s), replicate 2 rows 1
   # (4 + s) and 8 (8 + s), and replicate 3 row 4 (14); 14 and 16 stay in
   # replicate 1, 16 in replicate 2 and 3.
-  expect_known_bug(
-    expect_equal(sim_stats(res), expected_sim_stats),
-    id = "C3"
-  )
+  expect_equal(sim_stats(res), expected_sim_stats)
 })
 
 test_that("known bug C10: ALQ-only censoring with predcorrect() drops the simulated ALQ rows and computes the statistics", {
@@ -121,10 +118,7 @@ test_that("known bug C10: ALQ-only censoring with predcorrect() drops the simula
 
   # Today every lo/md/hi is NA: without BLQ the simulated ALQ flags are never
   # set up, and `sim[!(alq)]` then keeps no rows.
-  expect_known_bug(
-    expect_equal(sim_stats(res), expected_sim_stats),
-    id = "C10"
-  )
+  expect_equal(sim_stats(res), expected_sim_stats)
 })
 
 test_that("known bug C2: pctblq and pctalq are reported with predcorrect(), as without it", {
@@ -188,12 +182,6 @@ test_that("known bug C2: pctblq and pctalq are reported with predcorrect(), as w
   )
   # Today both are NULL: the censored rows are dropped from `obs` before
   # `any(obs$blq)` and `any(obs$alq)` are checked.
-  expect_known_bug(
-    expect_equal(pct_values(corrected$pctblq), expected_pctblq),
-    id = "C2"
-  )
-  expect_known_bug(
-    expect_equal(pct_values(corrected$pctalq), expected_pctalq),
-    id = "C2"
-  )
+  expect_equal(pct_values(corrected$pctblq), expected_pctblq)
+  expect_equal(pct_values(corrected$pctalq), expected_pctalq)
 })

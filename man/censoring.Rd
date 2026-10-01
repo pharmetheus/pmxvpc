@@ -14,19 +14,14 @@ censoring(o, ...)
 
 \item{...}{Other arguments to include}
 
-\item{blq}{logical variable based on DV value to derive a logical TRUE/FALSE
-column in the data, e.g. \code{blq = DV < 10}, where 10 is the
-user-specified LLOQ value. LLOQ value can also be specified using lloq
-column in the data, e.g. \code{blq = DV < LLOQ}, where LLOQ is a column
-present in both observed and simulated data with the lloq value(s). For
-complex lloq definition (e.g. study specific or compound specific), user
-must use the latter option (LLOQ value predefined in a data column) instead
-of providing a complex logical expression.}
+\item{blq}{logical variable, evaluated in the observed data, flagging the
+observed records below the limit of quantification, e.g. \code{blq = DV <
+10} or \code{blq = DV < LLOQ}. A flag column such as \code{blq = CENS ==
+1} works as well.}
 
-\item{lloq}{lloq variable if present in observed data. Either use numeric to
-specify lloq value (e.g. \code{lloq = 10}) or specify a column in both
-observed and simulated data that contains lloq value(s) (e.g. \code{lloq =
-LLOQ})}
+\item{lloq}{the lower limit of quantification: a number (e.g. \code{lloq =
+10}) or a column of the observed data (e.g. \code{lloq = LLOQ}), which
+allows a limit that varies, for example by study.}
 
 \item{alq}{logical variable indicating above limit of quantification}
 
@@ -47,6 +42,25 @@ Censoring observed data for Visual Predictive Check (VPC)
 }
 \details{
 Specify censoring variables or censoring value for VPC using this function
+
+Censoring can be declared here or through the same arguments of
+  \code{\link{observed}}; the two are equivalent. The flags \code{blq} and
+  \code{alq} apply to the observed records. A simulated value is censored
+  by its own value: below the \code{lloq} (above the \code{uloq}) of its
+  observation row. The simulated data therefore need no flag or limit
+  column of their own.
+
+  In \code{\link{vpcstats}}, the percentage of censored values per bin
+  (\code{pctblq}, \code{pctalq}) is computed from every record. The
+  percentiles follow the rules of PsN:
+  \itemize{
+  \item Without prediction correction, a censored observed value takes
+  part in a binned percentile as below (above) every other value.
+  \item With \code{\link{predcorrect}} in a binned VPC, the censored
+  observed and simulated values are left out before the percentiles are
+  computed. A bin with every observed or every simulated value censored is
+  kept, with \code{NA} statistics and a warning.
+  }
 }
 \examples{
 require(magrittr)

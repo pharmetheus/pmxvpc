@@ -4,23 +4,36 @@
 #'
 #' @title censoring
 #' @param o tidyvpc object
-#' @param blq logical variable based on DV value to derive a logical TRUE/FALSE
-#'   column in the data, e.g. \code{blq = DV < 10}, where 10 is the
-#'   user-specified LLOQ value. LLOQ value can also be specified using lloq
-#'   column in the data, e.g. \code{blq = DV < LLOQ}, where LLOQ is a column
-#'   present in both observed and simulated data with the lloq value(s). For
-#'   complex lloq definition (e.g. study specific or compound specific), user
-#'   must use the latter option (LLOQ value predefined in a data column) instead
-#'   of providing a complex logical expression.
-#' @param lloq lloq variable if present in observed data. Either use numeric to
-#'   specify lloq value (e.g. \code{lloq = 10}) or specify a column in both
-#'   observed and simulated data that contains lloq value(s) (e.g. \code{lloq =
-#'   LLOQ})
+#' @param blq logical variable, evaluated in the observed data, flagging the
+#'   observed records below the limit of quantification, e.g. \code{blq = DV <
+#'   10} or \code{blq = DV < LLOQ}. A flag column such as \code{blq = CENS ==
+#'   1} works as well.
+#' @param lloq the lower limit of quantification: a number (e.g. \code{lloq =
+#'   10}) or a column of the observed data (e.g. \code{lloq = LLOQ}), which
+#'   allows a limit that varies, for example by study.
 #' @param alq logical variable indicating above limit of quantification
 #' @param uloq number or numeric variable in data indicating the upper limit of
 #'   quantification
 #' @param data observed data supplied in \code{observed()} function
 #' @param ... Other arguments to include
+#' @details Censoring can be declared here or through the same arguments of
+#'   \code{\link{observed}}; the two are equivalent. The flags \code{blq} and
+#'   \code{alq} apply to the observed records. A simulated value is censored
+#'   by its own value: below the \code{lloq} (above the \code{uloq}) of its
+#'   observation row. The simulated data therefore need no flag or limit
+#'   column of their own.
+#'
+#'   In \code{\link{vpcstats}}, the percentage of censored values per bin
+#'   (\code{pctblq}, \code{pctalq}) is computed from every record. The
+#'   percentiles follow the rules of PsN:
+#'   \itemize{
+#'   \item Without prediction correction, a censored observed value takes
+#'   part in a binned percentile as below (above) every other value.
+#'   \item With \code{\link{predcorrect}} in a binned VPC, the censored
+#'   observed and simulated values are left out before the percentiles are
+#'   computed. A bin with every observed or every simulated value censored is
+#'   kept, with \code{NA} statistics and a warning.
+#'   }
 #' @return Updates \code{obs} \code{data.frame} in \code{tidypcobj} with
 #'   censored values for observed data which includes \code{lloq} and
 #'   \code{uloq} specified values for lower/upper limit of quantification.
@@ -58,34 +71,10 @@ censoring <- function(o, ...) UseMethod("censoring")
 #' @rdname censoring
 #' @export
 censoring.tidyvpcobj <- function(o, blq, lloq, alq, uloq, data = o$data, ...) {
-  if (missing(blq)) {
-    blqCond <- NULL
-    blq <- o$obs$blq
-  } else {
-    blqCond <- rlang::enquo(blq)
-    blq <- rlang::eval_tidy(rlang::enquo(blq), data)
-  }
-  if (missing(lloq)) {
-    mylloq <- NULL
-    lloq <- o$obs$lloq
-  } else {
-    mylloq <- rlang::enquo(lloq)
-    lloq <- rlang::eval_tidy(rlang::enquo(lloq), data)
-  }
-  if (missing(alq)) {
-    alqCond <- NULL
-    alq <- o$obs$alq
-  } else {
-    alqCond <- rlang::enquo(alq)
-    alq <- rlang::eval_tidy(rlang::enquo(alq), data)
-  }
-  if (missing(uloq)) {
-    myuloq <- NULL
-    uloq <- o$obs$uloq
-  } else {
-    myuloq <- rlang::enquo(uloq)
-    uloq <- rlang::eval_tidy(rlang::enquo(uloq), data)
-  }
+  blq <- if (missing(blq)) o$obs$blq else rlang::eval_tidy(rlang::enquo(blq), data)
+  lloq <- if (missing(lloq)) o$obs$lloq else rlang::eval_tidy(rlang::enquo(lloq), data)
+  alq <- if (missing(alq)) o$obs$alq else rlang::eval_tidy(rlang::enquo(alq), data)
+  uloq <- if (missing(uloq)) o$obs$uloq else rlang::eval_tidy(rlang::enquo(uloq), data)
 
   if (is.null(blq)) {
     blq <- FALSE
@@ -152,12 +141,59 @@ censoring.tidyvpcobj <- function(o, blq, lloq, alq, uloq, data = o$data, ...) {
   o$obs[, alq := rep(.alq, len = .N)]
   o$obs[, uloq := rep(.uloq, len = .N)]
 
-  update(
-    o,
-    censoring = TRUE,
-    blqCond = blqCond,
-    alqCond = alqCond,
-    mylloq = mylloq,
-    myuloq = myuloq
+  update(o, censoring = TRUE)
+}
+
+# Censoring flags for vpcstats(), one per row. The observed flags are those
+# declared in censoring() or observed(). Each simulated value is censored by
+# its own value against the limit of its observation row (the simulated rows
+# are the observed rows repeated per replicate); a missing simulated value
+# gets a missing flag.
+.censorFlags <- function(obs, sim) {
+  nobs <- nrow(obs)
+  nsim <- nrow(sim)
+  col <- function(x, default) {
+    if (is.null(x)) rep(default, nobs) else rep(x, length.out = nobs)
+  }
+  obs.lloq <- col(obs$lloq, -Inf)
+  obs.uloq <- col(obs$uloq, Inf)
+  sim.lloq <- rep(obs.lloq, length.out = nsim)
+  sim.uloq <- rep(obs.uloq, length.out = nsim)
+  list(
+    obs.blq = col(obs$blq, FALSE),
+    obs.alq = col(obs$alq, FALSE),
+    obs.lloq = obs.lloq,
+    obs.uloq = obs.uloq,
+    sim.blq = sim$y < sim.lloq & !is.na(sim.lloq),
+    sim.alq = sim$y > sim.uloq & !is.na(sim.uloq)
   )
+}
+
+# Warn about the bins whose observed or simulated values are all censored:
+# with correction they are removed, so the bin's statistics are NA.
+.censoredBinsWarning <- function(obsCens, simCens, stratbin, stratbinrepl) {
+  .cens <- NULL
+  if (!any(obsCens) && !any(simCens)) {
+    return(invisible())
+  }
+  binvars <- names(stratbin)
+  allobs <- data.table(.cens = obsCens)[,
+    list(.allcens = all(.cens)),
+    by = stratbin
+  ]
+  allsim <- data.table(.cens = simCens)[,
+    list(.allcens = all(.cens)),
+    by = stratbinrepl[, binvars, with = FALSE]
+  ]
+  nobs <- sum(allobs$.allcens)
+  nsim <- sum(allsim$.allcens)
+  if (nobs > 0 || nsim > 0) {
+    warning(
+      "Every observed value is censored in ", nobs, " bin(s) and every ",
+      "simulated value in ", nsim, " bin(s). With prediction correction ",
+      "censored values are removed, so the statistics there are NA.",
+      call. = FALSE
+    )
+  }
+  invisible()
 }

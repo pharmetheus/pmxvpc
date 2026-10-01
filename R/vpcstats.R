@@ -46,7 +46,7 @@ vpcstats.tidyvpcobj <- function(o,
   stopifnot(method$method %in% c("binless", "binning"))
   stopifnot(length(qpred) == 3)
 
-  repl <- ypc <- y <- x <- blq <- lloq <- alq <- uloq <- NULL
+  repl <- ypc <- y <- x <- blq <- lloq <- alq <- uloq <- .cens <- NULL
   . <- list
   qconf <- c(0, 0.5, 1) + c(1, 0, -1) * (1 - conf.level) / 2
 
@@ -337,123 +337,42 @@ vpcstats.tidyvpcobj <- function(o,
         setNames(as.list(y), qname)
       }
 
-      #######################################################################
-      ####### START OF DATA MANIPULATION FOR censoring + predcorrect ########
-      #######################################################################
-      # Adjust simulated data to include blq information
-      if (
-        isTRUE(cor) &&
-          !is.null(obs$blq) &&
-          any(obs$blq) &&
-          (!is.null(o$blqCond) | !is.null(o$alqCond))
-      ) {
-        blqsim <- FALSE
-        lloqsim <- -Inf
-        alqsim <- FALSE
-        uloqsim <- Inf
-
-        if (!is.null(o$blqCond)) {
-          blqsim <- rlang::eval_tidy(o$blqCond, o$simdata)
-        }
-        # if (!is.null(o$mylloq))  lloqsim <- rlang::eval_tidy(o$mylloq, o$simdata)
-        if (!is.null(o$alqCond)) {
-          alqsim <- rlang::eval_tidy(o$alqCond, o$simdata)
-        }
-        # if (!is.null(o$myuloq))  uloqsim <- rlang::eval_tidy(o$myuloq, o$simdata)
-
-        .blqsim <- blqsim
-        .lloqsim <- lloqsim
-        .alqsim <- alqsim
-        .uloqsim <- uloqsim
-        o <- .own(o, "simdata")
-        o$simdata[, blq := rep(.blqsim, len = .N)]
-        o$simdata[, lloq := rep(.lloqsim, len = .N)]
-        o$simdata[, alq := rep(.alqsim, len = .N)]
-        o$simdata[, uloq := rep(.uloqsim, len = .N)]
-      }
-
-      # Filter data if blq censoring and precorr are performed in combination
-      if (
-        isTRUE(cor) && !is.null(obs$blq) && any(obs$blq) && !is.null(o$blqCond)
-      ) {
-        # Create blq vector from o$simdata
-        blqsim <- o$simdata$blq
-        .blqsim <- blqsim
-
-        # Add blq column to sim
-        sim[, blq := rep(.blqsim, len = .N)]
-
-        # Add blq column to stratbin and .stratbinrepl
-        stratbin[, blq := obs$blq]
-        .stratbinrepl[, blq := sim$blq]
-
-        # Filter blq = TRUE rows from both obs and sim
-        obs <- obs[!(blq)]
-        sim <- sim[!(blq)]
-
-        # Filter blq = TRUE rows from both stratbin and .stratbinrepl
-        stratbin <- stratbin[!(blq)]
-        .stratbinrepl <- .stratbinrepl[!(blq)]
-
-        # Remove the newly added columns (DV and blq) from sim, stratbin and .stratbinrepl
-        sim[, blq := NULL]
-        o$.stratbin[, blq := NULL]
-        stratbin[, blq := NULL]
-        .stratbinrepl[, blq := NULL]
-      }
-
-      # Filter data if alq censoring and precorr are performed in combination
-      if (
-        isTRUE(cor) && !is.null(obs$alq) && any(obs$alq) && !is.null(o$alqCond)
-      ) {
-        # Create alq vector from o$simdata
-        alqsim <- o$simdata$alq
-        .alqsim <- alqsim
-
-        # Add alq column to sim
-        sim[, alq := rep(.alqsim, len = .N)]
-
-        # Add alq column to stratbin and .stratbinrepl
-        stratbin[, alq := obs$alq]
-        .stratbinrepl[, alq := sim$alq]
-
-        # Filter alq = TRUE rows from both obs and sim
-        obs <- obs[!(alq)]
-        sim <- sim[!(alq)]
-
-        # Filter alq = TRUE rows from both stratbin and .stratbinrepl
-        stratbin <- stratbin[!(alq)]
-        .stratbinrepl <- .stratbinrepl[!(alq)]
-
-        # Remove the newly added columns (DV and alq) from sim, stratbin and .stratbinrepl
-        sim[, blq := NULL]
-        o$.stratbin[, blq := NULL]
-        stratbin[, alq := NULL]
-        .stratbinrepl[, alq := NULL]
-      }
-      #####################################################################
-      ####### END OF DATA MANIPULATION FOR censoring + predcorrect ########
-      #####################################################################
+      # Censoring flags, one per row, computed once from the full data. The
+      # observed rows carry the flags declared in censoring() or observed();
+      # each simulated value is censored by its own value against the limit
+      # of its observation row (PsN's rule).
+      fl <- .censorFlags(obs, sim)
+      blqActive <- any(fl$obs.blq)
+      alqActive <- any(fl$obs.alq)
 
       if (isTRUE(cor)) {
-        qobs <- obs[,
-          myquant1(ypc, probs = qpred, blq = blq, alq = alq),
+        # With correction, censored values are removed from the observed and
+        # the simulated data before the percentiles are computed, as in PsN
+        # (-predcorr with -lloq/-uloq). Setting them to NA rather than
+        # dropping the rows keeps every bin, also one whose values are all
+        # censored (its statistics are then NA).
+        obsCens <- fl$obs.blq | fl$obs.alq
+        simCens <- (fl$sim.blq | fl$sim.alq) %in% TRUE
+        yobs <- replace(obs$ypc, obsCens, NA)
+        ysim <- replace(sim$ypc, simCens, NA)
+        qobs <- data.table(y = yobs)[,
+          myquant1(y, probs = qpred),
           by = stratbin
         ]
-        qsim <- sim[,
-          myquant1(ypc, probs = qpred, blq = FALSE, alq = FALSE),
-          by = .stratbinrepl
-        ]
+        .censoredBinsWarning(obsCens, simCens, stratbin, .stratbinrepl)
       } else {
-        qobs <- obs[,
+        # Without correction, an observed BLQ (ALQ) value enters the
+        # percentile as -Inf (Inf).
+        qobs <- data.table(y = obs$y, blq = fl$obs.blq, alq = fl$obs.alq)[,
           myquant1(y, probs = qpred, blq = blq, alq = alq),
           by = stratbin
         ]
-        qsim <- sim[,
-          myquant1(y, probs = qpred, blq = FALSE, alq = FALSE),
-          by = .stratbinrepl
-        ]
+        ysim <- sim$y
       }
+      qsim <- data.table(y = ysim)[,
+        myquant1(y, probs = qpred),
+        by = .stratbinrepl
+      ]
 
       .stratbinquant <- qsim[, !c("repl", "y")]
       qconf <- c(0, 0.5, 1) + c(1, 0, -1) * (1 - conf.level) / 2
@@ -463,41 +382,32 @@ vpcstats.tidyvpcobj <- function(o,
       ]
       stats <- qobs[qqsim, on = names(.stratbinquant)]
       stats <- xbin[stats, on = names(stratbin)]
+
       setkeyv(stats, c(names(o$strat), "xbin"))
 
-      if (!is.null(obs$blq) && any(obs$blq)) {
-        sim[, lloq := rep(obs$lloq, len = .N)]
-        sim[, blq := (y < lloq)]
-        pctblqobs <- obs[, .(y = 100 * mean(blq)), by = stratbin]
-        pctblqsim <- sim[, .(y = 100 * mean(blq)), by = .stratbinrepl]
-        .stratbinpctblq <- pctblqsim[, !c("repl", "y")]
-        qpctblqsim <- pctblqsim[,
-          myquant2(y, probs = qconf, qname = c("lo", "md", "hi")),
-          by = .stratbinpctblq
+      # The percentage of censored values per bin, from every row (also with
+      # correction, where the censored values are not used otherwise).
+      pctcens <- function(obsflag, simflag) {
+        pctobs <- data.table(.cens = obsflag)[,
+          .(y = 100 * mean(.cens)),
+          by = stratbin
         ]
-        pctblq <- pctblqobs[qpctblqsim, on = names(.stratbinpctblq)]
-        pctblq <- xbin[pctblq, on = names(stratbin)]
-        setkeyv(pctblq, c(names(o$strat), "xbin"))
-      } else {
-        pctblq <- NULL
-      }
-
-      if (!is.null(obs$alq) && any(obs$alq)) {
-        sim[, uloq := rep(obs$uloq, len = .N)]
-        sim[, alq := (y > uloq)]
-        pctalqobs <- obs[, .(y = 100 * mean(alq)), by = stratbin]
-        pctalqsim <- sim[, .(y = 100 * mean(alq)), by = .stratbinrepl]
-        .stratbinpctalq <- pctalqsim[, !c("repl", "y")]
-        qpctalqsim <- pctalqsim[,
-          myquant2(y, probs = qconf, qname = c("lo", "md", "hi")),
-          by = .stratbinpctalq
+        pctsim <- data.table(.cens = simflag)[,
+          .(y = 100 * mean(.cens)),
+          by = .stratbinrepl
         ]
-        pctalq <- pctalqobs[qpctalqsim, on = names(.stratbinpctalq)]
-        pctalq <- xbin[pctalq, on = names(stratbin)]
-        setkeyv(pctalq, c(names(o$strat), "xbin"))
-      } else {
-        pctalq <- NULL
+        .stratbinpct <- pctsim[, !c("repl", "y")]
+        qpctsim <- pctsim[,
+          myquant2(y, probs = qconf, qname = c("lo", "md", "hi")),
+          by = .stratbinpct
+        ]
+        pct <- pctobs[qpctsim, on = names(.stratbinpct)]
+        pct <- xbin[pct, on = names(stratbin)]
+        setkeyv(pct, c(names(o$strat), "xbin"))
+        pct
       }
+      pctblq <- if (blqActive) pctcens(fl$obs.blq, fl$sim.blq)
+      pctalq <- if (alqActive) pctcens(fl$obs.alq, fl$sim.alq)
 
       # Exponentiate DV related variables if lnDV = TRUE
       if (isTRUE(o$lnDV)) {

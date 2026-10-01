@@ -95,10 +95,7 @@ test_that("known bug PC1: with predcorrect(), BLQ declared in observed() gives t
   # on the corrected scale and simulated values are not censored at all.
   #   observed bin 1 (-Inf, 4, 6): q0.05 = NA, q0.5 = 4, q0.95 = 4 + 0.9 * 2 = 5.8
   #   simulated bin 1 (1, 4 + s, 6 + s): q0.05 = 1 + 0.1 * (3 + s), md = 1.3
-  expect_known_bug(
-    expect_equal(stat_values(via_observed), stat_values(via_censoring)),
-    id = "PC1"
-  )
+  expect_equal(stat_values(via_observed), stat_values(via_censoring))
 })
 
 test_that("known bug PC5: with predcorrect() and censoring(), each simulated value is censored by its own value", {
@@ -136,14 +133,8 @@ test_that("known bug PC5: with predcorrect() and censoring(), each simulated val
   # Today the simulated rows removed are rows 1 and 5 of each replicate (the
   # observed BLQ rows), which leaves bin 1 = (1, 6 + s), bin 2 = (1, 8 + s):
   # bin 1 q0.05 per replicate 1 + 0.05 * (5 + s), md 1.25 instead of 4.1.
-  expect_known_bug(
-    expect_equal(stat_values(via_flag), pc_expected),
-    id = "PC5"
-  )
-  expect_known_bug(
-    expect_equal(stat_values(via_other_column), pc_expected),
-    id = "PC5"
-  )
+  expect_equal(stat_values(via_flag), pc_expected)
+  expect_equal(stat_values(via_other_column), pc_expected)
 })
 
 test_that("known bug AE8: with censoring() and predcorrect(), a bin where every value is BLQ is kept with NA statistics and a warning", {
@@ -183,15 +174,9 @@ test_that("known bug AE8: with censoring() and predcorrect(), a bin where every 
   res <- suppressWarnings(vpcstats(censored()))
 
   # Today bin 2 is dropped from `stats`: 3 rows instead of 6.
-  expect_known_bug(
-    expect_equal(stat_values(res), expected),
-    id = "AE8"
-  )
+  expect_equal(stat_values(res), expected)
   # Today nothing says that a bin was all censored.
-  expect_known_bug(
-    suppressWarnings(expect_warning(vpcstats(censored()), "censored")),
-    id = "AE8"
-  )
+  suppressWarnings(expect_warning(vpcstats(censored()), "censored"))
 })
 
 test_that("known bug PC7: with binned censoring and no correction, reported percentiles at or beyond the limits are NA", {

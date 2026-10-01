@@ -251,10 +251,7 @@ test_that("known bug B4: an ALQ-censored pcVPC leaves the binned object untouche
     binning(bin = TIME) %>%
     predcorrect(pred = PRED)
   both_res <- collect_warnings(vpcstats(both))
-  expect_known_bug(
-    expect_equal(both_res$warnings, character()),
-    id = "B4"
-  )
+  expect_equal(both_res$warnings, character())
 })
 
 test_that("known bug B5: binless(loess.ypc = TRUE) runs and corrects with the LOESS fit of PRED", {
