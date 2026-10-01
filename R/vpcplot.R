@@ -399,7 +399,7 @@ vpcplot.tidyvpcobj <- function(x,
           } else {
             onVar <- "bin"
           }
-          binInfo <- pmxvpc:::bininfo(vpc)
+          binInfo <- bininfo(vpc)
           myData <- vpc$stats[binInfo, on = onVar]
         }
 
@@ -617,13 +617,13 @@ vpcplot.tidyvpcobj <- function(x,
     if (show.boundaries) {
       if (is.null(vpc$rqss.obs.fits)) {
         if (!is.null(vpc$strat)) {
-          binInfo <- pmxvpc:::bininfo(vpc)
+          binInfo <- bininfo(vpc)
           boundaries <- binInfo[,
             .(x = sort(unique(c(xleft, xright)))),
             by = names(vpc$strat)
           ]
         } else {
-          binInfo <- pmxvpc:::bininfo(vpc)
+          binInfo <- bininfo(vpc)
           boundaries <- binInfo[, .(x = sort(unique(c(xleft, xright))))]
         }
 
@@ -848,14 +848,14 @@ vpcplot.tidyvpcobj <- function(x,
         ggplot2::theme(legend.box = "horizontal")
     } else {
       if (is.null(cat.labels.color)) {
-        myCols <- pmxvpc:::.get_colors(length(levels(vpc$stats$pname)))
+        myCols <- .get_colors(length(levels(vpc$stats$pname)))
       }
       if (!is.null(cat.labels.color)) {
         myCols <- cat.labels.color
       }
 
       if (is.null(cat.labels.lty)) {
-        myLty <- pmxvpc:::.get_lines(length(levels(vpc$stats$pname)))
+        myLty <- .get_lines(length(levels(vpc$stats$pname)))
       }
       if (!is.null(cat.labels.lty)) {
         myLty <- cat.labels.lty
@@ -887,10 +887,8 @@ vpcplot.tidyvpcobj <- function(x,
         ggplot2::theme(legend.box = "vertical")
     }
 
-    # eval(parse(text = paste0(custom.theme, "()"))) +
     g <- g +
       ggplot2::theme(
-        # legend.text = element_text(size = rel(0.6)),
         legend.position = legend.position,
         legend.spacing = unit(.1, "cm"),
         legend.direction = "horizontal",

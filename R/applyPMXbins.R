@@ -26,7 +26,7 @@ applyPMXbins <- function(vpc_obj, bins, strat_col = NULL) {
 
     # Inject the global binning layer into the VPC object
     vpc_obj <- vpc_obj %>%
-      pmxvpc::binning(
+      binning(
         bin = "centers",
         centers = current_centers
       )
@@ -48,7 +48,7 @@ applyPMXbins <- function(vpc_obj, bins, strat_col = NULL) {
 
       # Inject the strata-specific binning layer into the VPC object
       vpc_obj <- vpc_obj %>%
-        pmxvpc::binning(
+        binning(
           stratum = strat_list,
           bin = "centers",
           centers = current_centers,

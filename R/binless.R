@@ -151,10 +151,6 @@ binless.tidyvpcobj <- function(o,
     if (is.null(lambda) && is.null(sp)) {
       stop("Set optimize = TRUE if no lambda or sp arguments specified")
     }
-    # if(!is.null(sp) && length(sp) != length(unique(o$obs$y))){
-    #   stop("Argument `sp` must be a vector of length equal to the number of unique values of DV. \n
-    #        Note, `sp` argument is only applicable for categorical vpc.")
-    # }
   }
 
   if (!is.null(sp)) {

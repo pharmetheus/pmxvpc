@@ -29,9 +29,9 @@ NULL
 #' @rdname binningfunctions
 #' @export
 cut_at <- function(breaks) {
-  breaks <- pmxvpc:::.check_breaks(breaks)
+  breaks <- .check_breaks(breaks)
   function(x, ..., right = FALSE) {
-    breaks <- pmxvpc:::.resolve_breaks(breaks, ...)
+    breaks <- .resolve_breaks(breaks, ...)
     breaks <- sort(unique(breaks))
     if (!is.null(dim(x))) {
       x <- as.vector(x)
@@ -66,9 +66,9 @@ cut_at <- function(breaks) {
 #' @rdname binningfunctions
 #' @export
 nearest <- function(centers) {
-  centers <- pmxvpc:::.check_centers(centers)
+  centers <- .check_centers(centers)
   function(x, ...) {
-    centers <- pmxvpc:::.resolve_centers(centers, ...)
+    centers <- .resolve_centers(centers, ...)
     centers <- sort(unique(centers))
     dist <- function(a, b) abs(a - b)
     d <- outer(x, centers, dist)
@@ -80,9 +80,9 @@ nearest <- function(centers) {
 #' @rdname binningfunctions
 #' @export
 bin_by_ntile <- function(nbins) {
-  nbins <- pmxvpc:::.check_nbins(nbins)
+  nbins <- .check_nbins(nbins)
   function(x, ...) {
-    nbins <- pmxvpc:::.resolve_nbins(nbins, ...)
+    nbins <- .resolve_nbins(nbins, ...)
 
     # Mimic the function from dplyr
     len <- sum(!is.na(x))
@@ -96,9 +96,9 @@ bin_by_ntile <- function(nbins) {
 #' @rdname binningfunctions
 #' @export
 bin_by_eqcut <- function(nbins) {
-  nbins <- pmxvpc:::.check_nbins(nbins)
+  nbins <- .check_nbins(nbins)
   function(x, ..., quantile.type = 7) {
-    nbins <- pmxvpc:::.resolve_nbins(nbins, ...)
+    nbins <- .resolve_nbins(nbins, ...)
 
     # Mimic the function from table1
     breaks <- quantile(
@@ -107,7 +107,7 @@ bin_by_eqcut <- function(nbins) {
       na.rm = TRUE,
       type = quantile.type
     )
-    pmxvpc:::cut_at(breaks)(x)
+    cut_at(breaks)(x)
   }
 }
 
@@ -120,12 +120,12 @@ bin_by_pam <- function(nbins) {
       "Package 'cluster' is required to use the binning method. Please install it."
     )
   }
-  nbins <- pmxvpc:::.check_nbins(nbins)
+  nbins <- .check_nbins(nbins)
   function(x, ...) {
-    nbins <- pmxvpc:::.resolve_nbins(nbins, ...)
+    nbins <- .resolve_nbins(nbins, ...)
 
     centers <- sort(cluster::pam(x, nbins)$medoids)
-    pmxvpc:::nearest(centers)(x)
+    nearest(centers)(x)
   }
 }
 
@@ -140,12 +140,12 @@ bin_by_classInt <- function(style, nbins = NULL) {
   }
   style <- style
   if (!is.null(nbins)) {
-    nbins <- pmxvpc:::.check_nbins(nbins)
+    nbins <- .check_nbins(nbins)
   }
   function(x, ...) {
     args <- list(var = x, style = style)
     if (!is.null(nbins)) {
-      nbins <- pmxvpc:::.resolve_nbins(nbins, ...)
+      nbins <- .resolve_nbins(nbins, ...)
       args$n <- nbins
     }
     args <- c(args, list(...))
@@ -174,7 +174,7 @@ bin_by_classInt <- function(style, nbins = NULL) {
     }
     args <- args[!duplicated(args)]
     breaks <- do.call(classInt::classIntervals, args)$brks
-    pmxvpc:::cut_at(breaks)(x)
+    cut_at(breaks)(x)
   }
 }
 
@@ -305,14 +305,14 @@ check_order <- function(obs, sim, tol = 1e-5) {
     if (any(is.na(nbins$nbins))) {
       stop("nbins cannot contain missing values")
     }
-    pmxvpc:::.check_nbins_value(nbins$nbins)
+    .check_nbins_value(nbins$nbins)
     keycols <- setdiff(names(nbins), "nbins")
     setkeyv(nbins, keycols)
   } else if (is.numeric(nbins) && length(nbins) == 1) {
     if (any(is.na(nbins))) {
       stop("nbins cannot contain missing values")
     }
-    pmxvpc:::.check_nbins_value(nbins)
+    .check_nbins_value(nbins)
   } else {
     stop("nbins must be a numeric vector of length 1 or data.frame")
   }

@@ -87,13 +87,13 @@ vpcstats.tidyvpcobj <- function(o,
   }
 
   if (method$method == "binless" && type == "continuous") {
-    o <- pmxvpc:::binlessaugment(
+    o <- binlessaugment(
       o,
       qpred = qpred,
       interval = method$optimization.interval,
       loess.ypc = method$loess.ypc
     )
-    o <- pmxvpc:::binlessfit(
+    o <- binlessfit(
       o,
       conf.level = conf.level,
       llam.quant = method$lambda,
@@ -102,7 +102,7 @@ vpcstats.tidyvpcobj <- function(o,
   }
 
   if (type == "categorical") {
-    isCensoredObs <- pmxvpc:::.isCensored(obs)
+    isCensoredObs <- .isCensored(obs)
     if (isCensoredObs) {
       stop("Censoring not supported for categorical vpc")
     }
@@ -152,7 +152,7 @@ vpcstats.tidyvpcobj <- function(o,
         method$sp <- sp_opt
 
         for (i in seq_along(pobs.split)) {
-          pobs.split[[i]][, y := pmxvpc:::.fitcatgam(y, x, sp = sp_opt[[i]]$sp)]
+          pobs.split[[i]][, y := .fitcatgam(y, x, sp = sp_opt[[i]]$sp)]
         }
       } else {
         sp_opt <- method$sp
@@ -167,7 +167,7 @@ vpcstats.tidyvpcobj <- function(o,
           ))
         }
         for (i in seq_along(pobs.split)) {
-          pobs.split[[i]][, y := pmxvpc:::.fitcatgam(y, x, sp = sp_opt[[i]])]
+          pobs.split[[i]][, y := .fitcatgam(y, x, sp = sp_opt[[i]])]
         }
       }
       pobs <- rbindlist(pobs.split)
@@ -199,14 +199,14 @@ vpcstats.tidyvpcobj <- function(o,
       if (method$optimize) {
         for (i in seq_along(psim.split)) {
           psim.split[[i]][,
-            y := pmxvpc:::.fitcatgam(y, x, sp = sp_opt[[i]]$sp),
+            y := .fitcatgam(y, x, sp = sp_opt[[i]]$sp),
             by = list(repl)
           ]
         }
       } else {
         for (i in seq_along(psim.split)) {
           psim.split[[i]][,
-            y := pmxvpc:::.fitcatgam(y, x, sp = sp_opt[[i]]),
+            y := .fitcatgam(y, x, sp = sp_opt[[i]]),
             by = repl
           ]
         }
@@ -301,7 +301,7 @@ vpcstats.tidyvpcobj <- function(o,
   } else {
     # continuous vpcstats ----
     if (method$method == "binless") {
-      pmxvpc:::.binlessvpcstats(
+      .binlessvpcstats(
         o,
         qpred = qpred,
         conf.level = conf.level,

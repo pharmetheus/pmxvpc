@@ -121,7 +121,7 @@ binning.tidyvpcobj <- function(o,
 
   if (!missing(nbins)) {
     nbins <- rlang::eval_tidy(rlang::enquo(nbins), data)
-    pmxvpc:::.check_nbins_value(nbins)
+    .check_nbins_value(nbins)
     if (
       is.numeric(nbins) && !is.null(o$strat) && (length(nbins) == nrow(o$strat))
     ) {
@@ -195,7 +195,7 @@ binning.tidyvpcobj <- function(o,
       if (!by.strata && is.data.frame(centers)) {
         stop("by.strata must be TRUE when centers is a data.frame")
       }
-      bin <- pmxvpc:::nearest(centers)
+      bin <- nearest(centers)
     } else if (bin == "breaks") {
       if (missing(breaks)) {
         stop("breaks must be specified to use this binning method")
@@ -203,27 +203,27 @@ binning.tidyvpcobj <- function(o,
       if (!by.strata && is.data.frame(breaks)) {
         stop("by.strata must be TRUE when breaks is a data.frame")
       }
-      bin <- pmxvpc:::cut_at(breaks)
+      bin <- cut_at(breaks)
     } else if (bin == "ntile") {
       if (missing(nbins)) {
         stop("nbins must be specified to use this binning method")
       }
-      bin <- pmxvpc:::bin_by_ntile(nbins)
+      bin <- bin_by_ntile(nbins)
     } else if (bin == "eqcut") {
       if (missing(nbins)) {
         stop("nbins must be specified to use this binning method")
       }
-      bin <- pmxvpc:::bin_by_eqcut(nbins)
+      bin <- bin_by_eqcut(nbins)
     } else if (bin == "pam") {
       if (missing(nbins)) {
         stop("nbins must be specified to use this binning method")
       }
-      bin <- pmxvpc:::bin_by_pam(nbins)
+      bin <- bin_by_pam(nbins)
     } else if (bin %in% known.classInt.styles) {
       if (missing(nbins)) {
         nbins <- NULL
       }
-      bin <- pmxvpc:::bin_by_classInt(bin, nbins)
+      bin <- bin_by_classInt(bin, nbins)
     } else {
       stop(sprintf("Unknown binning method: %s", bin))
     }
@@ -271,7 +271,7 @@ binning.tidyvpcobj <- function(o,
   if (is.numeric(xbin)) {
     xbin <- data.table(xbin = xbin)[, .(xbin = unique(xbin)), by = stratbin]
   } else if (is.character(xbin) && length(xbin) == 1) {
-    bi <- pmxvpc:::bininfo(o)
+    bi <- bininfo(o)
     xbin <- data.table(bi[, names(stratbin), with = FALSE], xbin = bi[[xbin]])
   } else if (is.function(xbin)) {
     xbin <- data.table(x = x)[, .(xbin = xbin(x)), by = stratbin]
