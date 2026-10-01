@@ -37,8 +37,7 @@ Imports:
     classInt,
     ggplot2,
     stats,
-    PhRame,
-    fastDummies
+    PhRame
 Suggests:
     cluster,
     KernSmooth,

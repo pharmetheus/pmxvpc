@@ -379,18 +379,12 @@ test_that("known bug BN5: a category only in the simulations appears in the stat
   res <- kv_try(suppressWarnings(vpcstats(vpc, vpc.type = "categorical")))
   expect_s3_class(res, "tidyvpcobj")
   # Today prop2 is dropped without a message: only prop0 and prop1 remain.
-  expect_known_bug(
-    expect_true("prop2" %in% as.character(res$stats$pname)),
-    id = "BN5"
-  )
+  expect_true("prop2" %in% as.character(res$stats$pname))
   # The observed proportion of the missing category is 0 in every bin.
-  expect_known_bug(
-    expect_true({
-      prop2 <- res$stats[pname == "prop2"]
-      nrow(prop2) > 0 && all(prop2$y == 0)
-    }),
-    id = "BN5"
-  )
+  expect_true({
+    prop2 <- res$stats[pname == "prop2"]
+    nrow(prop2) > 0 && all(prop2$y == 0)
+  })
 })
 
 test_that("known bug BN5: a category absent from the simulations has proportion 0", {
@@ -402,15 +396,9 @@ test_that("known bug BN5: a category absent from the simulations has proportion 
     binning(bin = round(agemonths, 0))
   # Today: "Some items of .SDcols are not column names: [y_2]".
   res <- kv_try(suppressWarnings(vpcstats(vpc, vpc.type = "categorical")))
-  expect_known_bug(
-    expect_s3_class(res, "tidyvpcobj"),
-    id = "BN5"
-  )
+  expect_s3_class(res, "tidyvpcobj")
   prop2 <- if (inherits(res, "tidyvpcobj")) res$stats[pname == "prop2"] else NULL
-  expect_known_bug(
-    expect_true(!is.null(prop2) && nrow(prop2) > 0 && all(prop2[, c(lo, md, hi)] == 0)),
-    id = "BN5"
-  )
+  expect_true(!is.null(prop2) && nrow(prop2) > 0 && all(prop2[, c(lo, md, hi)] == 0))
 })
 
 # ---- PL8 / PL9: categorical vpcplot -----------------------------------------
@@ -428,24 +416,15 @@ test_that("known bug PL8: cat.levels without cat.labels plots, with labels defau
   # Today: error "Length of cat.levels does not match the length of
   # cat.labels." (and a warning about the number of categories).
   p <- kv_try(suppressWarnings(vpcplot(vc, cat.levels = c(0, 1))))
-  expect_known_bug(
-    expect_s3_class(p, "ggplot"),
-    id = "PL8"
-  )
+  expect_s3_class(p, "ggplot")
   built <- if (inherits(p, "ggplot")) kv_try(ggplot2::ggplot_build(p)) else p
-  expect_known_bug(
-    expect_s3_class(built, "ggplot_built"),
-    id = "PL8"
-  )
+  expect_s3_class(built, "ggplot_built")
 })
 
 test_that("known bug PL8: selecting a subset of the levels does not warn", {
   vc <- cat_vpc()
   # Today: "Length of cat.levels does not match the number of categories".
-  expect_known_bug(
-    expect_no_warning(vpcplot(vc, cat.levels = c(0, 1), cat.labels = c("a", "b"))),
-    id = "PL8"
-  )
+  expect_no_warning(vpcplot(vc, cat.levels = c(0, 1), cat.labels = c("a", "b")))
 })
 
 test_that("a categorical vpcplot with all levels and labels works without a warning", {
@@ -471,10 +450,7 @@ test_that("known bug PL9: a categorical vpcplot with 7 categories builds", {
   # Today: "Insufficient values in manual scale. 7 needed but only 1
   # provided." at build time.
   built <- kv_try(ggplot2::ggplot_build(vpcplot(v7)))
-  expect_known_bug(
-    expect_s3_class(built, "ggplot_built"),
-    id = "PL9"
-  )
+  expect_s3_class(built, "ggplot_built")
 })
 
 # ---- BN7, BN8, BN9: binning() arguments and order ----------------------------
@@ -688,4 +664,27 @@ test_that("refcorrect() and refcorrectCFB() run on complete synthetic data", {
   expect_s3_class(suppressWarnings(rc_refcorrect(d)), "tidyvpcobj")
   expect_s3_class(suppressWarnings(rc_refcorrect(d, idv = TRUE)), "tidyvpcobj")
   expect_s3_class(suppressWarnings(rc_refcorrect_cfb(d)), "tidyvpcobj")
+})
+
+# ---- BN5: declared categories (the `levels` argument) ------------------------
+
+test_that("vpcstats(levels =) fixes the set and order of the categories", {
+  d <- kv_cat()
+  vpc <- observed(d$obs, x = agemonths, yobs = zlencat) %>%
+    simulated(d$sim, ysim = DV) %>%
+    binning(bin = round(agemonths, 0))
+
+  res <- vpcstats(vpc, vpc.type = "categorical", levels = c(2, 0, 1))
+  expect_equal(levels(res$stats$pname), c("prop2", "prop0", "prop1"))
+
+  # A declared category that never occurs has proportion 0 throughout.
+  res <- vpcstats(vpc, vpc.type = "categorical", levels = c(0, 1, 2, 3))
+  prop3 <- res$stats[pname == "prop3"]
+  expect_true(nrow(prop3) > 0 && all(prop3[, c(y, lo, md, hi)] == 0))
+
+  # Data values outside the declared categories are an error.
+  expect_error(
+    vpcstats(vpc, vpc.type = "categorical", levels = c(0, 1)),
+    "not among the declared `levels`"
+  )
 })

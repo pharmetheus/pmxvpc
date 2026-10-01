@@ -7,7 +7,7 @@ print.tidyvpcobj <- function(x, ...) {
   if (!is.null(x$sim)) {
     nrep <- nrow(x$sim) / nrow(x$obs)
     if (isTRUE(x$cor)) {
-      cat(paste(x$cortype, "corrected"))
+      cat(paste(x$cortype, "corrected "))
     }
     cat(sprintf("VPC with %d replicates", nrep), "\n")
   }

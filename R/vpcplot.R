@@ -5,20 +5,27 @@
 #' @title vpcplot
 #' @param x A VPC object.
 #' @param show.boundaries If \code{TRUE} the bin boundary be displayed, default
-#'   is \strong{TRUE}
-#' @param show.stats If \code{TRUE} the VPC stats are displayed.
+#'   is \strong{TRUE}. Only applicable for continuous vpc; ignored for
+#'   categorical vpc.
+#' @param show.stats If \code{TRUE} the VPC stats are displayed. Only
+#'   applicable for continuous vpc; categorical plots always show the
+#'   statistics.
 #' @param only.median If \code{TRUE} only the median data are shown for
-#'   continuous VPC. Default is \strong{FALSE}
+#'   continuous VPC. Default is \strong{FALSE}. Ignored for
+#'   categorical vpc.
 #' @param only.outer.pcnl If \code{TRUE} only the outer percentile data are
-#'   shown for continuous VPC. Default is \strong{FALSE}
+#'   shown for continuous VPC. Default is \strong{FALSE}. Ignored for
+#'   categorical vpc.
 #' @param cat.levels The numeric vector representing the category levels of the
 #'   dependent variable. Only applicable for categorical vpc. If a subset of the
 #'   categories present in the original data is provided, only those categories
-#'   present in \code{cat.levels} will be used for plotting.
+#'   present in \code{cat.levels} will be used for plotting. If
+#'   \code{cat.labels} is not given, the labels default to the levels.
 #' @param cat.labels The factor labels of the categories of the dependent
 #'   variable that will be used for plotting. This option must be used along
 #'   with \code{cat.levels} and the length of this argument must be the same as
-#'   the length of \code{cat.levels}. The order of values in \code{cat.labels}
+#'   the length of \code{cat.levels}. Defaults to the values of
+#'   \code{cat.levels}. The order of values in \code{cat.labels}
 #'   should correspond to the order of the values in \code{cat.levels}. Only
 #'   applicable for categorical vpc
 #' @param cat.labels.color The colors for the factor labels of the categories of
@@ -36,26 +43,26 @@
 #'   of the values in \code{cat.labels}. Only applicable for categorical vpc
 #'   with \code{facet = FALSE}
 #' @param cat.obs.color is the color of the median observed data for
-#'   categorical vpc with \code{facet = FALSE}. Default is \strong{"red"}
+#'   categorical vpc with \code{facet = FALSE}. Default is \strong{"#F4ADAD"}
 #' @param cat.fct.obs.color is the color of the median observed data for
-#'   categorical vpc with \code{facet = TRUE}. Default is \strong{"red"}
+#'   categorical vpc with \code{facet = TRUE}. Default is \strong{"#F4ADAD"}
 #' @param cat.fct.sim.color is the color of the median simulated data and
 #'   associated confidence interval for categorical vpc with \code{facet =
-#'   TRUE}. Default is \strong{"cadetblue"}
+#'   TRUE}. Default is \strong{"lightgrey"}
 #' @param show.points If \code{TRUE} the observed data points are plotted,
-#'   default is \strong{FALSE}
+#'   default is \strong{FALSE}. Only applicable for continuous vpc.
 #' @param color.points Color for the observed data points. Default is
-#'   \strong{"cadetblue"}
+#'   \strong{"black"}
 #' @param color.obs.stat Color for the percentiles of the observed data for
-#'   continuous vpc. Default is \strong{"red"}
+#'   continuous vpc. Default is \strong{"black"}
 #' @param lty.obs.stat A character vector of linetypes for the percentiles, from
 #'   low to high of the observed data for continuous vpc. Default is
 #'   \strong{c("dashed","solid","dashed")}
 #' @param color.sim.stat A character vector of colors for the percentiles and
 #'   the confidence intervals, from low to high of the simulated data for
-#'   continuous vpc. Default is \strong{c("cadetblue", "red", "cadetblue")}
-#' @param size.sim.stat A number inidicating the size of the lines for percentiles
-#'   and confidence intervals. Default is \strong{0.5}.
+#'   continuous vpc. Default is \strong{c("lightgrey", "#F4ADAD", "lightgrey")}
+#' @param size.sim.stat A number giving the width of the percentile lines, for
+#'   both binning and binless continuous vpc. Default is \strong{0.5}.
 #' @param alpha.sim.stat A number between 0 and 1 giving the transparency of
 #'   the shaded confidence intervals for the simulated percentiles. Default is
 #'   \strong{0.4}.
@@ -75,7 +82,7 @@
 #'   default is \strong{FALSE}
 #' @param logy if \code{TRUE} the y-axis is on a logarithmic scale, otherwise on
 #'   a linear scale. This option is available only for continuous vpc. Default
-#'   is \strong{FALSE}.
+#'   is \strong{FALSE}. Ignored for categorical vpc.
 #' @param smooth if \code{TRUE} the plotting is performed using smooth by
 #'   connecting bin midpoints. If \code{FALSE} shows bins as rectangular boxes.
 #'   This option is availabe only for continuous vpc with binning. Default is
@@ -262,8 +269,8 @@ vpcplot.tidyvpcobj <- function(x,
           ) +
           ggplot2::geom_line(
             ggplot2::aes(y = y, linetype = qname, color = qname),
-            size = 0.25
-          ) ## Changed by NJ
+            linewidth = size.sim.stat
+          )
 
         # Plot outliers
         if (PI.identify.outlier) {
@@ -442,8 +449,8 @@ vpcplot.tidyvpcobj <- function(x,
         g <- g +
           ggplot2::geom_line(
             ggplot2::aes(y = y, linetype = qname, color = qname),
-            size = 0.5
-          ) ## Changed by NJ
+            linewidth = size.sim.stat
+          )
 
         # Plot outliers
         if (PI.identify.outlier) {
@@ -621,13 +628,14 @@ vpcplot.tidyvpcobj <- function(x,
             data = boundaries,
             ggplot2::aes(x = x),
             sides = "t",
-            size = 1
+            linewidth = 1
           )
       }
     }
 
     if (!is.null(vpc$strat)) {
-      names(vpc$strat) <- paste0("\"", names(vpc$strat), "\"")
+      # Backtick the names so that non-syntactic ones survive as.formula().
+      names(vpc$strat) <- paste0("`", names(vpc$strat), "`")
     }
 
     if (facet) {
@@ -666,16 +674,14 @@ vpcplot.tidyvpcobj <- function(x,
     #### Fixed by CA ####
     # Set factor levels if specified
     if (!is.null(cat.levels)) {
+      if (is.null(cat.labels)) {
+        cat.labels <- cat.levels
+      }
       cat.levels <- paste0("prop", cat.levels)
 
       if (!any(levels(vpc$stats$pname) %in% cat.levels)) {
         stop(
           "At least one of the values in cat.levels must match one of the category levels that are present in the data.\n"
-        )
-      }
-      if (nlevels(vpc$stats$pname) != length(cat.levels)) {
-        warning(
-          "Length of cat.levels does not match the number of categories of the dependent variable. The category levels provided in cat.levels will be used to plot the vpc.\n"
         )
       }
       if (length(cat.levels) != length(cat.labels)) {
@@ -689,21 +695,15 @@ vpcplot.tidyvpcobj <- function(x,
           "Length of cat.levels does not match the length of cat.labels.color.\n"
         )
       }
-      length(levels(vpc$stats$pname))
-
       vpc$stats <- vpc$stats %>%
         filter(as.character(pname) %in% cat.levels) %>%
         droplevels()
 
-      if (is.null(cat.labels)) {
-        vpc$stats$pname <- factor(vpc$stats$pname, levels = cat.levels)
-      } else {
-        vpc$stats$pname <- factor(
-          vpc$stats$pname,
-          levels = cat.levels,
-          labels = cat.labels
-        )
-      }
+      vpc$stats$pname <- factor(
+        vpc$stats$pname,
+        levels = cat.levels,
+        labels = cat.labels
+      )
     }
 
     #### Fixed by CA ####
@@ -764,8 +764,10 @@ vpcplot.tidyvpcobj <- function(x,
         geom_point(aes(x = !!xvar, y = y), alpha = 0.6, color = cat.obs.color)
     }
 
+    stratnames <- names(vpc$strat)
     if (!is.null(vpc$strat)) {
-      names(vpc$strat) <- paste0("\"", names(vpc$strat), "\"")
+      # Backtick the names so that non-syntactic ones survive as.formula().
+      names(vpc$strat) <- paste0("`", stratnames, "`")
     }
 
     if (facet) {
@@ -813,7 +815,7 @@ vpcplot.tidyvpcobj <- function(x,
       }
     } else {
       if (!is.null(vpc$strat)) {
-        g <- g + ggplot2::facet_wrap(names(vpc$strat), scales = facet.scales)
+        g <- g + ggplot2::facet_wrap(stratnames, scales = facet.scales)
       }
     }
 
@@ -906,42 +908,19 @@ vpcplot.tidyvpcobj <- function(x,
 
 
 .get_colors <- function(n) {
+  colors <- c("green", "blue", "red", "orange", "purple", "yellow")
   if (n <= 1) {
-    colors <- "black"
-    # stop("Levels must be greater than 1")
+    return("black")
   }
-  if (n == 2) {
-    colors <- c("green", "blue")
-  } else if (n == 3) {
-    colors <- c("green", "blue", "red")
-  } else if (n == 4) {
-    colors <- c("green", "blue", "red", "orange")
-  } else if (n == 5) {
-    colors <- c("green", "blue", "red", "orange", "purple")
-  } else if (n == 6) {
-    colors <- c("green", "blue", "red", "orange", "purple", "yellow")
-  }
-
-  colors
+  # Beyond six categories, recycle the palette.
+  rep_len(colors, n)
 }
 
 
 .get_lines <- function(n) {
+  lines <- c("solid", "dashed", "dotted", "dotdash", "longdash", "twodash")
   if (n <= 1) {
-    lines <- "solid"
-    # stop("Levels must be greater than 1")
+    return("solid")
   }
-  if (n == 2) {
-    lines <- c("solid", "dashed")
-  } else if (n == 3) {
-    lines <- c("solid", "dashed", "dotted")
-  } else if (n == 4) {
-    lines <- c("solid", "dashed", "dotted", "dotdash")
-  } else if (n == 5) {
-    lines <- c("solid", "dashed", "dotted", "dotdash", "longdash")
-  } else if (n == 6) {
-    lines <- c("solid", "dashed", "dotted", "dotdash", "longdash", "twodash")
-  }
-
-  lines
+  rep_len(lines, n)
 }

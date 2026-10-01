@@ -1941,6 +1941,402 @@
       ]
     }
 
+---
+
+    {
+      "type": "list",
+      "attributes": {
+        "names": {
+          "type": "character",
+          "attributes": {},
+          "value": ["layers", "geoms", "layout", "xlab", "ylab", "legend"]
+        }
+      },
+      "value": [
+        {
+          "type": "list",
+          "attributes": {},
+          "value": [
+            {
+              "type": "list",
+              "attributes": {
+                "names": {
+                  "type": "character",
+                  "attributes": {},
+                  "value": ["PANEL", "alpha", "colour", "fill", "group", "linetype", "x", "xmax", "xmin", "ymax", "ymin"]
+                },
+                "class": {
+                  "type": "character",
+                  "attributes": {},
+                  "value": ["data.frame"]
+                },
+                "row.names": {
+                  "type": "integer",
+                  "attributes": {},
+                  "value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66]
+                }
+              },
+              "value": [
+                {
+                  "type": "integer",
+                  "attributes": {
+                    "levels": {
+                      "type": "character",
+                      "attributes": {},
+                      "value": ["1", "2", "3", "4", "5", "6"]
+                    },
+                    "class": {
+                      "type": "character",
+                      "attributes": {},
+                      "value": ["factor"]
+                    }
+                  },
+                  "value": [5, 3, 1, 5, 3, 1, 5, 3, 1, 5, 3, 1, 5, 3, 1, 5, 3, 1, 5, 3, 1, 5, 3, 1, 5, 3, 1, 5, 3, 1, 5, 3, 1, 6, 4, 2, 6, 4, 2, 6, 4, 2, 6, 4, 2, 6, 4, 2, 6, 4, 2, 6, 4, 2, 6, 4, 2, 6, 4, 2, 6, 4, 2, 6, 4, 2]
+                },
+                {
+                  "type": "double",
+                  "attributes": {},
+                  "value": [0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4]
+                },
+                {
+                  "type": "logical",
+                  "attributes": {},
+                  "value": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+                },
+                {
+                  "type": "character",
+                  "attributes": {},
+                  "value": ["lightgrey", "#F4ADAD", "lightgrey", "lightgrey", "#F4ADAD", "lightgrey", "lightgrey", "#F4ADAD", "lightgrey", "lightgrey", "#F4ADAD", "lightgrey", "lightgrey", "#F4ADAD", "lightgrey", "lightgrey", "#F4ADAD", "lightgrey", "lightgrey", "#F4ADAD", "lightgrey", "lightgrey", "#F4ADAD", "lightgrey", "lightgrey", "#F4ADAD", "lightgrey", "lightgrey", "#F4ADAD", "lightgrey", "lightgrey", "#F4ADAD", "lightgrey", "lightgrey", "#F4ADAD", "lightgrey", "lightgrey", "#F4ADAD", "lightgrey", "lightgrey", "#F4ADAD", "lightgrey", "lightgrey", "#F4ADAD", "lightgrey", "lightgrey", "#F4ADAD", "lightgrey", "lightgrey", "#F4ADAD", "lightgrey", "lightgrey", "#F4ADAD", "lightgrey", "lightgrey", "#F4ADAD", "lightgrey", "lightgrey", "#F4ADAD", "lightgrey", "lightgrey", "#F4ADAD", "lightgrey", "lightgrey", "#F4ADAD", "lightgrey"]
+                },
+                {
+                  "type": "integer",
+                  "attributes": {
+                    "n": {
+                      "type": "integer",
+                      "attributes": {},
+                      "value": [3]
+                    }
+                  },
+                  "value": [1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3]
+                },
+                {
+                  "type": "double",
+                  "attributes": {},
+                  "value": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+                },
+                {
+                  "type": "double",
+                  "attributes": {},
+                  "value": [0.24621839, 0.24621839, 0.24621839, 0.49894723, 0.49894723, 0.49894723, 0.99767802, 0.99767802, 0.99767802, 1.53135914, 1.53135914, 1.53135914, 2.01478498, 2.01478498, 2.01478498, 2.5933345, 2.5933345, 2.5933345, 3.03197151, 3.03197151, 3.03197151, 3.95266893, 3.95266893, 3.95266893, 6.02475911, 6.02475911, 6.02475911, 7.89034656, 7.89034656, 7.89034656, 12.09434342, 12.09434342, 12.09434342, 0.25026538, 0.25026538, 0.25026538, 0.50095909, 0.50095909, 0.50095909, 0.98766863, 0.98766863, 0.98766863, 1.50915024, 1.50915024, 1.50915024, 1.960378, 1.960378, 1.960378, 2.95096876, 2.95096876, 2.95096876, 2.47248699, 2.47248699, 2.47248699, 4.07049954, 4.07049954, 4.07049954, 6.07497446, 6.07497446, 6.07497446, 8.19398988, 8.19398988, 8.19398988, 11.98948757, 11.98948757, 11.98948757]
+                },
+                {
+                  "type": "double",
+                  "attributes": {},
+                  "value": [0.37651634, 0.37651634, 0.37651634, 0.70089281, 0.70089281, 0.70089281, 1.26222251, 1.26222251, 1.26222251, 1.6919163, 1.6919163, 1.6919163, 2.17153639, 2.17153639, 2.17153639, 2.7730327, 2.7730327, 2.7730327, 3.6406624, 3.6406624, 3.6406624, 5.00190732, 5.00190732, 5.00190732, 6.85494959, 6.85494959, 6.85494959, 10.08889959, 10.08889959, 10.08889959, 14.77080711, 14.77080711, 14.77080711, 0.35218983, 0.35218983, 0.35218983, 0.69569176, 0.69569176, 0.69569176, 1.20215702, 1.20215702, 1.20215702, 1.6749347, 1.6749347, 1.6749347, 2.16071533, 2.16071533, 2.16071533, 2.88800364, 2.88800364, 2.88800364, 2.9115015, 2.9115015, 2.9115015, 5.02647948, 5.02647948, 5.02647948, 7.18840654, 7.18840654, 7.18840654, 10.67955412, 10.67955412, 10.67955412, 15.84816064, 15.84816064, 15.84816064]
+                },
+                {
+                  "type": "double",
+                  "attributes": {},
+                  "value": [0.20815662, 0.20815662, 0.20815662, 0.37651634, 0.37651634, 0.37651634, 0.70089281, 0.70089281, 0.70089281, 1.26222251, 1.26222251, 1.26222251, 1.6919163, 1.6919163, 1.6919163, 2.17153639, 2.17153639, 2.17153639, 2.7730327, 2.7730327, 2.7730327, 3.6406624, 3.6406624, 3.6406624, 5.00190732, 5.00190732, 5.00190732, 6.85494959, 6.85494959, 6.85494959, 10.08889959, 10.08889959, 10.08889959, 0.1575342, 0.1575342, 0.1575342, 0.35218983, 0.35218983, 0.35218983, 0.69569176, 0.69569176, 0.69569176, 1.20215702, 1.20215702, 1.20215702, 1.6749347, 1.6749347, 1.6749347, 2.16071533, 2.16071533, 2.16071533, 2.88800364, 2.88800364, 2.88800364, 2.9115015, 2.9115015, 2.9115015, 5.02647948, 5.02647948, 5.02647948, 7.18840654, 7.18840654, 7.18840654, 10.67955412, 10.67955412, 10.67955412]
+                },
+                {
+                  "type": "double",
+                  "attributes": {},
+                  "value": [20.22772, 36.8272, 85.77944, 35.3348, 65.278, 122.22292, 55.90344, 92.5556, 185.1712, 69.13664, 114.96, 206.0704, 83.79408, 114.44, 208.8092, 83.9614, 121.538, 192.8944, 88.82784, 119.784, 193.4752, 85.71224, 112.06, 188.3044, 68.52504, 92.4144, 144.2908, 52.861, 78.4932, 112.8252, 33.06764, 55.0288, 78.303, 20.50224, 32.8524, 63.11504, 34.9888, 53.4178, 96.36896, 49.33196, 71.76, 105.91448, 49.77344, 80.7496, 108.9216, 51.57776, 72.1922, 96.87956, 34.43804, 54.217, 81.51816, 41.50184, 62.9342, 85.5442, 24.04404, 40.0048, 63.82484, 8.010472, 17.7772, 39.78468, 1.83914, 8.51546, 23.5148, 0.13499704, 1.45466, 9.120988]
+                },
+                {
+                  "type": "double",
+                  "attributes": {},
+                  "value": [15.26884, 30.1686, 57.6336, 28.43624, 51.9512, 96.292, 46.81576, 79.5562, 133.208, 54.29172, 95.639, 164.368, 70.54712, 105.904, 140.1984, 66.4774, 107.64, 160.9492, 65.2658, 109.304, 149.752, 65.83252, 104.272, 140.7036, 57.787, 79.9142, 120.9052, 36.71872, 69.894, 95.92976, 15.65928, 48.102, 70.33288, 14.69036, 24.6754, 42.9938, 25.1892, 42.5892, 70.08692, 37.66344, 63.3928, 93.37224, 40.24952, 64.2044, 85.66024, 42.25776, 62.5726, 79.79648, 27.33404, 46.1426, 67.80144, 39.51888, 54.705, 70.78536, 15.32224, 30.9756, 50.60292, 3.057844, 12.9664, 27.85496, 0.6117184, 4.38314, 13.01512, 0.01664194, 0.685444, 3.84826]
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "attributes": {
+                "names": {
+                  "type": "character",
+                  "attributes": {},
+                  "value": ["PANEL", "alpha", "colour", "group", "linetype", "x", "y"]
+                },
+                "class": {
+                  "type": "character",
+                  "attributes": {},
+                  "value": ["data.frame"]
+                },
+                "row.names": {
+                  "type": "integer",
+                  "attributes": {},
+                  "value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66]
+                }
+              },
+              "value": [
+                {
+                  "type": "integer",
+                  "attributes": {
+                    "levels": {
+                      "type": "character",
+                      "attributes": {},
+                      "value": ["1", "2", "3", "4", "5", "6"]
+                    },
+                    "class": {
+                      "type": "character",
+                      "attributes": {},
+                      "value": ["factor"]
+                    }
+                  },
+                  "value": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]
+                },
+                {
+                  "type": "logical",
+                  "attributes": {},
+                  "value": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+                },
+                {
+                  "type": "character",
+                  "attributes": {},
+                  "value": ["black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black"]
+                },
+                {
+                  "type": "integer",
+                  "attributes": {},
+                  "value": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+                },
+                {
+                  "type": "character",
+                  "attributes": {},
+                  "value": ["dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "solid", "solid", "solid", "solid", "solid", "solid", "solid", "solid", "solid", "solid", "solid", "solid", "solid", "solid", "solid", "solid", "solid", "solid", "solid", "solid", "solid", "solid", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed", "dashed"]
+                },
+                {
+                  "type": "double",
+                  "attributes": {},
+                  "value": [0.24621839, 0.49894723, 0.99767802, 1.53135914, 2.01478498, 2.5933345, 3.03197151, 3.95266893, 6.02475911, 7.89034656, 12.09434342, 0.25026538, 0.50095909, 0.98766863, 1.50915024, 1.960378, 2.47248699, 2.95096876, 4.07049954, 6.07497446, 8.19398988, 11.98948757, 0.24621839, 0.49894723, 0.99767802, 1.53135914, 2.01478498, 2.5933345, 3.03197151, 3.95266893, 6.02475911, 7.89034656, 12.09434342, 0.25026538, 0.50095909, 0.98766863, 1.50915024, 1.960378, 2.47248699, 2.95096876, 4.07049954, 6.07497446, 8.19398988, 11.98948757, 0.24621839, 0.49894723, 0.99767802, 1.53135914, 2.01478498, 2.5933345, 3.03197151, 3.95266893, 6.02475911, 7.89034656, 12.09434342, 0.25026538, 0.50095909, 0.98766863, 1.50915024, 1.960378, 2.47248699, 2.95096876, 4.07049954, 6.07497446, 8.19398988, 11.98948757]
+                },
+                {
+                  "type": "double",
+                  "attributes": {},
+                  "value": [71.96, 126.8, 191.8, 197.4, 211.8, 216.6, 213.6, 174.6, 133, 121.2, 74.34, 50.66, 63.72, 92.82, 106.6, 84.94, 84.36, 68.12, 53.8, 34.14, 20.2, 6.174, 29.6, 55.7, 81.7, 99.8, 107, 105, 108, 96, 81, 70.6, 48, 26.7, 47.9, 66.1, 71.6, 69.2, 60.4, 53.3, 34.5, 13.4, 4.7, 0.601, 15.84, 26.92, 49.16, 59.14, 61.46, 66.78, 79.16, 73.24, 66.28, 51.82, 22.56, 22.12, 33.82, 49.4, 51.62, 47.6, 35.8, 36.88, 19.2, 5.506, 1.498, 0.08492]
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "attributes": {
+                "names": {
+                  "type": "character",
+                  "attributes": {},
+                  "value": ["PANEL", "alpha", "colour", "group", "linetype", "x"]
+                },
+                "class": {
+                  "type": "character",
+                  "attributes": {},
+                  "value": ["data.frame"]
+                },
+                "row.names": {
+                  "type": "integer",
+                  "attributes": {},
+                  "value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72]
+                }
+              },
+              "value": [
+                {
+                  "type": "integer",
+                  "attributes": {
+                    "levels": {
+                      "type": "character",
+                      "attributes": {},
+                      "value": ["1", "2", "3", "4", "5", "6"]
+                    },
+                    "class": {
+                      "type": "character",
+                      "attributes": {},
+                      "value": ["factor"]
+                    }
+                  },
+                  "value": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]
+                },
+                {
+                  "type": "logical",
+                  "attributes": {},
+                  "value": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+                },
+                {
+                  "type": "character",
+                  "attributes": {},
+                  "value": ["black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black", "black"]
+                },
+                {
+                  "type": "integer",
+                  "attributes": {
+                    "n": {
+                      "type": "integer",
+                      "attributes": {},
+                      "value": [1]
+                    }
+                  },
+                  "value": [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]
+                },
+                {
+                  "type": "double",
+                  "attributes": {},
+                  "value": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+                },
+                {
+                  "type": "double",
+                  "attributes": {},
+                  "value": [0.20815662, 0.37651634, 0.70089281, 1.26222251, 1.6919163, 2.17153639, 2.7730327, 3.6406624, 5.00190732, 6.85494959, 10.08889959, 14.77080711, 0.1575342, 0.35218983, 0.69569176, 1.20215702, 1.6749347, 2.16071533, 2.88800364, 2.9115015, 5.02647948, 7.18840654, 10.67955412, 15.84816064, 0.20815662, 0.37651634, 0.70089281, 1.26222251, 1.6919163, 2.17153639, 2.7730327, 3.6406624, 5.00190732, 6.85494959, 10.08889959, 14.77080711, 0.1575342, 0.35218983, 0.69569176, 1.20215702, 1.6749347, 2.16071533, 2.88800364, 2.9115015, 5.02647948, 7.18840654, 10.67955412, 15.84816064, 0.20815662, 0.37651634, 0.70089281, 1.26222251, 1.6919163, 2.17153639, 2.7730327, 3.6406624, 5.00190732, 6.85494959, 10.08889959, 14.77080711, 0.1575342, 0.35218983, 0.69569176, 1.20215702, 1.6749347, 2.16071533, 2.88800364, 2.9115015, 5.02647948, 7.18840654, 10.67955412, 15.84816064]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "character",
+          "attributes": {},
+          "value": ["GeomRect", "GeomLine", "GeomRug"]
+        },
+        {
+          "type": "list",
+          "attributes": {
+            "names": {
+              "type": "character",
+              "attributes": {},
+              "value": ["PANEL", "ROW", "COL", "qname", "GENDER", "SCALE_X", "SCALE_Y"]
+            },
+            "row.names": {
+              "type": "integer",
+              "attributes": {},
+              "value": [1, 2, 3, 4, 5, 6]
+            },
+            "class": {
+              "type": "character",
+              "attributes": {},
+              "value": ["data.frame"]
+            }
+          },
+          "value": [
+            {
+              "type": "character",
+              "attributes": {},
+              "value": ["1", "2", "3", "4", "5", "6"]
+            },
+            {
+              "type": "integer",
+              "attributes": {},
+              "value": [1, 1, 2, 2, 3, 3]
+            },
+            {
+              "type": "integer",
+              "attributes": {},
+              "value": [1, 2, 1, 2, 1, 2]
+            },
+            {
+              "type": "character",
+              "attributes": {},
+              "value": ["q0.95", "q0.95", "q0.5", "q0.5", "q0.05", "q0.05"]
+            },
+            {
+              "type": "character",
+              "attributes": {},
+              "value": ["F", "M", "F", "M", "F", "M"]
+            },
+            {
+              "type": "integer",
+              "attributes": {},
+              "value": [1, 2, 1, 2, 1, 2]
+            },
+            {
+              "type": "integer",
+              "attributes": {},
+              "value": [1, 1, 2, 2, 3, 3]
+            }
+          ]
+        },
+        {
+          "type": "character",
+          "attributes": {},
+          "value": ["Time"]
+        },
+        {
+          "type": "character",
+          "attributes": {},
+          "value": ["Concentration"]
+        },
+        {
+          "type": "list",
+          "attributes": {},
+          "value": [
+            {
+              "type": "list",
+              "attributes": {
+                "names": {
+                  "type": "character",
+                  "attributes": {},
+                  "value": ["name", "labels"]
+                }
+              },
+              "value": [
+                {
+                  "type": "character",
+                  "attributes": {},
+                  "value": ["Observed percentiles"]
+                },
+                {
+                  "type": "character",
+                  "attributes": {},
+                  "value": ["5%", "50%", "95%"]
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "attributes": {
+                "names": {
+                  "type": "character",
+                  "attributes": {},
+                  "value": ["name", "labels"]
+                }
+              },
+              "value": [
+                {
+                  "type": "character",
+                  "attributes": {},
+                  "value": ["90% CI of predicted percentiles"]
+                },
+                {
+                  "type": "character",
+                  "attributes": {},
+                  "value": ["5%", "50%", "95%"]
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "attributes": {
+                "names": {
+                  "type": "character",
+                  "attributes": {},
+                  "value": ["name", "labels"]
+                }
+              },
+              "value": [
+                {
+                  "type": "character",
+                  "attributes": {},
+                  "value": ["Observed percentiles"]
+                },
+                {
+                  "type": "character",
+                  "attributes": {},
+                  "value": ["5%", "50%", "95%"]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+
 # current output: only.median
 
     {

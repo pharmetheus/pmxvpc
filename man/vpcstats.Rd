@@ -13,6 +13,7 @@ vpcstats(o, ...)
   qpred = c(0.05, 0.5, 0.95),
   conf.level = 0.9,
   quantile.type = 7,
+  levels = NULL,
   ...
 )
 }
@@ -32,7 +33,17 @@ interval, default is \strong{c(0.05, 0.5, 0.95)}. Only applicable for
 \strong{0.9}}
 
 \item{quantile.type}{Numeric indicating quantile type. See
-\code{\link[stats]{quantile}}}
+\code{\link[stats]{quantile}}. Ignored for continuous binless VPCs, which
+do not compute sample quantiles of the simulated statistics.}
+
+\item{levels}{Only for \code{vpc.type = "categorical"}. Optional vector
+declaring the categories of the dependent variable. The declared values fix
+the set and the order of the categories in the statistics (and so in the
+plot); data values that are not among them are an error. By default the
+categories are all distinct values found in the observed and simulated data
+together, in ascending order. A category that does not occur in the
+observed data gets observed proportion 0, and one that does not occur in the
+simulated data gets simulated proportions 0.}
 }
 \value{
 Updates \code{tidyvpcobj} with \code{stats} \code{data.table} object

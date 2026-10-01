@@ -152,10 +152,13 @@ test_that("current output: stratified continuous plot is faceted", {
     style = "json2",
     tolerance = 1e-6
   )
-  # Currently a stratified continuous plot with facet = TRUE cannot be built
-  # (the quoted strata names end up as constants in the facet formula). This
-  # pins the failure; if it is fixed, replace it with a snapshot.
-  expect_error(ggplot2::ggplot_build(vpcplot(vpc, facet = TRUE)))
+  # C12: a stratified continuous plot with facet = TRUE used to fail to build
+  # (quoted strata names in the facet formula); it now builds and is pinned.
+  expect_snapshot_value(
+    plot_summary(vpcplot(vpc, facet = TRUE)),
+    style = "json2",
+    tolerance = 1e-6
+  )
 })
 
 test_that("current output: only.median", {

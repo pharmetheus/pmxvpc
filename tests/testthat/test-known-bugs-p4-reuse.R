@@ -515,10 +515,7 @@ test_that("known bug AE4/PL2: vpcplot(size.sim.stat =) sets the width of the sim
     ru_jenks() %>%
     vpcstats()
   expect_false(3 %in% ru_widths(vpcplot(v)))
-  expect_known_bug(
-    expect_true(3 %in% ru_widths(vpcplot(v, size.sim.stat = 3))),
-    id = "AE4"
-  )
+  expect_true(3 %in% ru_widths(vpcplot(v, size.sim.stat = 3)))
 })
 
 test_that("known bug AE4/PL2: vpcplot(size.sim.stat =) sets the width of the simulated-statistic lines (binless)", {
@@ -527,10 +524,7 @@ test_that("known bug AE4/PL2: vpcplot(size.sim.stat =) sets the width of the sim
     binless(optimize = FALSE, lambda = c(2, 2, 2)) %>%
     vpcstats()
   expect_false(3 %in% ru_widths(vpcplot(v)))
-  expect_known_bug(
-    expect_true(3 %in% ru_widths(vpcplot(v, size.sim.stat = 3))),
-    id = "AE4"
-  )
+  expect_true(3 %in% ru_widths(vpcplot(v, size.sim.stat = 3)))
 })
 
 # ---- PL4: print() of a prediction-corrected VPC ----------------------------
@@ -543,8 +537,5 @@ test_that("known bug PL4: print() puts a space between 'corrected' and 'VPC'", {
     vpcstats()
   out <- paste(capture.output(print(v)), collapse = "\n")
   expect_match(out, "Prediction corrected") # control
-  expect_known_bug(
-    expect_false(grepl("correctedVPC", out, fixed = TRUE)),
-    id = "PL4"
-  )
+  expect_false(grepl("correctedVPC", out, fixed = TRUE))
 })

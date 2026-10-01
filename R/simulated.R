@@ -4,7 +4,7 @@
 #' contain missing DV and may require subsetting \code{MDV == 0} before generating VPC. The ordering of observed and simulated
 #' data must also be consistent, with replicates in simulated data stacked on top of each other.
 #'
-#' @title observed
+#' @title simulated
 #' @param o tidyvpcobj
 #' @param data data.frame or data.table of simulated data
 #' @param ysim numeric y-variable, typically named DV

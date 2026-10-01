@@ -3,7 +3,7 @@
 \name{simulated}
 \alias{simulated}
 \alias{simulated.tidyvpcobj}
-\title{observed}
+\title{simulated}
 \usage{
 simulated(o, ...)
 

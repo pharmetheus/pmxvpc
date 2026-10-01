@@ -125,10 +125,7 @@ test_that("known bug C12: a stratified continuous vpcplot(facet = TRUE) builds w
 
   # Today: "`scale_id` must not contain any "NA"", because the strata names
   # are quoted and facet_grid() sees constants instead of variables.
-  expect_known_bug(
-    expect_no_error(ggplot2::ggplot_build(p)),
-    id = "C12"
-  )
+  expect_no_error(ggplot2::ggplot_build(p))
 
   # The facet grid is one row per percentile and one column per stratum level
   # (3 x 2 panels). Kept separate so that a failing build gives a failed
@@ -139,10 +136,7 @@ test_that("known bug C12: a stratified continuous vpcplot(facet = TRUE) builds w
   } else {
     sort(unique(as.character(built$layout$layout$GENDER)))
   }
-  expect_known_bug(
-    expect_equal(panel_strata, c("F", "M")),
-    id = "C12"
-  )
+  expect_equal(panel_strata, c("F", "M"))
 })
 
 test_that("known bug C13: user lambda works for any stratification, matched by stratum", {

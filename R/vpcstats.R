@@ -9,11 +9,20 @@
 #' @param qpred Numeric vector of length 3 specifying quantile prediction
 #'   interval, default is \strong{c(0.05, 0.5, 0.95)}. Only applicable for
 #'   \code{vpc.type = "continuous"}
+#' @param levels Only for \code{vpc.type = "categorical"}. Optional vector
+#'   declaring the categories of the dependent variable. The declared values fix
+#'   the set and the order of the categories in the statistics (and so in the
+#'   plot); data values that are not among them are an error. By default the
+#'   categories are all distinct values found in the observed and simulated data
+#'   together, in ascending order. A category that does not occur in the
+#'   observed data gets observed proportion 0, and one that does not occur in the
+#'   simulated data gets simulated proportions 0.
 #' @param ... Other arguments to include
 #' @param conf.level Numeric specifying confidence level, default is
 #'   \strong{0.9}
 #' @param quantile.type Numeric indicating quantile type. See
-#'   \code{\link[stats]{quantile}}
+#'   \code{\link[stats]{quantile}}. Ignored for continuous binless VPCs, which
+#'   do not compute sample quantiles of the simulated statistics.
 #' @return Updates \code{tidyvpcobj} with \code{stats} \code{data.table} object
 #'   which contains the following columns: \itemize{ \item \code{bin}: the
 #'   resulting bin value as specified in `binning()` function \item \code{xbin}:
@@ -39,6 +48,7 @@ vpcstats.tidyvpcobj <- function(o,
                                 qpred = c(0.05, 0.5, 0.95),
                                 conf.level = 0.9,
                                 quantile.type = 7,
+                                levels = NULL,
                                 ...) {
   type <- match.arg(vpc.type)
   method <- o$vpc.method
@@ -96,7 +106,7 @@ vpcstats.tidyvpcobj <- function(o,
       stop("Censoring not supported for categorical vpc")
     }
 
-    ylvls <- sort(unique(obs$y))
+    ylvls <- .catlevels(obs$y, sim$y, levels)
 
     # categorical binless vpcstats() ----
     if (method$method == "binless") {
@@ -107,7 +117,7 @@ vpcstats.tidyvpcobj <- function(o,
       .stratrepl <- data.table(strat, sim[, .(repl)])
 
       # obs ----
-      obs <- obs[, fastDummies::dummy_columns(obs, select_columns = "y")]
+      obs <- .catdummies(obs, ylvls)
 
       setnames(obs, paste0("y_", ylvls), paste0("prop", ylvls))
       pobs <- melt(
@@ -166,7 +176,7 @@ vpcstats.tidyvpcobj <- function(o,
         sim <- sim[, c(names(strat)) := rep(strat, len = .N), by = .(repl)]
       }
 
-      sim <- sim[, fastDummies::dummy_columns(sim, select_columns = "y")]
+      sim <- .catdummies(sim, ylvls)
 
       setnames(sim, paste0("y_", ylvls), paste0("prop", ylvls))
 
@@ -230,7 +240,7 @@ vpcstats.tidyvpcobj <- function(o,
 
       .stratbinrepl <- data.table(stratbin, sim[, .(repl)])
 
-      obs <- obs[, fastDummies::dummy_columns(obs, select_columns = "y")]
+      obs <- .catdummies(obs, ylvls)
       pobs <- obs[,
         lapply(.SD, mean, na.rm = TRUE),
         by = stratbin,
@@ -245,7 +255,7 @@ vpcstats.tidyvpcobj <- function(o,
         value.name = "y"
       )
 
-      sim <- sim[, fastDummies::dummy_columns(sim, select_columns = "y")]
+      sim <- .catdummies(sim, ylvls)
 
       psim <- sim[,
         lapply(.SD, mean, na.rm = TRUE),
@@ -461,4 +471,44 @@ vpcstats.tidyvpcobj <- function(o,
       )
     }
   }
+}
+
+# Categories of a categorical VPC: declared by the user, or the distinct
+# values of the observed and simulated data together.
+.catlevels <- function(yobs, ysim, levels = NULL) {
+  if (is.factor(yobs) || is.factor(ysim)) {
+    # Factor levels give the order; compare everything as character.
+    chr <- c(as.character(yobs), as.character(ysim))
+    found <- unique(c(
+      if (is.factor(yobs)) levels(yobs),
+      if (is.factor(ysim)) levels(ysim),
+      sort(unique(chr))
+    ))
+    found <- found[found %in% chr]
+  } else {
+    found <- sort(unique(c(yobs, ysim)))
+  }
+  if (is.null(levels)) {
+    return(found)
+  }
+  levels <- unique(levels)
+  extra <- setdiff(as.character(found), as.character(levels))
+  if (length(extra) > 0) {
+    stop(
+      "The data contain values that are not among the declared `levels`: ",
+      paste(extra, collapse = ", "),
+      call. = FALSE
+    )
+  }
+  levels
+}
+
+# Copy of `dt` with one 0/1 column `y_<level>` per category, also for
+# categories that do not occur in `dt`.
+.catdummies <- function(dt, ylvls) {
+  dt <- copy(dt)
+  for (lvl in ylvls) {
+    set(dt, j = paste0("y_", lvl), value = as.numeric(!is.na(dt$y) & as.character(dt$y) == as.character(lvl)))
+  }
+  dt
 }
