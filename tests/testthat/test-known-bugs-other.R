@@ -17,11 +17,12 @@ kb_sim <- function(nrep = 5) {
 }
 
 test_that("known bug C6: binless() chooses the smoothing parameter at the minimum of the criterion", {
-  # vpcstats() picks log-lambda per percentile by optimize() on the AIC-type
-  # criterion of the quantile smoothing spline. That criterion is a jagged
-  # step function of log-lambda, so optimize() stops at a local point and the
-  # choice differs between machines. Whatever the search does, the chosen
-  # value must not be beaten by any point of a fine grid over the interval.
+  # vpcstats() picks log-lambda per percentile on the AIC-type criterion of
+  # the quantile smoothing spline. That criterion is a jagged step function
+  # of log-lambda, so optimize() alone (before the fix) stopped at a local
+  # point and the choice differed between machines. Whatever the search
+  # does, the chosen value must not be beaten by any point of a fine grid
+  # over the interval.
   obs <- kb_obs()
   vpc <- observed(obs, x = TIME, y = DV) %>%
     simulated(kb_sim(), y = DV) %>%
@@ -53,20 +54,17 @@ test_that("known bug C6: binless() chooses the smoothing parameter at the minimu
       min(vapply(grid, criterion, numeric(1), tau = taus[[nm]]))
   }, numeric(1))
 
-  # One assertion on the worst percentile: which percentiles miss their
-  # minimum depends on the machine (that is the bug), so a per-percentile
-  # check passes by chance on some machines. On CI (30 Sep 2026) one of the
+  # One assertion on the worst percentile: which percentiles missed their
+  # minimum depended on the machine (that was the bug), so a per-percentile
+  # check passed by chance on some machines. On CI (30 Sep 2026) one of the
   # three landed on the minimum.
-  expect_known_bug(
-    expect_lte(
-      max(excess), 1e-6,
-      label = paste0(
-        "largest excess criterion (",
-        paste(names(excess), signif(excess, 4), sep = " = ", collapse = ", "),
-        ")"
-      )
-    ),
-    id = "C6"
+  expect_lte(
+    max(excess), 1e-6,
+    label = paste0(
+      "largest excess criterion (",
+      paste(names(excess), signif(excess, 4), sep = " = ", collapse = ", "),
+      ")"
+    )
   )
 })
 

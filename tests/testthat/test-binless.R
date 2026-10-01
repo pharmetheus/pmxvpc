@@ -28,11 +28,6 @@ test_that("cont vpc binless vpcstats are correct", {
 
 
 test_that("cont vpc binless stratification vpcstats are correct", {
-  # Can't follow the unstratified test and pin lambda: user lambda fails for a
-  # two-variable stratification (known bug C13), and no lambda reproduces this
-  # reference closer than 5.6e-4. Revisit in Phase 5 with the C13 fix and the
-  # new lambda search (C6), which changes binless results deliberately.
-  skip("Stratified binless reference: revisit with the C6 and C13 fixes")
   obs_data <- pmxvpc::obs_data
   sim_data <- pmxvpc::sim_data
 
@@ -43,18 +38,31 @@ test_that("cont vpc binless stratification vpcstats are correct", {
   vpc <- observed(obs_data, x = TIME, y = DV)
   vpc <- simulated(vpc, sim_data, y = DV)
   vpc <- stratify(vpc, ~ GENDER + STUDY)
-  vpc <- binless(vpc)
+  # The reference was recorded (1.2.0) from binless() with its default
+  # lambda search, the grid search of C6; the stored 1.1.0 reference came
+  # from the old optimize() search and no lambda reproduced it. These are the
+  # chosen log-lambdas (5%, 50%, 95%), checked to be the minimum of the
+  # criterion on the search grid; pinned to full precision so that the test
+  # checks the statistics, not the search.
+  lambda <- data.frame(
+    "F.Study A" = c(1.9155271318312643, 2.2427707094976079, 0.53571671741070126),
+    "M.Study A" = c(0.45000000000000001, 0.2265411457958795, 0),
+    "F.Study B" = c(0.83128134353917393, 1.3675681457476236, 0.050000000000000003),
+    "M.Study B" = c(0.050000000000000003, 1.3500000000000001, 0.03081061759453485),
+    check.names = FALSE
+  )
+  vpc <- binless(vpc, optimize = FALSE, lambda = lambda)
   vpc <- suppressWarnings(vpcstats(vpc))
 
   location <- system.file("extdata/Binless", "strat_stats.csv", package = "pmxvpc")
 
   stats <- fread(location, colClasses = c(qname = "factor"))
 
-  # Check for equality, dispatches to data.table::all.equal method
-  testthat::expect_identical(
-    data.table:::all.equal.data.table(vpc$stats, stats, tolerance = 1e-4),
-    TRUE
+  res <- data.table:::all.equal.data.table(
+    vpc$stats, stats,
+    tolerance = binless_ref_tol()
   )
+  testthat::expect_true(isTRUE(res), info = paste(res, collapse = "; "))
 })
 
 test_that("cat vpc binless vpcstats are correct", {
@@ -102,7 +110,7 @@ test_that("cat vpc binless stratification vpcstats are correct", {
   testthat::expect_identical(all.equal(vpc$stats, stats), TRUE)
 })
 
-# ---- smoothing-parameter searches (C8) --------------------------------------
+# ---- smoothing-parameter searches (C6, C8) ----------------------------------
 
 # Bundled observations with a PRED column, and the first `nrep` replicates.
 bl_obs <- function() {
@@ -113,6 +121,63 @@ bl_obs <- function() {
 bl_sim <- function(nrep = 3) {
   data.table::copy(pmxvpc::sim_data)[MDV == 0 & REP <= nrep]
 }
+
+test_that("the grid search returns the best grid point unless the local refinement beats it", {
+  # A jagged function: a parabola with minimum at 2.3 plus a sawtooth of
+  # period 0.1, whose teeth trap a local search.
+  f <- function(v) (v - 2.3)^2 + 0.2 * ((v * 10) %% 1)
+  grid <- seq(0, 7, by = 0.05)
+  best <- pmxvpc:::.searchLlam(f, c(0, 7))
+  expect_lte(f(best), min(vapply(grid, f, numeric(1))))
+  # A smooth function between grid points: the refinement finds it.
+  g <- function(v) (v - 2.321)^2
+  expect_equal(pmxvpc:::.searchLlam(g, c(0, 7)), 2.321, tolerance = 1e-4)
+  # The upper end of the interval is always on the grid.
+  expect_equal(pmxvpc:::.searchLlam(function(v) -v, c(0, 0.12)), 0.12)
+})
+
+test_that("binless() chooses the LOESS span at the minimum of AICc on a grid", {
+  obs <- bl_obs()
+  vpc <- suppressWarnings(
+    observed(obs, x = TIME, yobs = DV) %>%
+      simulated(bl_sim(), ysim = DV) %>%
+      predcorrect(pred = PRED) %>%
+      binless(optimize = FALSE, lambda = c(2, 2, 2)) %>%
+      vpcstats()
+  )
+  d <- data.frame(x = obs$TIME, pred = obs$PRED)
+  aicc <- function(span) {
+    suppressWarnings(pmxvpc:::.aicc.loess(loess(pred ~ x, data = d, span = span)))
+  }
+  grid <- seq(0.1, 0.9, by = 0.01)
+  expect_lte(aicc(vpc$span), min(vapply(grid, aicc, numeric(1))) + 1e-9)
+})
+
+test_that("stratified binless chooses each stratum's lambda at the minimum of its criterion", {
+  obs <- data.table::copy(pmxvpc::obs_data)[MDV == 0]
+  vpc <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(bl_sim(), ysim = DV) %>%
+    stratify(~ GENDER + STUDY)
+  chosen <- suppressWarnings(vpcstats(binless(vpc)))$llam.qpred
+  qss <- quantreg::qss
+  grid <- seq(0, 7, by = 0.05)
+  taus <- c(q0.05 = 0.05, q0.5 = 0.5, q0.95 = 0.95)
+  excess <- unlist(lapply(names(vpc$strat.split), function(st) {
+    d <- data.frame(x = vpc$strat.split[[st]]$x, y = vpc$strat.split[[st]]$y)
+    criterion <- function(llam, tau) {
+      suppressWarnings(AIC(
+        quantreg::rqss(y ~ qss(x, lambda = exp(llam)), tau = tau, data = d),
+        k = -1
+      ))
+    }
+    vapply(names(taus), function(q) {
+      criterion(chosen[[q]][[st]], taus[[q]]) -
+        min(vapply(grid, criterion, numeric(1), tau = taus[[q]]))
+    }, numeric(1))
+  }))
+  expect_length(excess, 12)
+  expect_lte(max(excess), 1e-6)
+})
 
 test_that("with optimize = FALSE no smoothing parameter is searched for", {
   # optimize() is the last step of every search; make it fail loudly.

@@ -37,6 +37,17 @@
 #'   If \code{optimize = TRUE} argument is specified, the resulting \code{tidyvpcobj} wil contain optimized \code{sp} values according to AIC.
 #'
 #' @details
+#' The smoothing parameter of each percentile curve, log-lambda, is chosen by
+#' minimising an AIC-type criterion (the SIC of \code{quantreg::rqss()}) over
+#' \code{optimization.interval}. The criterion is a jagged step function of
+#' log-lambda, on which a local search stops at different points on
+#' different machines: \code{binless()} evaluates it on a grid of step 0.05
+#' over the interval and then refines between the neighbours of the best grid
+#' point, keeping the refinement only when it is better. The LOESS span of a
+#' prediction corrected VPC is chosen the same way (AICc, grid step 0.01 over
+#' 0.1 to 0.9), and so is the smoothing of the observed and simulated
+#' cumulative proportion BLQ.
+#'
 #' A prediction correction uses a LOESS fit of PRED over x in place of the bin
 #' median PRED: \code{l.ypc = y * lpred / pred} (\code{y + lpred - pred} on the
 #' log scale). On the normal scale a record with \code{pred <= 0} gets an

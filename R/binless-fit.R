@@ -492,21 +492,48 @@ binlessfit <- function(o,
   )
 }
 
-# Log-lambda search.
-.searchLlam <- function(f, interval) {
-  optimize(f, interval = interval)$minimum
+# Minimises a criterion that is a jagged, many-step function of its argument,
+# on which optimize() alone stops at a local point that differs between
+# machines (C6): a grid over the interval (step `by`, both ends included),
+# then optimize() between the neighbours of the best grid point, keeping the
+# refinement only when it is strictly better.
+.searchGrid <- function(f, interval, by) {
+  grid <- seq(interval[1], interval[2], by = by)
+  if (grid[length(grid)] < interval[2]) {
+    grid <- c(grid, interval[2])
+  }
+  val <- vapply(grid, function(v) {
+    r <- f(v)
+    if (is.finite(r) || identical(r, -Inf)) r else Inf
+  }, numeric(1))
+  k <- which.min(val)
+  best <- grid[k]
+  lims <- grid[c(max(k - 1, 1), min(k + 1, length(grid)))]
+  if (lims[2] > lims[1]) {
+    ref <- optimize(f, interval = lims)
+    if (is.finite(ref$objective) && ref$objective < val[k]) {
+      best <- ref$minimum
+    }
+  }
+  best
 }
 
-# LOESS span search over [0.1, 0.9], minimising AICc.
+# Log-lambda search: grid step 0.05 (lambda changes by 5% per step).
+.searchLlam <- function(f, interval) {
+  .searchGrid(f, interval, by = 0.05)
+}
+
+# LOESS span search over [0.1, 0.9], grid step 0.01, minimising AICc.
 .searchSpan <- function(x, pred) {
   ok <- !is.na(pred)
   d <- data.frame(x = x[ok], pred = pred[ok])
-  optimize(
+  .searchGrid(
     function(span) {
       suppressWarnings(.aicc.loess(loess(pred ~ x, data = d, span = span)))
     },
-    interval = c(0.1, 0.9)
-  )$minimum
+    interval = c(0.1, 0.9),
+    by = 0.01
+  )
 }
 
 # The LOESS span per group: the user's span (one value, or one per stratum
