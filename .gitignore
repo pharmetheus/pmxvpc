@@ -14,3 +14,15 @@ data-raw
 Meta
 doc
 Rplots.pdf
+
+# produced vignettes
+vignettes/*.html
+vignettes/*.pdf
+
+# Built pkgdown site - CI builds and deploys it (.github/workflows/pkgdown.yml)
+docs/
+
+# R CMD check artefacts
+*.Rcheck/
+/*.tar.gz
+*.Rout.fail
