@@ -58,19 +58,13 @@ test_that("known bug B1: npde() numbers the replicates 1..nrep in the order of t
   )
 
   # The simulated rows are replicate 1 (rows 1-6), replicate 2 (rows 7-12), ...
-  expect_known_bug(
-    expect_equal(res$npdesim$iter, rep(1:4, each = 6)),
-    id = "B1"
-  )
+  expect_equal(res$npdesim$iter, rep(1:4, each = 6))
 
   # npd of an observation is qnorm(pd), pd = share of its 4 simulated values
   # below the observed one. Observed - 10 * j = 1 for every row, so:
   #   TIME 1: e < 1 for -2, 0, 0 -> pd = 3/4
   #   TIME 2: e < 1 for -1, -1   -> pd = 2/4
-  expect_known_bug(
-    expect_equal(res$npdeobs$npd, qnorm(rep(c(0.75, 0.5), 3))),
-    id = "B1"
-  )
+  expect_equal(res$npdeobs$npd, qnorm(rep(c(0.75, 0.5), 3)))
 })
 
 test_that("known bug B2: predcorrect() before binning() corrects with the per-bin median PRED", {

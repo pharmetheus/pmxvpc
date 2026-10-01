@@ -623,10 +623,7 @@ test_that("known bug RC1: simulated npd and npde are ranks within the same obser
   # Today (with B1 unfixed too) the values are wrong; with only B1 fixed they
   # are qnorm(c(1, 2, 3, 4, 4, 1, 3, 2) / 5): the ranks laid out observation
   # by observation instead of replicate by replicate. B1 is tested above.
-  expect_known_bug(
-    expect_equal(res$npdesim$npd, qnorm(c(1, 4, 2, 1, 3, 3, 4, 2) / 5)),
-    id = "RC1"
-  )
+  expect_equal(res$npdesim$npd, qnorm(c(1, 4, 2, 1, 3, 3, 4, 2) / 5))
 
   # npde: the same ranking after decorrelation. Computed independently here:
   # epred = mean of the replicates per observation, U = chol(solve(cov)),
@@ -636,10 +633,7 @@ test_that("known bug RC1: simulated npd and npde are ranks within the same obser
   u <- chol(solve(cov(t(ysim))))
   eswres <- u %*% (ysim - epred)
   ranks <- t(apply(eswres, 1, rank)) # observations x replicates
-  expect_known_bug(
-    expect_equal(res$npdesim$npde, qnorm(as.vector(ranks) / 5)),
-    id = "RC1"
-  )
+  expect_equal(res$npdesim$npde, qnorm(as.vector(ranks) / 5))
 })
 
 # ---- rcVPC: RC5, RC6, RC7 and GitHub issue 11 --------------------------------

@@ -45,7 +45,7 @@ npde <- function(o, ...) UseMethod("npde")
 #' @rdname npde
 #' @export
 npde.tidyvpcobj <- function(o, id, data = o$data, smooth = FALSE, ...) {
-  obs <- rn <- y <- iter <- NULL
+  rn <- y <- iter <- NULL
 
   if (missing(id)) {
     id <- o$id
@@ -82,7 +82,7 @@ npde.tidyvpcobj <- function(o, id, data = o$data, smooth = FALSE, ...) {
     npd.obs <- qnorm(pd.obs)
 
     # Compute for simulated data
-    r <- apply(ysim, 1, rank)
+    r <- t(apply(ysim, 1, rank))
     pd.sim <- r / (niter + 1) # +1 prevents Inf after normalization
     npd.sim <- qnorm(pd.sim)
 
@@ -114,7 +114,7 @@ npde.tidyvpcobj <- function(o, id, data = o$data, smooth = FALSE, ...) {
     npde.obs <- qnorm(pde.obs)
 
     # Compute for simulated data
-    r <- apply(eswres, 1, rank)
+    r <- t(apply(eswres, 1, rank))
     pde.sim <- r / (niter + 1) # +1 prevents Inf after normalization
     npde.sim <- qnorm(pde.sim)
 
@@ -130,8 +130,8 @@ npde.tidyvpcobj <- function(o, id, data = o$data, smooth = FALSE, ...) {
 
   obssim <- data.table(
     y = c(o$obs$y, o$sim$y),
-    id = rep(id, len = (niter + 1) * nrow(obs)),
-    iter = rep(0:niter, each = nrow(obs))
+    id = rep(id, length.out = (niter + 1) * nrow(o$obs)),
+    iter = rep(0:niter, each = nrow(o$obs))
   )
 
   obssim <- obssim[, rn := (seq_len(.N))][,
