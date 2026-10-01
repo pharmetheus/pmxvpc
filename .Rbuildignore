@@ -17,7 +17,6 @@
 ^_pkgdown\.yml$
 ^docs$
 ^pkgdown$
-^vignettes/pmxvpc_rcVPC\.Rmd$
 ^\.editorconfig$
 ^\.lintr$
 ^Rplots\.pdf$
