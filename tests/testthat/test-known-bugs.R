@@ -181,21 +181,14 @@ test_that("known bug B3: rows with PRED <= 0 get an NA correction and a warning 
       predcorrect(pred = PRED)
   )
   lres <- collect_warnings(vpcstats(binless(lcorr, loess.ypc = TRUE)))
-  # Today this errors before reaching the division (known bug B5 below);
-  # the error message then appears as the "actual" value.
-  expect_known_bug(
-    expect_equal(
-      value_or_error(lres$value, function(x) x$obs$l.ypc),
-      c(NA, NA, lobs$DV[3:10])
-    ),
-    id = "B3"
+  # An error (known bug B5 below) appears as the "actual" value.
+  expect_equal(
+    value_or_error(lres$value, function(x) x$obs$l.ypc),
+    c(NA, NA, lobs$DV[3:10])
   )
   # A warning about PRED that states the two affected observation rows.
   pred_warnings <- grep("pred", lres$warnings, ignore.case = TRUE, value = TRUE)
-  expect_known_bug(
-    expect_match(pred_warnings, "\\b2\\b", all = FALSE),
-    id = "B3"
-  )
+  expect_match(pred_warnings, "\\b2\\b", all = FALSE)
 })
 
 test_that("known bug B4: an ALQ-censored pcVPC leaves the binned object untouched and warns about nothing", {
@@ -274,12 +267,7 @@ test_that("known bug B5: binless(loess.ypc = TRUE) runs and corrects with the LO
     ),
     error = function(e) e
   )
-  # Today: "object 'obs' not found". .autoloess() refits with
-  # update(fit, span = ...), which re-evaluates `data = obs` in its own frame;
-  # binlessaugment() sets environment(.autoloess) to reach `obs`, but then
-  # calls pmxvpc:::.autoloess, the namespace copy, so that has no effect.
-  expect_known_bug(
-    expect_equal(value_or_error(res, function(x) x$obs$l.ypc), lobs$DV),
-    id = "B5"
-  )
+  # Before the fix: "object 'obs' not found". .autoloess() refitted with
+  # update(fit, span = ...), which re-evaluated `data = obs` in its own frame.
+  expect_equal(value_or_error(res, function(x) x$obs$l.ypc), lobs$DV)
 })

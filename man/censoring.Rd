@@ -60,10 +60,11 @@ Censoring can be declared here or through the same arguments of
   above the ULOQ) is \code{NA}. When the limit varies within a bin, the strictest one
   applies: the highest LLOQ and the lowest ULOQ. \code{binless()} applies
   the LLOQ rule at each x (it has no ULOQ).
-  \item With \code{\link{predcorrect}} in a binned VPC, the censored
-  observed and simulated values are left out before the percentiles are
-  computed. A bin with every observed or every simulated value censored is
-  kept, with \code{NA} statistics and a warning.
+  \item With \code{\link{predcorrect}}, the censored observed and
+  simulated values are left out before the percentiles are computed (in a
+  \code{binless()} VPC, before the percentile curves are fitted). A bin
+  with every observed or every simulated value censored is kept, with
+  \code{NA} statistics and a warning.
   }
 
   \code{binless()} fits its observed percentiles to the observed values as

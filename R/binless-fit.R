@@ -14,7 +14,6 @@
   xbinless <- o$obs$x
 
   if (!is.null(o$strat)) {
-    stratx <- obs.fits[, list(x, o$strat)]
     x.binless <- c("x", "qname", names(o$strat))
   } else {
     x.binless <- c("x", "qname")
@@ -24,20 +23,23 @@
   conf.level <- o$conf.level
   qconf <- c(0, 0.5, 1) + c(1, 0, -1) * (1 - conf.level) / 2
 
-  if (!is.null(obs$blq) && any(obs$blq)) {
-    if (!is.null(o$strat)) {
-      stratlloq <- c(names(o$strat), "lloq")
-      lloq <- obs[, stratlloq, with = FALSE]
-      lloq <- unique(lloq)
-      obs.fits <- obs.fits[lloq, on = names(o$strat)]
-    } else {
-      obs.fits[, lloq := rep(obs$lloq, len = .N)]
-    }
+  # Without correction, an observed percentile below the LLOQ is not
+  # reported. With correction the censored values were left out of the fits
+  # instead (.applyLoessCorrection()), and the corrected scale is not the
+  # scale of the LLOQ.
+  maskObs <- !isTRUE(cor) && !is.null(obs$blq) && any(obs$blq)
+  if (maskObs) {
+    # obs.fits holds, per percentile, one fitted point per observation in
+    # the order of the strata (.binlessGroups()); each point gets the LLOQ
+    # of its own observation (PC4).
+    ord <- unlist(.binlessGroups(o), use.names = FALSE)
+    stopifnot(identical(obs.fits$x, rep(obs$x[ord], length(qpred))))
+    obs.fits[, lloq := rep(obs$lloq[ord], length(qpred))]
     obs.fits[, blq := ifelse(fit < lloq, TRUE, FALSE)]
   }
 
   obs.fits <- setnames(
-    obs.fits[, lapply(.SD, median), by = x.binless],
+    obs.fits[, lapply(.SD, median, na.rm = TRUE), by = x.binless],
     "fit",
     "y"
   )
@@ -47,10 +49,7 @@
     c("md", "lo", "hi")
   )
 
-  if (!is.null(obs$blq) && any(obs$blq)) {
-    # setorder() and `:=` below must not reach the caller's tables.
-    obs <- copy(obs)
-    sim <- copy(sim)
+  if (maskObs) {
     obs.fits[, blq := ifelse(y < lloq, TRUE, FALSE)]
     obs.fits[, y := ifelse(blq == TRUE, NA, y)]
   }
@@ -68,6 +67,9 @@
   }
 
   if (!is.null(obs$blq) && any(obs$blq)) {
+    # setorder() and `:=` below must not reach the caller's tables.
+    obs <- copy(obs)
+    sim <- copy(sim)
     if (is.null(o$strat)) {
       sim[, lloq := rep(obs$lloq, len = .N)]
       sim[, blq := (y < lloq)]
@@ -86,7 +88,7 @@
           k = -1
         )
       }
-      llam.med.cprop <- optimize(sic.cprop, interval = c(0, 7))$min
+      llam.med.cprop <- .searchLlam(sic.cprop, c(0, 7))
 
       med.obs.cprop <- rqss(
         cprop ~ qss(x, lambda = exp(llam.med.cprop)),
@@ -139,7 +141,8 @@
       strat.split <- split(obs, strat)
       strat.split <- strat.split[lapply(strat.split, NROW) > 0]
       x.strat <- c("x", names(strat))
-      sim[, lloq := rep(obs$lloq, len = .N), by = names(strat)]
+      # Each simulated value against the LLOQ of its own row (RO6).
+      sim[, lloq := rep(obs$lloq, len = .N)]
       sim[, blq := (y < lloq)]
       stratx.binless <- obs[, list(x, o$strat)]
       stratxrepl <- data.table(stratx.binless, sim[, .(repl)])
@@ -164,9 +167,7 @@
           ,
           cprop := cumsum(blq) / seq_along(blq)
         ]
-        llam.strat.med.cprop[[i]] <- strat.split[[i]][, .(
-          llam.med = optimize(sic.strat.cprop, interval = c(0, 7))$min
-        )][, .(med = unlist(llam.med))]
+        llam.strat.med.cprop[[i]] <- list(.searchLlam(sic.strat.cprop, c(0, 7)))
         strat.split[[i]][
           ,
           c.rqssmed := fitted(rqss(
@@ -254,223 +255,65 @@
   update(o, stats = stats, pctblq = pctblq, vpc.type = vpc.type)
 }
 
+
+# Prepares a continuous binless VPC for binlessfit(): checks the data, applies
+# the LOESS prediction correction (l.ypc in o$obs and o$sim) and, when
+# optimize = TRUE and no lambda is given, searches log-lambda per percentile
+# (and stratum). Smoothing parameters that are given are used as they are; no
+# search runs whose result would be discarded.
 binlessaugment <- function(o,
                            qpred = c(0.05, 0.50, 0.95),
                            interval = c(0, 7),
                            loess.ypc = FALSE,
                            ...) {
-  l.ypc <- strat.split <- y <- NULL
+  l.ypc <- NULL
+  method <- o$vpc.method
+
+  .checkBinlessData(o)
+  .checkBinlessCorrection(o)
+  # A prediction correction, declared before or after binless(), is applied
+  # with the LOESS fit of PRED: binless has no bins for the median PRED.
+  loess.ypc <- isTRUE(loess.ypc) || .isPredCorrected(o)
 
   qpred <- sort(qpred)
+  qnames <- paste0("q", qpred)
   obs <- o$obs
-  log <- o$cor.log
+  groups <- .binlessGroups(o)
 
-  if (!is.null(o$strat.split)) {
-    strat.split <- o$strat.split
-  }
-
-  environment(.autoloess) <- environment()
-
+  span <- NULL
   if (loess.ypc) {
-    # Split data on strata to optimize loess
-    if (!is.null(o$strat)) {
-      pred <- o$pred
-      obs <- cbind(obs, pred)
-      strat <- o$strat
-      strat.split <- split(obs, strat) # JC
-      strat.split <- strat.split[lapply(strat.split, NROW) > 0] # added
-      loess.mod.strat <- vector("list", length(strat.split))
-      names(loess.mod.strat) <- names(strat.split)
-      if (isTRUE(o$cor.log)) {
-        for (i in seq_along(strat.split)) {
-          loess.mod.strat[[i]] <- pmxvpc:::.autoloess(loess(
-            pred ~ x,
-            span = .5,
-            data = strat.split[[i]]
-          ))
-          strat.split[[i]][
-            ,
-            lpred := fitted(loess(
-              pred ~ x,
-              span = loess.mod.strat[[i]]$span,
-              na.action = na.exclude
-            ))
-          ]
-          strat.split[[i]][, l.ypc := (lpred - pred) + y]
-        }
-      } else {
-        for (i in seq_along(strat.split)) {
-          loess.mod.strat[[i]] <- pmxvpc:::.autoloess(loess(
-            pred ~ x,
-            span = .5,
-            data = strat.split[[i]]
-          ))
-          strat.split[[i]][
-            ,
-            lpred := fitted(loess(
-              pred ~ x,
-              span = loess.mod.strat[[i]]$span,
-              na.action = na.exclude
-            ))
-          ]
-          strat.split[[i]][, l.ypc := (lpred / pred) * y]
-        }
-      }
-      span <- pmxvpc:::.getspan(loess.mod.strat)
+    if (is.null(o$pred)) {
+      stop(
+        "Use predcorrect() before or after binless() for a LOESS prediction corrected VPC.",
+        call. = FALSE
+      )
+    }
+    span <- .binlessSpan(method$span, groups, obs$x, o$pred)
+    o <- .applyLoessCorrection(o, groups, span)
+    obs <- o$obs
+    if (is.null(o$strat)) {
+      span <- span[[1]]
+    }
+  }
+
+  llam.qpred <- NULL
+  if (!isFALSE(method$optimize) && is.null(method$lambda)) {
+    resp <- if (loess.ypc) obs$l.ypc else obs$y
+    llam <- lapply(stats::setNames(seq_along(qpred), qnames), function(q) {
+      lapply(groups, function(i) {
+        x <- obs$x[i]
+        y <- resp[i]
+        .searchLlam(
+          function(llam) .llamCriterion(llam, qpred[q], x, y),
+          interval
+        )
+      })
+    })
+    if (is.null(o$strat)) {
+      llam.qpred <- vapply(llam, function(l) l[[1]], numeric(1))
     } else {
-      pred <- o$pred
-      obs <- cbind(obs, pred)
-      loess.mod <- pmxvpc:::.autoloess(loess(pred ~ x, span = .5, data = obs))
-      lpred <- fitted(loess.mod$fit)
-      span <- loess.mod$span
-      if (isTRUE(o$cor.log)) {
-        obs[, l.ypc := (lpred - pred) + y]
-      } else {
-        obs[, l.ypc := (lpred / pred) * y]
-      }
+      llam.qpred <- llam
     }
-  }
-
-  if (!loess.ypc && !is.null(o$strat)) {
-    strat <- o$strat
-    strat.split <- split(obs, strat)
-    strat.split <- strat.split[lapply(strat.split, NROW) > 0]
-  }
-
-  # Internal Function
-  .sic.strat.ypc <- function(llam, quant) {
-    a <- AIC(
-      rqss(
-        l.ypc ~
-          qss(x, lambda = exp(llam)),
-        tau = quant,
-        na.action = na.exclude,
-        data = strat.split[[i]]
-      ),
-      k = -1
-    )
-  }
-  .sic.strat <- function(llam, quant) {
-    a <- AIC(
-      rqss(
-        y ~
-          qss(x, lambda = exp(llam)),
-        tau = quant,
-        na.action = na.exclude,
-        data = strat.split[[i]]
-      ),
-      k = -1
-    )
-  }
-
-  .sic.ypc <- function(llam, quant) {
-    a <- AIC(
-      rqss(
-        l.ypc ~
-          qss(x, lambda = exp(llam)),
-        tau = quant,
-        na.action = na.exclude,
-        data = obs
-      ),
-      k = -1
-    )
-  }
-
-  .sic <- function(llam, quant) {
-    a <- AIC(
-      rqss(
-        y ~
-          qss(x, lambda = exp(llam)),
-        tau = quant,
-        na.action = na.exclude,
-        data = obs
-      ),
-      k = -1
-    )
-  }
-
-  if (loess.ypc) {
-    if (!is.null(o$strat)) {
-      llamoptimize <- .sic.strat.ypc
-    } else {
-      llamoptimize <- .sic.ypc
-    }
-  }
-
-  if (!loess.ypc) {
-    span <- NULL
-    if (!is.null(o$strat)) {
-      llamoptimize <- .sic.strat
-    } else {
-      llamoptimize <- .sic
-    }
-  }
-
-  environment(llamoptimize) <- environment()
-  . <- list
-  if (!is.null(o$strat.split)) {
-    llam.strat.lo <- vector("list", length(strat.split))
-    llam.strat.med <- vector("list", length(strat.split))
-    llam.strat.hi <- vector("list", length(strat.split))
-
-    for (i in seq_along(strat.split)) {
-      llam.strat.lo[[i]] <- strat.split[[i]][, .(
-        llam.lo = optimize(
-          llamoptimize,
-          quant = qpred[1],
-          interval = interval
-        )$min
-      )][, .(lo = unlist(llam.lo))]
-      names(llam.strat.lo) <- names(strat.split)
-      setnames(llam.strat.lo[[i]], paste0("q", qpred[1]))
-      llam.strat.med[[i]] <- strat.split[[i]][, .(
-        llam.med = optimize(
-          llamoptimize,
-          quant = qpred[2],
-          interval = interval
-        )$min
-      )][, .(med = unlist(llam.med))]
-      names(llam.strat.med) <- names(strat.split)
-      setnames(llam.strat.med[[i]], paste0("q", qpred[2]))
-      llam.strat.hi[[i]] <- strat.split[[i]][, .(
-        llam.hi = optimize(
-          llamoptimize,
-          quant = qpred[3],
-          interval = interval
-        )$min
-      )][, .(hi = unlist(llam.hi))]
-      names(llam.strat.hi) <- names(strat.split)
-      setnames(llam.strat.hi[[i]], paste0("q", qpred[3]))
-    }
-
-    llam.qpred <- cbind(list(llam.strat.lo, llam.strat.med, llam.strat.hi))
-    names(llam.qpred) <- paste0("q", qpred)
-  } else {
-    llam.lo <- obs[, .(
-      llam.lo = optimize(
-        llamoptimize,
-        quant = qpred[1],
-        interval = interval
-      )$min
-    )]
-    llam.med <- obs[, .(
-      llam.med = optimize(
-        llamoptimize,
-        quant = qpred[2],
-        interval = interval
-      )$min
-    )]
-    llam.hi <- obs[, .(
-      llam.hi = optimize(
-        llamoptimize,
-        quant = qpred[3],
-        interval = interval
-      )$min
-    )]
-
-    llam.qpred <- c(llam.lo, llam.med, llam.hi)
-    names(llam.qpred) <- paste0("q", qpred)
-    llam.qpred <- unlist(llam.qpred)
   }
 
   update(
@@ -487,243 +330,50 @@ binlessfit <- function(o,
                        llam.quant = NULL,
                        span = NULL,
                        ...) {
-  y <- l.ypc <- repl <- NULL
-  . <- list
   qpred <- o$qpred
   qnames <- paste0("q", as.character(qpred))
   qconf <- c(0, 0.5, 1) + c(1, 0, -1) * (1 - conf.level) / 2
+  groups <- .binlessGroups(o)
 
-  obs <- o$obs
-  sim <- o$sim
-
-  if (isTRUE(o$loess.ypc)) {
-    pred <- o$pred
-    obs <- cbind(obs, pred)
-    sim[, pred := rep(pred, len = .N), by = .(repl)]
-    if (is.null(span)) {
-      span <- o$span
-    }
-  }
-  getllam <- function(qnames, userllam, stratlev) {
-    userllam <- as.data.frame(userllam)
-    userllam <- userllam[, order(names(userllam))]
-    llam.list <- vector("list", length(qnames))
-    names(llam.list) <- qnames
-    if (stratlev == 2) {
-      for (i in seq_along(llam.list)) {
-        llam.list[[i]] <- list(lambda = userllam[i, 1], lambda = userllam[i, 2])
-      }
-    }
-    if (stratlev == 3) {
-      for (i in seq_along(llam.list)) {
-        llam.list[[i]] <- list(
-          lambda = userllam[i, 1],
-          lambda = userllam[i, 2],
-          lambda = userllam[i, 3]
-        )
-      }
-    }
-    if (stratlev == 4) {
-      for (i in seq_along(llam.list)) {
-        llam.list[[i]] <- list(
-          lambda = userllam[i, 1],
-          lambda = userllam[i, 2],
-          lambda = userllam[i, 3],
-          lambda = userllam[i, 4]
-        )
-      }
-    }
-    if (stratlev == 5) {
-      for (i in seq_along(llam.list)) {
-        llam.list[[i]] <- list(
-          lambda = userllam[i, 1],
-          lambda = userllam[i, 2],
-          lambda = userllam[i, 3],
-          lambda = userllam[i, 4],
-          lambda = userllam[i, 5]
-        )
-      }
-    }
-    names(llam.list[[1]]) <- names(o$strat.split)
-    names(llam.list[[2]]) <- names(o$strat.split)
-    names(llam.list[[3]]) <- names(o$strat.split)
-    return(llam.list)
-  }
-
-  if (is.null(llam.quant)) {
-    if (is.null(o$llam.qpred)) {
-      stop(
-        "Must specify llambda for binlessfit. Include binlessaugment() before running binlessfit() for optimized llambda values using AIC."
-      )
-    } else {
-      llam.qpred <- o$llam.qpred
-    }
-  } else if (!is.null(llam.quant) && !is.null(o$strat)) {
-    stratlev <- lapply(o$strat, unique)
-    stratlev <- length(stratlev[[1]])
-    llam.qpred <- getllam(qnames, llam.quant, stratlev)
+  if (!is.null(llam.quant)) {
+    llam.qpred <- .userLlam(llam.quant, qnames, groups, o$strat)
+  } else if (!is.null(o$llam.qpred)) {
+    llam.qpred <- o$llam.qpred
   } else {
-    llam.qpred <- llam.quant
+    stop(
+      "Must specify llambda for binlessfit. Include binlessaugment() before running binlessfit() for optimized llambda values using AIC."
+    )
+  }
+  # binlessaugment() has settled the span (given or searched).
+  if (!is.null(o$span)) {
+    span <- o$span
   }
 
-  if (is.null(span)) {
-    if (!is.null(o$span) && isTRUE(o$loess.ypc)) {
-      span <- o$span
-    } else {
-      span <- o$span
-    }
-  }
-
-  if (!is.null(o$strat)) {
-    strat <- o$strat
-    strat.split <- split(obs, strat)
-    strat.split <- strat.split[lapply(strat.split, NROW) > 0]
-    x.strat <- c("x", names(strat))
-    sim.strat <- sim[, c(names(strat)) := rep(strat, len = .N), by = .(repl)]
-    strat.split.sim <- split(sim, strat)
-    strat.split.sim <- strat.split.sim[lapply(strat.split.sim, NROW) > 0]
-  }
-
-  if (isTRUE(o$loess.ypc) && !is.null(o$strat)) {
-    if (isTRUE(o$cor.log)) {
-      for (i in seq_along(strat.split)) {
-        strat.split[[i]][
-          ,
-          l.ypc := y +
-            (fitted(loess(
-              pred ~ x,
-              span = span[[i]],
-              na.action = na.exclude,
-              .SD
-            )) -
-              pred)
-        ]
-      }
-    } else {
-      for (i in seq_along(strat.split)) {
-        strat.split[[i]][
-          ,
-          l.ypc := y *
-            (fitted(loess(
-              pred ~ x,
-              span = span[[i]],
-              na.action = na.exclude,
-              .SD
-            )) /
-              pred)
-        ]
-      }
-    }
-    obs <- rbindlist(strat.split)
-    o <- update(o, obs = obs)
-  }
-
-  if (isTRUE(o$loess.ypc) && is.null(o$strat)) {
-    if (isTRUE(o$cor.log)) {
-      obs[
-        ,
-        l.ypc := y +
-          (fitted(loess(pred ~ x, span = span, na.action = na.exclude, .SD)) -
-            pred)
-      ]
-    } else {
-      obs[
-        ,
-        l.ypc := y *
-          (fitted(loess(pred ~ x, span = span, na.action = na.exclude, .SD)) /
-            pred)
-      ]
-    }
-    o <- update(o, obs = obs)
-  }
+  resp <- if (isTRUE(o$loess.ypc)) "l.ypc" else "y"
 
   if (is.null(o$strat)) {
-    if (isTRUE(o$loess.ypc)) {
-      rqss.obs.fits <- pmxvpc:::.fitobs(obs, llam.qpred, qpred, l.ypc = TRUE)
-      if (isTRUE(o$cor.log)) {
-        rqss.sim.fits <- pmxvpc:::.fitsim(
-          sim,
-          llam.qpred,
-          span,
-          qpred,
-          qconf,
-          l.ypc = TRUE,
-          log = TRUE
-        )
-      } else {
-        rqss.sim.fits <- pmxvpc:::.fitsim(
-          sim,
-          llam.qpred,
-          span,
-          qpred,
-          qconf,
-          l.ypc = TRUE
-        )
-      }
-    } else {
-      rqss.obs.fits <- pmxvpc:::.fitobs(obs, llam.qpred, qpred)
-      rqss.sim.fits <- pmxvpc:::.fitsim(
-        sim,
-        llam.qpred,
-        qpred = qpred,
-        qconf = qconf
-      )
+    rqss.obs.fits <- .fitobs(o$obs, llam.qpred, qpred, resp)
+    rqss.sim.fits <- .fitsim(o$sim, llam.qpred, qpred, qconf, resp)
+  } else {
+    strat <- o$strat
+    x.strat <- c("x", names(strat))
+    # stratify() has put the strata columns in o$obs; .binlessvpcstats()
+    # needs them in o$sim too.
+    obs <- o$obs
+    sim <- o$sim
+    nobs <- nrow(obs)
+    nrep <- nrow(sim) / nobs
+    for (nm in names(strat)) {
+      set(sim, j = nm, value = rep(strat[[nm]], nrep))
     }
-  }
-
-  if (!is.null(o$strat)) {
-    if (isTRUE(o$loess.ypc)) {
-      if (isTRUE(o$cor.log)) {
-        rqss.obs.fits <- pmxvpc:::.fitobs.strat(
-          strat.split = strat.split,
-          x.strat = x.strat,
-          llam.qpred = llam.qpred,
-          qpred = qpred,
-          l.ypc = TRUE
-        )
-        rqss.sim.fits <- pmxvpc:::.fitsim.strat(
-          strat.split.sim = strat.split.sim,
-          x.strat = x.strat,
-          llam.qpred = llam.qpred,
-          span = span,
-          qpred = qpred,
-          qconf = qconf,
-          l.ypc = TRUE,
-          log = TRUE
-        )
-      } else {
-        rqss.obs.fits <- pmxvpc:::.fitobs.strat(
-          strat.split = strat.split,
-          x.strat = x.strat,
-          llam.qpred = llam.qpred,
-          qpred = qpred,
-          l.ypc = TRUE
-        )
-        rqss.sim.fits <- pmxvpc:::.fitsim.strat(
-          strat.split.sim = strat.split.sim,
-          x.strat = x.strat,
-          llam.qpred = llam.qpred,
-          span = span,
-          qpred = qpred,
-          qconf = qconf,
-          l.ypc = TRUE
-        )
-      }
-    } else {
-      rqss.obs.fits <- pmxvpc:::.fitobs.strat(
-        strat.split = strat.split,
-        x.strat = x.strat,
-        llam.qpred = llam.qpred,
-        qpred = qpred
-      )
-      rqss.sim.fits <- pmxvpc:::.fitsim.strat(
-        strat.split.sim = strat.split.sim,
-        x.strat = x.strat,
-        llam.qpred = llam.qpred,
-        qpred = qpred,
-        qconf = qconf
-      )
-    }
+    strat.split <- lapply(groups, function(i) obs[i])
+    strat.split.sim <- lapply(groups, function(i) {
+      sim[as.vector(outer(i, (seq_len(nrep) - 1) * nobs, "+"))]
+    })
+    rqss.obs.fits <- .fitobs.strat(strat.split, x.strat, llam.qpred, qpred, resp)
+    rqss.sim.fits <- .fitsim.strat(
+      strat.split.sim, x.strat, llam.qpred, qpred, qconf, resp
+    )
   }
 
   update(
@@ -751,449 +401,382 @@ binlessfit <- function(o,
   )
 }
 
+# TRUE when a prediction correction (predcorrect()) is in effect.
+.isPredCorrected <- function(o) {
+  isTRUE(o$cor) && identical(o$cortype, "Prediction")
+}
+
+# binless() fits the uncorrected y, so a reference correction (refcorrect(),
+# refcorrectCFB()) would silently not be applied.
+.checkBinlessCorrection <- function(o) {
+  if (isTRUE(o$cor) && identical(o$cortype, "Reference")) {
+    stop(
+      "binless() cannot use a reference correction (refcorrect(), refcorrectCFB()); use binning() for a reference corrected VPC.",
+      call. = FALSE
+    )
+  }
+  invisible(o)
+}
+
+# binless() fits curves of the DV over x: neither may be missing, and x must
+# take at least two values (overall and in every stratum).
+.checkBinlessData <- function(o) {
+  for (nm in c("obs", "sim")) {
+    d <- o[[nm]]
+    if (is.null(d)) {
+      next
+    }
+    for (v in c("x", "y")) {
+      n <- sum(is.na(d[[v]]))
+      if (n > 0) {
+        stop(
+          sprintf(
+            "binless() needs %s without NA: %d %s %s value(s) are NA (missing). Remove these records or fill them in.",
+            if (v == "x") "x" else "the DV",
+            n,
+            if (nm == "obs") "observed" else "simulated",
+            if (v == "x") "x" else "DV"
+          ),
+          call. = FALSE
+        )
+      }
+    }
+  }
+  x <- o$obs$x
+  if (!is.null(x)) {
+    if (length(unique(x)) < 2) {
+      stop(
+        "binless() needs x to take at least two values, but x is constant (all values are the same).",
+        call. = FALSE
+      )
+    }
+    if (!is.null(o$strat)) {
+      nx <- vapply(.binlessGroups(o), function(i) length(unique(x[i])), integer(1))
+      if (any(nx < 2)) {
+        stop(
+          sprintf(
+            "binless() needs x to take at least two values in every stratum, but x is constant in stratum %s.",
+            paste(names(nx)[nx < 2], collapse = ", ")
+          ),
+          call. = FALSE
+        )
+      }
+    }
+  }
+  invisible(o)
+}
+
+# The observation rows of each stratum, in the order and with the names of
+# split(o$obs, o$strat) without empty strata (names(o$strat.split)); a single
+# group of all rows without stratification.
+.binlessGroups <- function(o) {
+  n <- nrow(o$obs)
+  if (is.null(o$strat)) {
+    return(list(seq_len(n)))
+  }
+  split(seq_len(n), o$strat, drop = TRUE)
+}
+
+# The AIC-type criterion (SIC) of the quantile smoothing spline that binless()
+# minimises over log-lambda. Missing y (e.g. PRED <= 0 under the LOESS
+# correction) are left out.
+.llamCriterion <- function(llam, tau, x, y) {
+  ok <- !is.na(y)
+  AIC(
+    rqss(
+      y ~ qss(x, lambda = exp(llam)),
+      tau = tau,
+      data = data.frame(x = x[ok], y = y[ok])
+    ),
+    k = -1
+  )
+}
+
+# Log-lambda search.
+.searchLlam <- function(f, interval) {
+  optimize(f, interval = interval)$minimum
+}
+
+# LOESS span search over [0.1, 0.9], minimising AICc.
+.searchSpan <- function(x, pred) {
+  ok <- !is.na(pred)
+  d <- data.frame(x = x[ok], pred = pred[ok])
+  optimize(
+    function(span) {
+      suppressWarnings(.aicc.loess(loess(pred ~ x, data = d, span = span)))
+    },
+    interval = c(0.1, 0.9)
+  )$minimum
+}
+
+# The LOESS span per group: the user's span (one value, or one per stratum
+# in the order of names(o$strat.split)), else searched.
+.binlessSpan <- function(span, groups, x, pred) {
+  if (is.null(span)) {
+    return(lapply(groups, function(i) .searchSpan(x[i], pred[i])))
+  }
+  span <- unlist(span)
+  if (length(span) == 1) {
+    span <- rep(span, length(groups))
+  }
+  if (length(span) != length(groups)) {
+    stop(
+      sprintf(
+        "`span` must have one value, or one per stratum (%d: %s).",
+        length(groups),
+        paste(names(groups), collapse = ", ")
+      ),
+      call. = FALSE
+    )
+  }
+  stats::setNames(as.list(span), names(groups))
+}
+
+# The LOESS prediction correction: within each group, the LOESS fit of PRED on
+# x (lpred) replaces PRED, so l.ypc = y * lpred / pred (normal scale) or
+# y + lpred - pred (log scale). The simulated rows reuse the observed lpred of
+# their row. On the normal scale a record with PRED <= 0 (or a missing PRED)
+# gets an NA l.ypc, and a warning gives how many. Censored values get an NA
+# l.ypc too.
+.applyLoessCorrection <- function(o, groups, span) {
+  l.ypc <- NULL
+  x <- o$obs$x
+  pred <- o$pred
+  lpred <- rep(NA_real_, length(pred))
+  for (k in seq_along(groups)) {
+    i <- groups[[k]]
+    d <- data.frame(x = x[i], pred = pred[i])
+    lpred[i] <- fitted(loess(
+      pred ~ x,
+      data = d,
+      span = span[[k]],
+      na.action = na.exclude
+    ))
+  }
+
+  bad <- is.na(pred)
+  nmissing <- sum(bad)
+  nnonpos <- 0L
+  if (!isTRUE(o$cor.log)) {
+    nonpos <- !bad & pred <= 0
+    nnonpos <- sum(nonpos)
+    bad <- bad | nonpos
+  }
+  if (any(bad)) {
+    what <- c(
+      if (nmissing > 0) "a missing PRED",
+      if (nnonpos > 0) "PRED <= 0 (not possible on the normal scale)"
+    )
+    warning(
+      sprintf(
+        "%d record(s) have %s; their LOESS prediction corrected values are NA.",
+        sum(bad),
+        paste(what, collapse = " or ")
+      ),
+      call. = FALSE
+    )
+  }
+
+  pred[bad] <- NA
+  nrep <- nrow(o$sim) / nrow(o$obs)
+  if (isTRUE(o$cor.log)) {
+    o$obs[, l.ypc := y + (lpred - pred)]
+    o$sim[, l.ypc := y + rep(lpred - pred, nrep)]
+  } else {
+    o$obs[, l.ypc := y * (lpred / pred)]
+    o$sim[, l.ypc := y * rep(lpred / pred, nrep)]
+  }
+
+  # With censoring, the censored observed and simulated values are left out
+  # of the fits, as in PsN (-predcorr with -lloq/-uloq) and in a binned
+  # VPC: each simulated value is censored by its own value against the
+  # limit of its observation row.
+  if (.isCensored(o$obs)) {
+    fl <- .censorFlags(o$obs, o$sim)
+    o$obs[fl$obs.blq | fl$obs.alq, l.ypc := NA]
+    o$sim[(fl$sim.blq | fl$sim.alq) %in% TRUE, l.ypc := NA]
+  }
+  o
+}
+
+# User lambda in the structure binlessfit() uses: a named vector over the
+# percentiles without stratification; with stratification, a list over the
+# percentiles of named lists over the strata (in the order of `groups`).
+# For a stratified VPC, `userllam` is one vector for every stratum, or a data
+# frame with one row per percentile and one column per stratum, named as
+# names(o$strat.split) (levels joined by ".", e.g. "F" or "F.Study A") or with
+# each level prefixed by its variable ("GENDER_F", "GENDER_F.STUDY_Study A").
+.userLlam <- function(userllam, qnames, groups, strat) {
+  if (is.null(strat) || !is.data.frame(userllam)) {
+    userllam <- unlist(userllam)
+    if (length(userllam) != length(qnames)) {
+      stop(
+        sprintf("`lambda` must have one value per percentile (%d).", length(qnames)),
+        call. = FALSE
+      )
+    }
+    if (is.null(strat)) {
+      return(stats::setNames(as.numeric(userllam), qnames))
+    }
+    userllam <- as.data.frame(
+      stats::setNames(rep(list(as.numeric(userllam)), length(groups)), names(groups)),
+      check.names = FALSE
+    )
+  }
+  userllam <- as.data.frame(userllam)
+  if (nrow(userllam) != length(qnames)) {
+    stop(
+      sprintf(
+        "`lambda` must have %d rows, one row per percentile.",
+        length(qnames)
+      ),
+      call. = FALSE
+    )
+  }
+
+  # The accepted column names of each stratum.
+  first <- vapply(groups, function(i) i[1], integer(1))
+  lev <- as.data.frame(lapply(strat, as.character))[first, , drop = FALSE]
+  prefixed <- do.call(
+    paste,
+    c(Map(function(v, l) paste0(v, "_", l), names(lev), lev), sep = ".")
+  )
+  keys <- Map(c, names(groups), prefixed)
+
+  cols <- names(userllam)
+  col_of <- vapply(keys, function(k) {
+    hit <- which(cols %in% k)
+    if (length(hit) == 1) hit else NA_integer_
+  }, integer(1))
+  unused <- setdiff(seq_along(cols), col_of)
+  if (anyNA(col_of) || length(unused) > 0) {
+    stop(
+      sprintf(
+        "`lambda` must have exactly one column per stratum, named as the strata: %s.%s",
+        paste0("'", names(groups), "'", collapse = ", "),
+        if (length(unused) > 0) {
+          paste0(" Not a stratum: ", paste0("'", cols[unused], "'", collapse = ", "), ".")
+        } else {
+          ""
+        }
+      ),
+      call. = FALSE
+    )
+  }
+
+  stats::setNames(lapply(seq_along(qnames), function(q) {
+    stats::setNames(
+      lapply(col_of, function(j) as.numeric(userllam[[j]][q])),
+      names(groups)
+    )
+  }), qnames)
+}
+
+# Fitted values of the quantile smoothing spline of y on x at every row: rows
+# with a missing y get NA (fitted() of rqss() drops them, as rqss keeps no
+# na.action), as do all rows when fewer than two distinct x remain.
+.rqssFitted <- function(x, y, llam, tau) {
+  out <- rep(NA_real_, length(y))
+  ok <- !is.na(y)
+  if (length(unique(x[ok])) < 2) {
+    return(out)
+  }
+  out[ok] <- fitted(rqss(
+    y ~ qss(x, lambda = exp(llam)),
+    tau = tau,
+    data = data.frame(x = x[ok], y = y[ok])
+  ))
+  out
+}
+
 # Below function used for fitting rqss
-.fitobs <- function(obs, llam.qpred, qpred, l.ypc = FALSE) {
-  rqsslo <- rqssmed <- rqsshi <- NULL
+.fitobs <- function(obs, llam.qpred, qpred, resp = "y") {
   qnames <- paste0("q", as.character(qpred))
-
-  if (l.ypc) {
-    obs[
-      ,
-      rqsslo := fitted(rqss(
-        l.ypc ~ qss(x, lambda = exp(llam.qpred[[1]])),
-        tau = qpred[1],
-        na.action = na.exclude,
-        data = obs
-      ))
-    ]
-    obs[
-      ,
-      rqssmed := fitted(rqss(
-        l.ypc ~ qss(x, lambda = exp(llam.qpred[[2]])),
-        tau = qpred[2],
-        na.action = na.exclude,
-        data = obs
-      ))
-    ]
-    obs[
-      ,
-      rqsshi := fitted(rqss(
-        l.ypc ~ qss(x, lambda = exp(llam.qpred[[3]])),
-        tau = qpred[3],
-        na.action = na.exclude,
-        data = obs
-      ))
-    ]
-    setnames(obs, c("rqsslo", "rqssmed", "rqsshi"), qnames)
-    obs.fits <- melt(obs, id.vars = "x", measure.vars = qnames)
-    obs.fits <- setnames(obs.fits, c("variable", "value"), c("qname", "fit"))
-  } else {
-    obs[
-      ,
-      rqsslo := fitted(rqss(
-        y ~ qss(x, lambda = exp(llam.qpred[[1]])),
-        tau = qpred[1],
-        na.action = na.exclude,
-        data = obs
-      ))
-    ]
-    obs[
-      ,
-      rqssmed := fitted(rqss(
-        y ~ qss(x, lambda = exp(llam.qpred[[2]])),
-        tau = qpred[2],
-        na.action = na.exclude,
-        data = obs
-      ))
-    ]
-    obs[
-      ,
-      rqsshi := fitted(rqss(
-        y ~ qss(x, lambda = exp(llam.qpred[[3]])),
-        tau = qpred[3],
-        na.action = na.exclude,
-        data = obs
-      ))
-    ]
-    setnames(obs, c("rqsslo", "rqssmed", "rqsshi"), qnames)
-    obs.fits <- melt(obs, id.vars = "x", measure.vars = qnames)
-    obs.fits <- setnames(obs.fits, c("variable", "value"), c("qname", "fit"))
+  fits <- data.table(x = obs$x)
+  for (q in seq_along(qpred)) {
+    set(
+      fits,
+      j = qnames[q],
+      value = .rqssFitted(obs$x, obs[[resp]], llam.qpred[[q]], qpred[q])
+    )
   }
-  return(obs.fits)
+  obs.fits <- melt(fits, id.vars = "x", measure.vars = qnames)
+  setnames(obs.fits, c("variable", "value"), c("qname", "fit"))
 }
 
 # Internal Function
-.fitobs.strat <- function(strat.split,
-                          x.strat,
-                          llam.qpred,
-                          qpred,
-                          l.ypc = FALSE) {
-  rqsslo <- rqssmed <- rqsshi <- NULL
+.fitobs.strat <- function(strat.split, x.strat, llam.qpred, qpred, resp = "y") {
   qnames <- paste0("q", as.character(qpred))
+  fits <- rbindlist(lapply(seq_along(strat.split), function(i) {
+    d <- strat.split[[i]]
+    f <- d[, x.strat, with = FALSE]
+    for (q in seq_along(qpred)) {
+      set(
+        f,
+        j = qnames[q],
+        value = .rqssFitted(d$x, d[[resp]], llam.qpred[[q]][[i]][[1]], qpred[q])
+      )
+    }
+    f
+  }))
+  obs.fits <- melt(fits, id.vars = x.strat, measure.vars = qnames)
+  setnames(obs.fits, c("variable", "value"), c("qname", "fit"))
+}
 
-  if (l.ypc) {
-    for (i in seq_along(strat.split)) {
-      strat.split[[i]][
-        ,
-        rqsslo := fitted(rqss(
-          l.ypc ~ qss(x, lambda = exp(llam.qpred[[1]][[i]][[1]])),
-          tau = qpred[1],
-          na.action = na.exclude,
-          data = strat.split[[i]]
-        ))
-      ]
-      strat.split[[i]][
-        ,
-        rqssmed := fitted(rqss(
-          l.ypc ~ qss(x, lambda = exp(llam.qpred[[2]][[i]][[1]])),
-          tau = qpred[2],
-          na.action = na.exclude,
-          data = strat.split[[i]]
-        ))
-      ]
-      strat.split[[i]][
-        ,
-        rqsshi := fitted(rqss(
-          l.ypc ~ qss(x, lambda = exp(llam.qpred[[3]][[i]][[1]])),
-          tau = qpred[3],
-          na.action = na.exclude,
-          data = strat.split[[i]]
-        ))
-      ]
+# Per replicate, the fits of each percentile (columns qnames) at every row.
+.fitrepl <- function(sim, llam, qpred, resp) {
+  repl <- NULL
+  qnames <- paste0("q", as.character(qpred))
+  fits <- sim[, c("x", "repl"), with = FALSE]
+  for (q in seq_along(qpred)) {
+    v <- rep(NA_real_, nrow(sim))
+    for (r in split(seq_len(nrow(sim)), sim$repl)) {
+      v[r] <- suppressWarnings(
+        .rqssFitted(sim$x[r], sim[[resp]][r], llam[[q]], qpred[q])
+      )
     }
-  } else {
-    for (i in seq_along(strat.split)) {
-      strat.split[[i]][
-        ,
-        rqsslo := fitted(rqss(
-          y ~ qss(x, lambda = exp(llam.qpred[[1]][[i]][[1]])),
-          tau = qpred[1],
-          na.action = na.exclude,
-          data = strat.split[[i]]
-        ))
-      ]
-      strat.split[[i]][
-        ,
-        rqssmed := fitted(rqss(
-          y ~ qss(x, lambda = exp(llam.qpred[[2]][[i]][[1]])),
-          tau = qpred[2],
-          na.action = na.exclude,
-          data = strat.split[[i]]
-        ))
-      ]
-      strat.split[[i]][
-        ,
-        rqsshi := fitted(rqss(
-          y ~ qss(x, lambda = exp(llam.qpred[[3]][[i]][[1]])),
-          tau = qpred[3],
-          na.action = na.exclude,
-          data = strat.split[[i]]
-        ))
-      ]
-    }
+    set(fits, j = qnames[q], value = v)
   }
-  strat.obs.fits <- rbindlist(strat.split)
-  strat.obs.fits <- setnames(
-    strat.obs.fits,
-    c("rqsslo", "rqssmed", "rqsshi"),
-    qnames
-  )
-  strat.obs.fits <- melt(
-    strat.obs.fits,
-    id.vars = x.strat,
-    measure.vars = qnames
-  )
-  strat.obs.fits <- setnames(
-    strat.obs.fits,
-    c("variable", "value"),
-    c("qname", "fit")
-  )
+  fits
+}
+
+# Simulated percentile curves over the replicates: the median and the
+# confidence limits qconf at every x (and stratum).
+.simsummary <- function(sim, by, qnames, qconf) {
+  summ <- function(f, name) {
+    s <- sim[, lapply(.SD, f), by = by, .SDcols = qnames]
+    s <- melt(s, id.vars = by, measure.vars = qnames)
+    setnames(s, c("variable", "value"), c("qname", name))
+  }
+  md <- summ(function(v) median(v, na.rm = TRUE), "fit")
+  lb <- summ(function(v) quantile(v, probs = qconf[[1]], na.rm = TRUE, names = FALSE), "fit.lb")
+  ub <- summ(function(v) quantile(v, probs = qconf[[3]], na.rm = TRUE, names = FALSE), "fit.ub")
+  md <- md[lb, on = c(by, "qname")]
+  md[ub, on = c(by, "qname")]
 }
 
 # Internal Function
-.fitsim <- function(sim,
-                    llam.qpred,
-                    span = NULL,
-                    qpred,
-                    qconf,
-                    l.ypc = FALSE,
-                    log = FALSE) {
-  . <- list
-  rqsslo <- rqssmed <- rqsshi <- y <- pred <- repl <- NULL
+.fitsim <- function(sim, llam.qpred, qpred, qconf, resp = "y") {
   qnames <- paste0("q", as.character(qpred))
-
-  if (l.ypc) {
-    if (log) {
-      sim[,
-        l.ypc := y +
-          (fitted(loess(pred ~ x, span = span, na.action = na.exclude, .SD)) -
-            pred),
-        by = .(repl)
-      ]
-    } else {
-      sim[,
-        l.ypc := y *
-          (fitted(loess(pred ~ x, span = span, na.action = na.exclude, .SD)) /
-            pred),
-        by = .(repl)
-      ]
-    }
-    suppressWarnings(sim[,
-      rqsslo := fitted(rqss(
-        l.ypc ~ qss(x, lambda = exp(llam.qpred[[1]])),
-        tau = qpred[1],
-        na.action = na.exclude,
-        .SD
-      )),
-      by = .(repl)
-    ])
-    suppressWarnings(sim[,
-      rqssmed := fitted(rqss(
-        l.ypc ~ qss(x, lambda = exp(llam.qpred[[2]])),
-        tau = qpred[2],
-        na.action = na.exclude,
-        .SD
-      )),
-      by = .(repl)
-    ])
-    suppressWarnings(sim[,
-      rqsshi := fitted(rqss(
-        l.ypc ~ qss(x, lambda = exp(llam.qpred[[3]])),
-        tau = qpred[3],
-        na.action = na.exclude,
-        .SD
-      )),
-      by = .(repl)
-    ])
-    setnames(sim, c("rqsslo", "rqssmed", "rqsshi"), qnames)
-  } else {
-    suppressWarnings(sim[,
-      rqsslo := fitted(rqss(
-        y ~ qss(x, lambda = exp(llam.qpred[[1]])),
-        tau = qpred[1],
-        na.action = na.exclude,
-        .SD
-      )),
-      by = .(repl)
-    ])
-    suppressWarnings(sim[,
-      rqssmed := fitted(rqss(
-        y ~ qss(x, lambda = exp(llam.qpred[[2]])),
-        tau = qpred[2],
-        na.action = na.exclude,
-        .SD
-      )),
-      by = .(repl)
-    ])
-    suppressWarnings(sim[,
-      rqsshi := fitted(rqss(
-        y ~ qss(x, lambda = exp(llam.qpred[[3]])),
-        tau = qpred[3],
-        na.action = na.exclude,
-        .SD
-      )),
-      by = .(repl)
-    ])
-    setnames(sim, c("rqsslo", "rqssmed", "rqsshi"), qnames)
-  }
-
-  sim.lb <- sim[, lapply(.SD, quantile, probs = qconf[[1]]), by = "x"] # CI lb
-  sim.lb <- setnames(
-    melt(sim.lb, id.vars = "x", measure.vars = qnames),
-    c("x", "qname", "fit.lb")
-  ) # Wide to long
-
-  sim.ub <- sim[, lapply(.SD, quantile, probs = qconf[[3]]), by = "x"] # CI ub
-  sim.ub <- setnames(
-    melt(sim.ub, id.vars = "x", measure.vars = qnames),
-    c("x", "qname", "fit.ub")
-  ) # Wide to long
-
-  sim <- sim[, lapply(.SD, median, na.rm = TRUE), by = "x"] # Med fits
-  sim <- setnames(
-    melt(sim, id.vars = "x", measure.vars = qnames),
-    c("x", "qname", "fit")
-  ) # wide to long
-
-  sim <- sim[sim.lb, on = c("x", "qname")]
-  sim <- sim[sim.ub, on = c("x", "qname")]
+  fits <- .fitrepl(sim, lapply(seq_along(qpred), function(q) llam.qpred[[q]]), qpred, resp)
+  .simsummary(fits, "x", qnames, qconf)
 }
 
 # Internal Function
 .fitsim.strat <- function(strat.split.sim,
                           x.strat,
                           llam.qpred,
-                          span = NULL,
                           qpred,
                           qconf,
-                          l.ypc = FALSE,
-                          log = FALSE) {
-  . <- list
-  rqsslo <- rqssmed <- rqsshi <- y <- pred <- repl <- NULL
+                          resp = "y") {
   qnames <- paste0("q", as.character(qpred))
-
-  if (l.ypc) {
-    if (log) {
-      for (i in seq_along(strat.split.sim)) {
-        strat.split.sim[[i]][,
-          l.ypc := y +
-            (fitted(loess(
-              pred ~ x,
-              span = span[[i]],
-              na.action = na.exclude,
-              .SD
-            )) -
-              pred),
-          by = .(repl)
-        ]
-
-        suppressWarnings(strat.split.sim[[i]][,
-          rqsslo := fitted(rqss(
-            l.ypc ~ qss(x, lambda = exp(llam.qpred[[1]][[i]][[1]])),
-            tau = qpred[1],
-            na.action = na.exclude,
-            .SD
-          )),
-          by = .(repl)
-        ][, .(fit.lo = unlist(rqsslo))])
-
-        suppressWarnings(strat.split.sim[[i]][,
-          rqssmed := fitted(rqss(
-            l.ypc ~ qss(x, lambda = exp(llam.qpred[[2]][[i]][[1]])),
-            tau = qpred[2],
-            na.action = na.exclude,
-            .SD
-          )),
-          by = .(repl)
-        ][, .(fit.med = unlist(rqssmed))])
-
-        suppressWarnings(strat.split.sim[[i]][,
-          rqsshi := fitted(rqss(
-            l.ypc ~ qss(x, lambda = exp(llam.qpred[[3]][[i]][[1]])),
-            tau = qpred[3],
-            na.action = na.exclude,
-            .SD
-          )),
-          by = .(repl)
-        ][, .(fit.hi = unlist(rqsshi))])
-      }
-    } else {
-      for (i in seq_along(strat.split.sim)) {
-        strat.split.sim[[i]][,
-          l.ypc := y *
-            (fitted(loess(
-              pred ~ x,
-              span = span[[i]],
-              na.action = na.exclude,
-              .SD
-            )) /
-              pred),
-          by = .(repl)
-        ]
-
-        suppressWarnings(strat.split.sim[[i]][,
-          rqsslo := fitted(rqss(
-            l.ypc ~ qss(x, lambda = exp(llam.qpred[[1]][[i]][[1]])),
-            tau = qpred[1],
-            na.action = na.exclude,
-            .SD
-          )),
-          by = .(repl)
-        ][, .(fit.lo = unlist(rqsslo))])
-
-        suppressWarnings(strat.split.sim[[i]][,
-          rqssmed := fitted(rqss(
-            l.ypc ~ qss(x, lambda = exp(llam.qpred[[2]][[i]][[1]])),
-            tau = qpred[2],
-            na.action = na.exclude,
-            .SD
-          )),
-          by = .(repl)
-        ][, .(fit.med = unlist(rqssmed))])
-
-        suppressWarnings(strat.split.sim[[i]][,
-          rqsshi := fitted(rqss(
-            l.ypc ~ qss(x, lambda = exp(llam.qpred[[3]][[i]][[1]])),
-            tau = qpred[3],
-            na.action = na.exclude,
-            .SD
-          )),
-          by = .(repl)
-        ][, .(fit.hi = unlist(rqsshi))])
-      }
-    }
-  } else {
-    for (i in seq_along(strat.split.sim)) {
-      suppressWarnings(strat.split.sim[[i]][,
-        rqsslo := fitted(rqss(
-          y ~ qss(x, lambda = exp(llam.qpred[[1]][[i]][[1]])),
-          tau = qpred[1],
-          na.action = na.exclude,
-          .SD
-        )),
-        by = .(repl)
-      ][, .(fit.lo = unlist(rqsslo))])
-
-      suppressWarnings(strat.split.sim[[i]][,
-        rqssmed := fitted(rqss(
-          y ~ qss(x, lambda = exp(llam.qpred[[2]][[i]][[1]])),
-          tau = qpred[2],
-          na.action = na.exclude,
-          .SD
-        )),
-        by = .(repl)
-      ][, .(fit.med = unlist(rqssmed))])
-
-      suppressWarnings(strat.split.sim[[i]][,
-        rqsshi := fitted(rqss(
-          y ~ qss(x, lambda = exp(llam.qpred[[3]][[i]][[1]])),
-          tau = qpred[3],
-          na.action = na.exclude,
-          .SD
-        )),
-        by = .(repl)
-      ][, .(fit.hi = unlist(rqsshi))])
-    }
-  }
-
-  sim <- rbindlist(strat.split.sim)
-  setnames(sim, c("rqsslo", "rqssmed", "rqsshi"), qnames)
-
-  sim.lb <- sim[,
-    lapply(.SD, quantile, probs = qconf[[1]]),
-    by = x.strat,
-    .SDcols = qnames
-  ]
-  sim.lb <- setnames(
-    melt(sim.lb, id.vars = x.strat, measure.vars = qnames),
-    c("variable", "value"),
-    c("qname", "fit.lb")
-  )
-
-  sim.ub <- sim[,
-    lapply(.SD, quantile, probs = qconf[[3]]),
-    by = x.strat,
-    .SDcols = qnames
-  ]
-  sim.ub <- setnames(
-    melt(sim.ub, id.vars = x.strat, measure.vars = qnames),
-    c("variable", "value"),
-    c("qname", "fit.ub")
-  )
-
-  sim <- sim[,
-    lapply(.SD, median, na.rm = TRUE),
-    by = x.strat,
-    .SDcols = qnames
-  ]
-  sim <- setnames(
-    melt(sim, id.vars = x.strat, measure.vars = qnames),
-    c("variable", "value"),
-    c("qname", "fit")
-  )
-
-  sim <- sim[sim.lb, on = c(x.strat, "qname")]
-  sim <- sim[sim.ub, on = c(x.strat, "qname")]
+  fits <- rbindlist(lapply(seq_along(strat.split.sim), function(i) {
+    d <- strat.split.sim[[i]]
+    llam <- lapply(seq_along(qpred), function(q) llam.qpred[[q]][[i]][[1]])
+    f <- .fitrepl(d, llam, qpred, resp)
+    data.table(d[, x.strat, with = FALSE], f[, qnames, with = FALSE])
+  }))
+  .simsummary(fits, x.strat, qnames, qconf)
 }
 
 # Internal function for optimizing loess fit
@@ -1209,52 +792,4 @@ binlessfit <- function(o,
   trace <- fit$trace.hat
   sigma2 <- sum(resid(fit)^2) / (n - 1)
   return(log(sigma2) + 1 + (2 * (trace + 1)) / (n - trace - 2))
-}
-
-# Internal function for optimizing loess fit
-.autoloess <- function(fit, span = c(.1, .9), ...) {
-  # compute loess fit which has span minimizes AIC_C
-  # fit = loess fit; span parameter value doesn't matter
-  # span = a two-value vector representing the minimum and maximum span values
-  # Returns LOESS fit with span minimizing the AIC_C function
-
-  stopifnot(inherits(fit, "loess")) # , length(span) == 2)
-
-  # loss function in form to be used by optimize
-  f <- function(span) pmxvpc:::.aicc.loess(update(fit, span = span))
-
-  # find best loess according to loss function
-  opt.fit <- update(fit, span = optimize(f, span)$minimum)
-  opt.span <- optimize(f, span)$minimum
-  return(list(fit = opt.fit, span = opt.span))
-}
-
-# Internal function for returning optimized span by strata
-.getspan <- function(x) {
-  span <- vector("list", length(x))
-  for (i in seq_along(x)) {
-    span[[i]] <- x[[i]]$span
-  }
-  names(span) <- names(x)
-  return(span)
-}
-
-# Internal function for returning l.ypc fits by strata
-.getfitted <- function(x) {
-  fits <- vector("list", length(x))
-  for (i in seq_along(x)) {
-    fits[[i]] <- as.data.table(x[[i]]$loess[[1]]$fit$fitted)
-    fits[[i]] <- setnames(fits[[i]], "fitted")
-  }
-  names(fits) <- names(x)
-  return(fits)
-}
-
-.getfit <- function(x) {
-  fit <- vector("list", length(x))
-  for (i in seq_along(x)) {
-    fit[[i]] <- x[[i]]$loess[[1]]$fit
-  }
-  names(fit) <- names(x)
-  return(fit)
 }

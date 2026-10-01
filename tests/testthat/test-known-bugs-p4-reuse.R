@@ -248,10 +248,7 @@ test_that("known bug PL10: vpcplot(smooth = TRUE, PI.identify.outlier = TRUE) do
 
 # ---- PC2 (+RC2, RC3): binless after a correction ---------------------------
 
-# NOTE: a binless fit with loess.ypc = TRUE fails today with "object 'obs' not
-# found" (known bug B5, tested in test-known-bugs.R), so the PC2 expectations
-# below fail for two reasons until both B5 and PC2 are fixed. Errors are
-# captured so that they show up as failed expectations.
+# Errors are captured so that they show up as failed expectations.
 test_that("known bug PC2: binless() after predcorrect() uses the LOESS correction automatically", {
   ru_quiet()
   mk <- function() ru_base() %>% predcorrect()
@@ -267,14 +264,8 @@ test_that("known bug PC2: binless() after predcorrect() uses the LOESS correctio
   # Decided behaviour: LOESS switched on automatically (as upstream 1.5.0), so
   # the automatic fit equals the explicit loess.ypc = TRUE fit.
   explicit <- fit(mk(), loess.ypc = TRUE)
-  expect_known_bug(
-    expect_equal(auto, explicit),
-    id = "PC2"
-  )
-  expect_known_bug(
-    expect_false(isTRUE(all.equal(auto, uncorrected))),
-    id = "PC2"
-  )
+  expect_equal(auto, explicit)
+  expect_false(isTRUE(all.equal(auto, uncorrected)))
 })
 
 # Reference-corrected data: the synthetic builder of test-regress-rcvpc.R.
@@ -322,16 +313,13 @@ test_that("known bug PC2/RC2: binless() after refcorrect() is an error", {
   o <- observed(d$obs, x = TIME, yobs = DV) %>%
     simulated(d$sim, ysim = DV) %>%
     refcorrect(refdata = d$ref, yref = DV, xref = TIME, ypred = PRED)
-  # The binless fit uses y, not the reference-corrected ypc, so today this
-  # returns an uncorrected VPC labelled "Reference Corrected". The error may
-  # come from binless() or from vpcstats().
-  expect_known_bug(
-    expect_error(
-      o %>%
-        binless(optimize = FALSE, lambda = c(2, 2, 2)) %>%
-        vpcstats()
-    ),
-    id = "RC2"
+  # The binless fit uses y, not the reference-corrected ypc; before the fix
+  # this returned an uncorrected VPC labelled "Reference Corrected". The error
+  # may come from binless() or from vpcstats().
+  expect_error(
+    o %>%
+      binless(optimize = FALSE, lambda = c(2, 2, 2)) %>%
+      vpcstats()
   )
 })
 

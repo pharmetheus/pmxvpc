@@ -127,7 +127,9 @@ test_that("current output: continuous binless with corrections, censoring and ou
   # here instead, and leave the outlier layer out of the snapshot.
   outliers <- s$layers[[3]]
   st <- as.data.frame(vpc$stats)
-  expected <- st[!is.na(st$y) & (st$y < st$lo | st$y > st$hi), ]
+  # (which(): where every simulated value is censored the band is NA, and
+  # such a point is not an outlier.)
+  expected <- st[which(!is.na(st$y) & (st$y < st$lo | st$y > st$hi)), ]
   expect_equal(nrow(outliers), nrow(expected))
   expect_equal(
     outliers[order(outliers$x, outliers$y), c("x", "y")],

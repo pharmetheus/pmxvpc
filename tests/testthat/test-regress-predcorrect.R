@@ -29,19 +29,6 @@ pc_data <- function() {
 pc_lambda <- c(2, 3, 2)
 pc_span <- 0.6
 
-# Workaround for a current defect, not a feature: binless(loess.ypc = TRUE)
-# followed by vpcstats() fails with "object 'obs' not found" unless a data frame
-# called `obs` (with columns `x` and `pred`) is visible from the package
-# namespace, e.g. in the global environment (.autoloess() re-evaluates a loess
-# call that refers to `obs`). The span it finds that way is discarded because
-# `span` is given explicitly, so the pinned output does not depend on the
-# contents of this object. Remove this helper when that is fixed.
-with_global_obs <- function(d, code) {
-  assign("obs", data.frame(x = d$obs$TIME, pred = d$obs$PRED), envir = globalenv())
-  on.exit(rm("obs", envir = globalenv()), add = TRUE)
-  force(code)
-}
-
 test_that("current output: predcorrect + binning, normal scale", {
   d <- pc_data()
   vpc <- observed(d$obs, x = TIME, y = DV)
@@ -79,7 +66,7 @@ test_that("current output: predcorrect + binless, normal scale", {
     vpc,
     optimize = FALSE, loess.ypc = TRUE, lambda = pc_lambda, span = pc_span
   )
-  vpc <- with_global_obs(d, suppressWarnings(vpcstats(vpc)))
+  vpc <- suppressWarnings(vpcstats(vpc))
 
   expect_snapshot_value(
     as.data.frame(vpc$stats),
@@ -96,7 +83,7 @@ test_that("current output: predcorrect + binless, log scale", {
     vpc,
     optimize = FALSE, loess.ypc = TRUE, lambda = pc_lambda, span = pc_span
   )
-  vpc <- with_global_obs(d, suppressWarnings(vpcstats(vpc)))
+  vpc <- suppressWarnings(vpcstats(vpc))
 
   expect_snapshot_value(
     as.data.frame(vpc$stats),

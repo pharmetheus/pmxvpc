@@ -318,14 +318,11 @@ test_that("known bug RO6: stratified binless compares each simulated value with 
 
   res <- suppressWarnings(vpcstats(strat_pctblq(obs)))
 
-  # Today the simulated LLOQ is recycled from the whole observed LLOQ vector
-  # within each stratum, so replicates 2 and 4 of A get LLOQ 10 (all BLQ)
-  # and replicates 1, 3 and 5 of B get LLOQ 2 (none BLQ): in both strata
-  # lo = 0, md = 0, hi = 1.
-  expect_known_bug(
-    expect_equal(sim_pctblq_range(res), expected_strat_pctblq, tolerance = 1e-6),
-    id = "RO6"
-  )
+  # Before the fix the simulated LLOQ was recycled from the whole observed
+  # LLOQ vector within each stratum, so replicates 2 and 4 of A got LLOQ 10
+  # (all BLQ) and replicates 1, 3 and 5 of B got LLOQ 2 (none BLQ): in both
+  # strata lo = 0, md = 0, hi = 1.
+  expect_equal(sim_pctblq_range(res), expected_strat_pctblq, tolerance = 1e-6)
 })
 
 test_that("known bug PC4: stratified binless with censoring works when the LLOQ varies within a stratum", {
@@ -336,15 +333,9 @@ test_that("known bug PC4: stratified binless with censoring works when the LLOQ 
   expect_equal(tapply(sim$DV < sim$LLOQ, sim$G, mean), c(A = 0, B = 1), ignore_attr = TRUE)
 
   res <- NULL
-  # Today: "Join results in ... rows; more than ...", a cartesian join of
-  # the observed fits with unique(stratum, LLOQ) pairs.
-  expect_known_bug(
-    expect_no_error(res <- suppressWarnings(vpcstats(strat_pctblq(obs)))),
-    id = "PC4"
-  )
+  # Before the fix: "Join results in ... rows; more than ...", a cartesian
+  # join of the observed fits with unique(stratum, LLOQ) pairs.
+  expect_no_error(res <- suppressWarnings(vpcstats(strat_pctblq(obs))))
   # Once it runs, the same property as RO6 must hold.
-  expect_known_bug(
-    expect_equal(sim_pctblq_range(res), expected_strat_pctblq, tolerance = 1e-6),
-    id = "PC4"
-  )
+  expect_equal(sim_pctblq_range(res), expected_strat_pctblq, tolerance = 1e-6)
 })

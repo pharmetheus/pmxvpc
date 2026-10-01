@@ -7,20 +7,47 @@
 #' @title binless
 #' @param o tidyvpc object
 #' @param optimize logical indicating whether smoothing parameters should be optimized using AIC.
-#' @param optimization.interval numeric vector of length 2 specifying the min/max range of smoothing parameter for optimization. Only applicable if \code{optimize = TRUE}.
-#' @param loess.ypc logical indicating loess precition corrected. Must first use \code{predcorrect()} if \code{loess.ypc = TRUE}. Only applicable to continuous VPC.
-#' @param lambda numeric vector of length 3 specifying lambda values for each quantile. If stratified, specify a
-#' \code{data.frame} with a column for each strata and row specifying lambda value for quantile.
-#' See below examples. Only applicable to continuous VPC with \code{optimize = FALSE}.
-#' @param span numeric between 0,1 specifying smoothing parameter for loess prediction corrected. Only applicable for continuous VPC with \code{loess.ypc = TRUE} and \code{optimize = FALSE}.
+#'   With \code{optimize = FALSE} no smoothing parameter is searched for,
+#'   except the LOESS \code{span} of a prediction corrected VPC when it is
+#'   not given. A \code{lambda} that is given is used as it is.
+#' @param optimization.interval numeric vector of length 2 specifying the min/max range of smoothing parameter (log-lambda) for optimization. Only applicable if \code{optimize = TRUE}.
+#' @param loess.ypc logical indicating loess prediction corrected. A
+#'   prediction correction (\code{predcorrect()}, before or after
+#'   \code{binless()}) always uses the LOESS correction in a binless VPC, so
+#'   this argument is no longer needed. Only applicable to continuous VPC.
+#' @param lambda numeric vector of length 3 specifying log-lambda values for each quantile. If stratified,
+#'   either one such vector for every stratum, or a \code{data.frame} with one
+#'   row per quantile and one column per stratum. A column is named as the
+#'   stratum: its levels joined by \code{"."} as in
+#'   \code{names(o$strat.split)} (\code{"F"}, or \code{"F.Study A"} for two
+#'   stratification variables), or with each level prefixed by its variable
+#'   and \code{"_"} (\code{"GENDER_F"}, \code{"GENDER_F.STUDY_Study A"}).
+#'   Columns are matched to strata by name, and every stratum needs one.
+#'   See below examples. Only applicable to continuous VPC.
+#' @param span numeric between 0,1 specifying smoothing parameter for loess prediction corrected; if stratified,
+#'   one value for every stratum or one per stratum in the order of
+#'   \code{names(o$strat.split)}. Only applicable for a prediction corrected continuous VPC.
 #' @param sp list of smoothing parameters applied to \code{mgcv::gam()}. Elements of list must be in the same order as unique values of DV. If one or more stratification variables present,
 #' the order of sp should be specified as unique combination of strata + DV, in ascending order. See below examples. Only applicable for categorical VPC with \code{optimize = FALSE}.
 #' @param ... other arguments
 #' @return For continuous VPC, updates \code{tidyvpcobj} with additive quantile regression fits for observed and simulated data for quantiles specified in \code{qpred} argument.
 #'   If \code{optimize = TRUE} argument is specified, the resulting \code{tidyvpcobj} will contain optimized lambda values according to AIC.  For prediction
-#'   corrected VPC (pcVPC), specifying \code{loess.ypc = TRUE} will return optimized span value for LOESS smoothing. For categorical VPC,
+#'   corrected VPC (pcVPC), it will contain the span used for LOESS smoothing (optimized if not given). For categorical VPC,
 #'   updates \code{tidyvpcobj} with fits obtained by \code{gam(family="binomial")} for observed and simulated data for each category of DV (in each stratum if \code{stratify} defined).
 #'   If \code{optimize = TRUE} argument is specified, the resulting \code{tidyvpcobj} wil contain optimized \code{sp} values according to AIC.
+#'
+#' @details
+#' A prediction correction uses a LOESS fit of PRED over x in place of the bin
+#' median PRED: \code{l.ypc = y * lpred / pred} (\code{y + lpred - pred} on the
+#' log scale). On the normal scale a record with \code{pred <= 0} gets an
+#' \code{NA} corrected value, and a warning gives the number of such records.
+#' With censoring, the censored observed and simulated values are left out of
+#' the fits of a prediction corrected VPC (see \code{\link{censoring}}).
+#' A reference correction (\code{refcorrect()}, \code{refcorrectCFB()}) cannot
+#' be used with \code{binless()}, which is an error.
+#'
+#' x and the DV must not be \code{NA}, and x must take at least two values (in
+#' every stratum).
 
 #' @seealso \code{\link{observed}} \code{\link{simulated}} \code{\link{censoring}} \code{\link{predcorrect}} \code{\link{stratify}} \code{\link{binning}} \code{\link{vpcstats}}
 #' @examples
@@ -38,20 +65,16 @@
 #'   binless() %>%
 #'   vpcstats()
 #'
+#' # Binless example with LOESS prediction correction: predcorrect() before
+#' # or after binless() switches it on.
 #' obs_data$PRED <- sim_data[REP == 1, PRED]
-#' }
 #'
-#' # Binless example with LOESS prediction correction. Currently fails with
-#' # "object 'obs' not found" (known bug B5), so it is not run.
-#' \dontrun{
 #' vpc <- observed(obs_data, y = DV, x = TIME) %>%
 #'   simulated(sim_data, y = DV) %>%
 #'   predcorrect(pred = PRED) %>%
-#'   binless(optimize = TRUE, loess.ypc = TRUE) %>%
+#'   binless() %>%
 #'   vpcstats()
-#' }
 #'
-#' \donttest{
 #' # Binless example with user specified lambda values stratified on
 #' # "GENDER" with 2 levels ("M", "F"), 10%, 50%, 90% quantiles.
 #'
@@ -129,15 +152,18 @@ binless.tidyvpcobj <- function(o,
     sp <- lapply(sp, function(x) x <- c(sp = x))
   }
 
+  .checkBinlessData(o)
+  .checkBinlessCorrection(o)
+
   if (loess.ypc && is.null(o$cor)) {
     stop(
       "Use predcorrect() before binless() in order to use LOESS prediction corrected"
     )
   }
 
-  if (!is.null(span) && !loess.ypc) {
+  if (!is.null(span) && !loess.ypc && !.isPredCorrected(o)) {
     stop(
-      "Set loess.ypc = TRUE and optimize = FALSE if setting span smoothing parameter for LOESS prediction corrected"
+      "`span` is the LOESS smoothing parameter of a prediction corrected VPC: use predcorrect() before binless()."
     )
   }
 

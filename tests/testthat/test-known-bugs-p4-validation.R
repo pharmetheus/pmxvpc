@@ -230,30 +230,21 @@ test_that("known bug AE9: binless() names the problem when x or DV has NA, or x 
 
   obs_na_x <- kv_obs()
   obs_na_x$TIME[3] <- NA
-  # Today: "args have differing numbers of rows".
-  expect_known_bug(
-    kv_expect_error(ae9_chain(obs_na_x, sim), regexp = "NA|missing"),
-    id = "AE9"
-  )
+  # Before the fix: "args have differing numbers of rows".
+  kv_expect_error(ae9_chain(obs_na_x, sim), regexp = "NA|missing")
 
   obs_na_y <- kv_obs()
   obs_na_y$DV[3] <- NA
-  # Today: "Supplied 549 items to be assigned to 550 items of column".
-  expect_known_bug(
-    kv_expect_error(ae9_chain(obs_na_y, sim), regexp = "NA|missing"),
-    id = "AE9"
-  )
+  # Before the fix: "Supplied 549 items to be assigned to 550 items of column".
+  kv_expect_error(ae9_chain(obs_na_y, sim), regexp = "NA|missing")
 
   obs_const <- kv_obs()
   obs_const$TIME <- 5
   sim_const <- data.table::copy(sim)
   sim_const$TIME <- 5
-  # Today: "invalid class 'matrix.csr' object: ra and ja don't have equal
-  # lengths".
-  expect_known_bug(
-    kv_expect_error(ae9_chain(obs_const, sim_const), regexp = "constant|identical|all equal|same value"),
-    id = "AE9"
-  )
+  # Before the fix: "invalid class 'matrix.csr' object: ra and ja don't have
+  # equal lengths".
+  kv_expect_error(ae9_chain(obs_const, sim_const), regexp = "constant|identical|all equal|same value")
 })
 
 # ---- AE10: number of replicates ---------------------------------------------

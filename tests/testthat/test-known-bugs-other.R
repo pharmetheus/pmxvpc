@@ -102,16 +102,11 @@ test_that("known bug C11: vpcstats() leaves the sim data of a binless LOESS pcVP
     binless(loess.ypc = TRUE)
   before <- lapply(vpc[c("obs", "sim")], data.table::copy)
 
-  # Workaround for known bug B5: binless(loess.ypc = TRUE) fails with "object
-  # 'obs' not found" unless a data frame `obs` with columns x and pred is
-  # visible from the package namespace. Removed again on exit.
-  assign("obs", data.frame(x = obs$TIME, pred = obs$PRED), envir = globalenv())
-  withr::defer(rm("obs", envir = globalenv()))
-
   res <- suppressWarnings(vpcstats(vpc))
   expect_s3_class(res, "tidyvpcobj")
 
-  # binlessfit() and .fitsim() add pred, l.ypc and the rqss fits to sim.
+  # The binless LOESS correction adds l.ypc to the sim data it works on,
+  # which must be vpcstats()'s own copy.
   expect_named(vpc$sim, names(before$sim))
 })
 
@@ -140,9 +135,10 @@ test_that("known bug C12: a stratified continuous vpcplot(facet = TRUE) builds w
 })
 
 test_that("known bug C13: user lambda works for any stratification, matched by stratum", {
-  # binlessfit() counts strata from the first stratification variable only
-  # (2 for ~ GENDER + STUDY, which has 4 strata), so user lambda errors; and
-  # getllam() assigns lambda columns by sorted position, not by stratum.
+  # Before the fix, binlessfit() counted strata from the first
+  # stratification variable only (2 for ~ GENDER + STUDY, which has 4
+  # strata), so user lambda errored; and getllam() assigned lambda columns
+  # by sorted position, not by stratum.
   # Correct behaviour: each stratum is fitted with its own lambda, so its
   # statistics equal an unstratified VPC of that stratum's data with the
   # same lambda. Columns here are named as names(o$strat.split) and given in
@@ -193,10 +189,7 @@ test_that("known bug C13: user lambda works for any stratification, matched by s
     suppressWarnings(binless(v2, optimize = FALSE, lambda = lam2) %>% vpcstats()),
     error = function(e) e
   )
-  expect_known_bug(
-    expect_false(inherits(res, "error"), label = "stratified binless with user lambda errors"),
-    id = "C13"
-  )
+  expect_false(inherits(res, "error"), label = "stratified binless with user lambda errors")
   matches <- !inherits(res, "error") && all(vapply(strata, function(st) {
     key <- v2$strat.split[[st]][1, c("GENDER", "STUDY")]
     keep_s <- res$stats$GENDER == key$GENDER & res$stats$STUDY == key$STUDY
@@ -206,8 +199,5 @@ test_that("known bug C13: user lambda works for any stratification, matched by s
       tolerance = 1e-10, check.attributes = FALSE
     ))
   }, logical(1)))
-  expect_known_bug(
-    expect_true(matches, label = "every stratum fitted with its own lambda"),
-    id = "C13"
-  )
+  expect_true(matches, label = "every stratum fitted with its own lambda")
 })
