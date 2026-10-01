@@ -96,20 +96,19 @@ zero or negative gives \code{NA} for all the records with the same
 \code{REF}; a warning reports the number of such values.
 }
 \examples{
-# Needs rcVPC reference data; a runnable example comes with the bundled dataset (plan step 29)
-\dontrun{
 require(magrittr)
 
-obs_data <- obs_data[MDV == 0]
-sim_data <- sim_data[MDV == 0]
-ref_data <- ref_data[MDV == 0]
+# rc_obs, rc_sim and rc_ref are synthetic: the same study design
+# simulated with the doses of the design (rc_sim) and with a reference
+# dose of 200 mg for everyone (rc_ref). REF identifies the observation
+# within a replicate; REP is the replicate.
+vpc <- observed(rc_obs, x = TIME, yobs = DV) \%>\%
+  simulated(rc_sim, ysim = DV) \%>\%
+  refcorrect(refdata = rc_ref, yref = DV, xref = TIME, ypred = PRED) \%>\%
+  binning(bin = TIME) \%>\%
+  vpcstats(qpred = c(0.1, 0.5, 0.9))
 
-vpc <- observed(obs_data, x = TIME, y = DV) \%>\%
-  simulated(sim_data, y = DV) \%>\%
-  refcorrect(refdata = ref_data, yref = DV, xref = TIME, ypred = PRED) \%>\%
-  binning(bin = NTIME) \%>\%
-  vpcstats()
-}
+vpcplot(vpc, logy = TRUE, xlab = "Time (h)", ylab = "Concentration (mg/L)")
 
 }
 \seealso{

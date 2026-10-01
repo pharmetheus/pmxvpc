@@ -53,29 +53,25 @@
 #' @return Updates \code{tidyvpcobj} with required information to performing Reference correction which include \code{cor} logical indicating whether
 #'   corrected VPC is to be performed.
 #' @examples
-#' # Needs rcVPC reference data; a runnable example comes with the bundled dataset (plan step 29)
-#' \dontrun{
 #' require(magrittr)
 #'
-#' obs_data <- obs_data[MDV == 0]
-#' sim_data <- sim_data[MDV == 0]
-#' PCFB_sdata <- PCFB_sim_data[MDV == 0]
-#' ref_data <- ref_data[MDV == 0]
-#' PCFB_rdata <- PCFB_ref_data[MDV == 0]
-#'
-#' rcVPC <- observed(odata, x = CP, yobs = CDV) %>%
-#'   simulated(sdata, ysim = CDV) %>%
+#' # rc_obs, rc_sim, rc_ref, rc_sim_pred and rc_ref_pred are synthetic. CFB is
+#' # a change from baseline (per cent); rc_sim_pred and rc_ref_pred hold its
+#' # population prediction in the column CFB.
+#' vpc <- observed(rc_obs, x = TIME, yobs = CFB) %>%
+#'   simulated(rc_sim, ysim = CFB) %>%
 #'   refcorrectCFB(
-#'     lb = -1,
-#'     xref = CP,
-#'     yref = CDV,
-#'     PRED_simdata = PCFB_sdata,
-#'     refdata = ref_data,
-#'     PRED_refdata = PCFB_rdata
+#'     lb = -100,
+#'     yref = CFB,
+#'     xref = TIME,
+#'     refdata = rc_ref,
+#'     PRED_simdata = rc_sim_pred,
+#'     PRED_refdata = rc_ref_pred
 #'   ) %>%
-#'   binning(bin = "centers", centers = c(-Inf, 0.01, 25, 50, 75, 100, 150, Inf)) %>%
+#'   binning(bin = TIME) %>%
 #'   vpcstats(qpred = c(0.1, 0.5, 0.9))
-#' }
+#'
+#' vpcplot(vpc, xlab = "Time (h)", ylab = "Change from baseline (%)")
 #'
 #' @seealso \code{\link{observed}} \code{\link{simulated}} \code{\link{censoring}} \code{\link{binning}} \code{\link{vpcstats}}
 #' @export

@@ -112,3 +112,41 @@ test_that("refcorrect percentiles agree with a hand calculation", {
     }
   }
 })
+
+# The bundled synthetic data (rc_obs, rc_sim, rc_ref, rc_sim_pred,
+# rc_ref_pred) used by the examples of refcorrect() and refcorrectCFB().
+test_that("the bundled rc_* data pair up by REP and REF", {
+  key <- function(d) paste(d$REP, d$REF)
+  expect_equal(key(rc_sim), key(rc_ref))
+  expect_equal(key(rc_sim), key(rc_sim_pred))
+  expect_equal(key(rc_sim), key(rc_ref_pred))
+  expect_equal(rc_sim$REF[rc_sim$REP == 1], rc_obs$REF)
+  expect_equal(rc_sim$TIME[rc_sim$REP == 1], rc_obs$TIME)
+  expect_gte(length(unique(rc_sim$REP)), 20)
+  expect_equal(unique(rc_ref$DOSE), 200)
+  expect_gt(length(unique(rc_sim$DOSE)), 1)
+  expect_true(all(rc_sim$PRED > 0 & rc_ref$PRED > 0 & rc_sim$DV > 0))
+})
+
+test_that("the refcorrect() example data give one row per bin and quantile", {
+  vpc <- observed(rc_obs, x = TIME, yobs = DV) %>%
+    simulated(rc_sim, ysim = DV) %>%
+    refcorrect(refdata = rc_ref, yref = DV, xref = TIME, ypred = PRED) %>%
+    binning(bin = TIME) %>%
+    vpcstats(qpred = c(0.1, 0.5, 0.9))
+  expect_equal(nrow(vpc$stats), 3 * length(unique(rc_obs$TIME)))
+  expect_false(anyNA(vpc$stats))
+})
+
+test_that("the refcorrectCFB() example data give one row per bin and quantile", {
+  vpc <- observed(rc_obs, x = TIME, yobs = CFB) %>%
+    simulated(rc_sim, ysim = CFB) %>%
+    refcorrectCFB(
+      lb = -100, yref = CFB, xref = TIME, refdata = rc_ref,
+      PRED_simdata = rc_sim_pred, PRED_refdata = rc_ref_pred
+    ) %>%
+    binning(bin = TIME) %>%
+    vpcstats(qpred = c(0.1, 0.5, 0.9))
+  expect_equal(nrow(vpc$stats), 3 * length(unique(rc_obs$TIME)))
+  expect_false(anyNA(vpc$stats))
+})
