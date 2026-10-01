@@ -1,0 +1,112 @@
+# pmxvpc (development version)
+
+1.2.0 is a repair release. Every known bug in pmxvpc has been fixed, each with
+a test that failed before the fix, and CI now checks every change. Several
+fixes change numbers in VPCs you have already made: read **Changes that
+affect results** before regenerating a figure you have shipped.
+
+Where pmxvpc and PsN differed, pmxvpc now follows PsN: how bins are formed,
+how censored values are treated under prediction correction, and that
+percentiles at or below the LLOQ are not reported.
+
+## Changes that affect results
+
+### Binless VPCs
+
+- `binless()` chooses its smoothing (lambda per percentile and stratum, the
+  LOESS span, the BLQ smoothing) by a grid search with local refinement. The
+  choice is now the minimum of the criterion and the same on every machine.
+  **Every binless VPC with the default `optimize = TRUE` changes.**
+- `binless()` after `predcorrect()`, in either order, always applies the LOESS
+  prediction correction. Before, without `loess.ypc = TRUE`, the result was
+  uncorrected but labelled prediction corrected.
+- With prediction correction and censoring, censored values are left out of
+  the fits, as in `binning()` and PsN.
+- Stratified binless VPCs with BLQ compare each simulated value with its own
+  record's LLOQ.
+
+### Prediction correction
+
+- `predcorrect()` before `binning()` corrects with the median PRED of each
+  bin, the same as after `binning()`. It used the median of the whole data set.
+- On the normal scale, a PRED of 0 or below gives an `NA` corrected value and a
+  warning with the count. tidyvpc gives 0 for a PRED of 0.
+- A missing PRED no longer turns its whole bin `NA`.
+
+### Censoring
+
+- With prediction correction, each simulated value is censored by its own value
+  against the limit, as in PsN, and censoring declared in `observed()` works
+  exactly like `censoring()`.
+- With prediction correction and BLQ + ALQ censoring, the simulated ALQ flags
+  stay with their own records; they were misaligned by up to 19%.
+- With prediction correction and ALQ-only censoring, the simulated intervals
+  are computed; they were all `NA`.
+- Percentiles at or below the LLOQ, or at or above the ULOQ, are reported as
+  `NA`, for binning and binless VPCs, as in PsN.
+- `censoring()` stops when a limit has a length other than 1 or one per
+  observation, instead of recycling it.
+
+### Binning
+
+- Bins are (floor, ceiling], as in PsN: a value on a break goes to the lower
+  bin. Bin labels change from `[2,4)` to `(2,4]`.
+- `binning(bin = "ntile")` and the other count-based methods never split tied
+  x values across bins, so bins no longer depend on row order and may differ in
+  size.
+- `vpcstats()` sorts the requested percentiles, so `only.median` and
+  `only.outer.pcnl` pick the right ones.
+
+### Reference-corrected VPCs
+
+- Without `IDV_refcorr`, the simulated x of `refcorrect()` and
+  `refcorrectCFB()` is the observed x of its record; it was the reference x.
+  Binned VPCs are unchanged; binless VPCs change.
+- With `IDV_refcorr = TRUE`, a reference IDV prediction of 0 no longer gives a
+  `NaN` x.
+
+### npde
+
+- `npde()` numbers the replicates correctly, ranks each simulated value against
+  its own observation, and decorrelates as the npde package does. Every `ewres`
+  and `npde` value changes.
+
+## Other notable additions
+
+- **Full documentation.** Three vignettes:
+  [Quick start](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part1-quick-start.html),
+  [Walkthrough](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part2-walkthrough.html)
+  and
+  [Deep dive: reference-corrected VPCs](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part3-deep-dive-rcVPC.html).
+  Every exported function has examples that run on bundled data.
+- **Categorical VPCs:** `vpcstats(levels =)` declares the categories and their
+  order. A category seen only in the simulations is shown, and one missing from
+  the simulations gets proportion 0 instead of an error.
+- **Stratified plots:** `vpcplot(facet = TRUE)` works for stratified
+  continuous and categorical VPCs.
+- **No side effects:** `censoring()`, `predcorrect()`, `binning()`,
+  `stratify()`, `vpcstats()` and `vpcplot()` leave the object they are given
+  unchanged, so several VPCs can be built from one base object.
+- **Input checks** with clear errors in `observed()`, `simulated()`,
+  `stratify()`, `binning()`, `binless()`, `vpcstats()`, `refcorrect()` and
+  `refcorrectCFB()`: lengths, missing values, whole replicates, the REP and REF
+  columns, and calls in the wrong order.
+- `binless()` accepts a user `lambda` for any stratification, matched to the
+  strata by name, and an LLOQ that varies within a stratum.
+- `vpcplot(size.sim.stat =)` sets the width of the percentile lines.
+
+## Changes to existing behaviour
+
+- An unknown or misspelt named argument is an error. Before, it was silently
+  ignored, so for example `censoring(BLQ = ...)` did no censoring.
+- `simulated()` stops with 1 replicate and warns with fewer than 20, as PsN
+  requires.
+- `binning()` requires `nbins` of at least 2, as PsN does.
+- `stratify()` stops on a missing value in a stratification variable and after
+  `binning()` or `binless()`.
+- `binless(loess.ypc =)` is deprecated: LOESS correction is automatic after
+  `predcorrect()`. It warns and will be removed.
+- The `obsdata` argument of `refcorrect()` and `refcorrectCFB()` is deprecated
+  and has no effect.
+- `runShinyVPC()` is removed, and `fastDummies`, `shiny` and `remotes` are no
+  longer needed.
