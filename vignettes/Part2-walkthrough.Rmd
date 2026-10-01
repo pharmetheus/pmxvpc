@@ -686,7 +686,7 @@ ggplot(vpc$stats, aes(x = xbin)) +
   facet_grid(~STUDY) +
   geom_ribbon(aes(ymin = lo, ymax = hi, fill = qname, group = qname), alpha = 0.1) +
   geom_line(aes(y = md, colour = qname, group = qname)) +
-  geom_line(aes(y = y, linetype = qname), linewidth = 1) +
+  geom_line(aes(y = y, linetype = qname)) +
   geom_point(data = vpc$obs, aes(x = x, y = y), size = 1, alpha = 0.1) +
   geom_hline(data = lloq, aes(yintercept = LLOQ), linetype = "dotted") +
   geom_rug(data = bin_limits, aes(x = x), sides = "t", inherit.aes = FALSE) +
@@ -727,8 +727,7 @@ ggplot(rect_data, aes(x = xbin)) +
     aes(x = xleft, xend = xright, y = md, yend = md, colour = qname)
   ) +
   geom_segment(
-    aes(x = xleft, xend = xright, y = y, yend = y, linetype = qname),
-    linewidth = 1
+    aes(x = xleft, xend = xright, y = y, yend = y, linetype = qname)
   ) +
   scale_colour_manual(
     name = "Simulated percentiles", breaks = q_breaks,
