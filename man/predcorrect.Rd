@@ -12,7 +12,7 @@ predcorrect(o, ...)
 \arguments{
 \item{o}{tidyvpc object}
 
-\item{...}{Other arguments to include}
+\item{...}{Not used; must be empty. An unknown or misspelt named argument is an error.}
 
 \item{pred}{prediction variable in observed data}
 

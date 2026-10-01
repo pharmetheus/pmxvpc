@@ -29,8 +29,8 @@
 #'   \code{names(o$strat.split)}. Only applicable for a prediction corrected continuous VPC.
 #' @param sp list of smoothing parameters applied to \code{mgcv::gam()}. Elements of list must be in the same order as unique values of DV. If one or more stratification variables present,
 #' the order of sp should be specified as unique combination of strata + DV, in ascending order. See below examples. Only applicable for categorical VPC with \code{optimize = FALSE}.
-#' @param ... other arguments
-#' @return For continuous VPC, updates \code{tidyvpcobj} with additive quantile regression fits for observed and simulated data for quantiles specified in \code{qpred} argument.
+#' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
+#' @return For continuous VPC, updates \code{tidyvpcobj} with additive quantile regression fits for observed and simulated data for the quantiles specified in the \code{qpred} argument of \code{vpcstats()}.
 #'   If \code{optimize = TRUE} argument is specified, the resulting \code{tidyvpcobj} will contain optimized lambda values according to AIC.  For prediction
 #'   corrected VPC (pcVPC), it will contain the span used for LOESS smoothing (optimized if not given). For categorical VPC,
 #'   updates \code{tidyvpcobj} with fits obtained by \code{gam(family="binomial")} for observed and simulated data for each category of DV (in each stratum if \code{stratify} defined).
@@ -140,6 +140,7 @@ binless.tidyvpcobj <- function(o,
                                span = NULL,
                                sp = NULL,
                                ...) {
+  rlang::check_dots_empty()
   if (class(o) != "tidyvpcobj") {
     stop(
       "No tidyvpcobj found, observed(...) %>% simulated(...) must be called prior to binless()"

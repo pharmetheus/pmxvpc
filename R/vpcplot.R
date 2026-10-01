@@ -97,8 +97,9 @@
 #'   argument will assume the globally defined value of \code{add.stamp}, unless
 #'   \code{add.stamp} argument is explicitly defined when this function is
 #'   called.
-#' @param ... is the additional optional arguments compatible with
-#'   \code{\link{add_stamp}}
+#' @param ... additional arguments passed to \code{\link{add_stamp}}. Only
+#'   allowed when \code{add.stamp} is \strong{TRUE}; otherwise an unknown or
+#'   misspelt named argument is an error.
 #'
 #' @importFrom PhRame add_stamp
 #' @importFrom withr local_options
@@ -153,6 +154,8 @@ vpcplot.tidyvpcobj <- function(x,
   } else {
     add.stamp
   }
+  # `...` is forwarded to add_stamp() only
+  if (!isTRUE(add.stamp)) rlang::check_dots_empty()
 
   xbin <- lo <- hi <- qname <- md <- y <- xleft <- xright <- ypc <- l.ypc <- bin <- blq <- alq <- pname <- NULL
   . <- list

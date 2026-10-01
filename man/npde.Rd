@@ -12,7 +12,7 @@ npde(o, ...)
 \arguments{
 \item{o}{A tidyvpc object.}
 
-\item{...}{Additional arguments}
+\item{...}{Not used; must be empty. An unknown or misspelt named argument is an error.}
 
 \item{id}{A vector of IDs. Used to associate observations \code{y} that
 originate from the same individual. Evaluated in the \code{data.frame}

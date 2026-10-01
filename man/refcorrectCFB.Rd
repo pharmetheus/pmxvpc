@@ -25,7 +25,7 @@ refcorrectCFB(o, ...)
 \arguments{
 \item{o}{tidyvpc object}
 
-\item{...}{Other arguments to include}
+\item{...}{Not used; must be empty. An unknown or misspelt named argument is an error.}
 
 \item{yref}{variable name for the change from baseline data item, it should be the same name across the following three input data}
 

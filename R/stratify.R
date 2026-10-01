@@ -6,7 +6,7 @@
 #' @param o tidyvpc object
 #' @param formula formula for stratfication
 #' @param data Observed data supplied in \code{observed()} function
-#' @param ... Other arguments to include
+#' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
 #' @return Returns updated \code{tidyvpcobj} with stratification formula, stratification column(s), and strat.split datasets which
 #'   is \code{obs} split by unique levels of stratification variable(s). Resulting datasets are of class object \code{data.frame}
 #'   and \code{data.table}.
@@ -38,6 +38,7 @@ stratify <- function(o, ...) UseMethod("stratify")
 #' @rdname stratify
 #' @export
 stratify.tidyvpcobj <- function(o, formula, data = o$data, ...) {
+  rlang::check_dots_empty()
   if (!inherits(formula, "formula")) {
     stop("Expecting a formula")
   }

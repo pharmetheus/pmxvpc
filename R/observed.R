@@ -17,7 +17,7 @@
 #'   declaring them here or there gives the same result.
 #' @param logDV if \code{TRUE} DV and PRED values will be exponentiated in the
 #'   output. Default is \strong{FALSE}
-#' @param ... other arguments
+#' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
 #' @return A \code{tidyvpcobj} containing both original data and observed data formatted with \code{x} & \code{y} variables as specified in function.
 #'   Resulting data is of class \code{data.frame} and \code{data.table}.
 #' @examples
@@ -43,6 +43,7 @@ observed.data.frame <- function(o,
                                 uloq = Inf,
                                 logDV = FALSE,
                                 ...) {
+  rlang::check_dots_empty()
   data <- o
 
   x <- rlang::eval_tidy(rlang::enquo(x), data)

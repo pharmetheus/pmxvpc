@@ -23,7 +23,7 @@ observed(o, ...)
 \arguments{
 \item{o}{data.frame or data.table of observation data}
 
-\item{...}{other arguments}
+\item{...}{Not used; must be empty. An unknown or misspelt named argument is an error.}
 
 \item{x}{numeric x-variable, typically named TIME}
 

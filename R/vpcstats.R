@@ -17,7 +17,7 @@
 #'   together, in ascending order. A category that does not occur in the
 #'   observed data gets observed proportion 0, and one that does not occur in the
 #'   simulated data gets simulated proportions 0.
-#' @param ... Other arguments to include
+#' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
 #' @param conf.level Numeric specifying confidence level, default is
 #'   \strong{0.9}
 #' @param quantile.type Numeric indicating quantile type. See
@@ -50,6 +50,7 @@ vpcstats.tidyvpcobj <- function(o,
                                 quantile.type = 7,
                                 levels = NULL,
                                 ...) {
+  rlang::check_dots_empty()
   type <- match.arg(vpc.type)
   method <- o$vpc.method
 

@@ -12,7 +12,7 @@ bininfo(o, ...)
 \arguments{
 \item{o}{An object.}
 
-\item{...}{Additional arguments.}
+\item{...}{Not used; must be empty. An unknown or misspelt named argument is an error.}
 
 \item{by.strata}{Should the calculations be done by strata? Defaults to what
 was specified when the binning was done.}

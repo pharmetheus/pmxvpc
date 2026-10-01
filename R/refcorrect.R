@@ -50,7 +50,7 @@
 #' @param PRED_refdata the simulated reference data with the prediction variable of the independent variable, with the same variable name as xref
 #' @param log logical indicating whether the DV was modeled on the logarithmic scale; by default taken from \code{o}
 #' @param IDV_refcorr flag if the Independent variable should be reference corrected as well
-#' @param ... Other arguments to include
+#' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
 #' @return Updates \code{tidyvpcobj} with required information to performing Reference correction which include \code{cor} logical indicating whether
 #'   corrected VPC is to be performed, \code{cor.log} logical indicating whether the DV is on a log-scale.
 #' @examples
@@ -88,6 +88,7 @@ refcorrect.tidyvpcobj <- function(o,
                                   IDV_refcorr = FALSE,
                                   log = o$lnDV,
                                   ...) {
+  rlang::check_dots_empty()
   if (!is.null(o$vpc.method)) {
     stop("refcorrect() should be used before binning()")
   }
@@ -395,13 +396,14 @@ refcorrect.tidyvpcobj <- function(o,
 #'
 #' @title norefcorrect
 #' @param o tidyvpcobj
-#' @param ... other arguments to include
+#' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
 #' @export
 norefcorrect <- function(o, ...) UseMethod("norefcorrect")
 
 #' @rdname norefcorrect
 #' @export
 norefcorrect.tidyvpcobj <- function(o, ...) {
+  rlang::check_dots_empty()
   update(o, cor = FALSE)
 }
 

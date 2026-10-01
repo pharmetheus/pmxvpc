@@ -49,7 +49,7 @@
 #' @param log has no effect: \code{refcorrectCFB()} works on the normal scale
 #'   only. The value (by default taken from \code{o}) is stored as \code{cor.log}.
 #' @param IDV_refcorr flag if the Independent variable should be reference corrected as well
-#' @param ... Other arguments to include
+#' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
 #' @return Updates \code{tidyvpcobj} with required information to performing Reference correction which include \code{cor} logical indicating whether
 #'   corrected VPC is to be performed.
 #' @examples
@@ -100,6 +100,7 @@ refcorrectCFB.tidyvpcobj <- function(o,
                                      IDV_refcorr = FALSE,
                                      log = o$lnDV,
                                      ...) {
+  rlang::check_dots_empty()
   if (!is.null(o$vpc.method)) {
     stop("refcorrectCFB() should be used before binning()")
   }
@@ -363,12 +364,13 @@ refcorrectCFB.tidyvpcobj <- function(o,
 #'
 #' @title norefcorrectCFB
 #' @param o tidyvpcobj
-#' @param ... other arguments to include
+#' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
 #' @export
 norefcorrectCFB <- function(o, ...) UseMethod("norefcorrectCFB")
 
 #' @rdname norefcorrectCFB
 #' @export
 norefcorrectCFB.tidyvpcobj <- function(o, ...) {
+  rlang::check_dots_empty()
   update(o, cor = FALSE)
 }

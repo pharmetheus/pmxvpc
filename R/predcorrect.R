@@ -13,7 +13,7 @@
 #' @param o tidyvpc object
 #' @param pred prediction variable in observed data
 #' @param data observed data supplied in \code{observed()} function
-#' @param ... Other arguments to include
+#' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
 #' @param log logical indicating whether DV was modeled in logarithimic scale
 #' @return Updates \code{tidyvpcobj} with required information to performing prediction correction which include \code{predcor} logical indicating whether
 #'   prediction corrected VPC is to be performed, \code{predcor.log} logical indicating whether the DV is on a log-scale, and the \code{pred} prediction
@@ -53,6 +53,7 @@ predcorrect <- function(o, ...) UseMethod("predcorrect")
 #' @rdname predcorrect
 #' @export
 predcorrect.tidyvpcobj <- function(o, pred, data = o$data, log = FALSE, ...) {
+  rlang::check_dots_empty()
   ypc <- y <- NULL
 
   if (missing(pred)) {
@@ -76,13 +77,14 @@ predcorrect.tidyvpcobj <- function(o, pred, data = o$data, log = FALSE, ...) {
 #'
 #' @title nopredcorrect
 #' @param o tidyvpcobj
-#' @param ... other arguments to include
+#' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
 #' @export
 nopredcorrect <- function(o, ...) UseMethod("nopredcorrect")
 
 #' @rdname nopredcorrect
 #' @export
 nopredcorrect.tidyvpcobj <- function(o, ...) {
+  rlang::check_dots_empty()
   update(o, cor = FALSE)
 }
 

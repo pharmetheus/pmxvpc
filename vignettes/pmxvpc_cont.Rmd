@@ -418,7 +418,8 @@ Binless with user specified lambda values at 10%, 50%, 90% quantiles. Set `optim
 ```{r warning = FALSE}
 vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
   simulated(sim_data, ysim = DV) %>%
-  binless(qpred = c(0.1, 0.5, 0.9), optimize = FALSE, lambda = c(1, 3, 2))
+  binless(optimize = FALSE, lambda = c(1, 3, 2)) %>%
+  vpcstats(qpred = c(0.1, 0.5, 0.9))
 ```
 
 
@@ -452,7 +453,8 @@ vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
   simulated(sim_data, ysim = DV) %>%
   stratify(~GENDER) %>%
   predcorrect(pred = PRED) %>%
-  binless(qpred = c(0.1, 0.5, 0.9), optimize = TRUE, loess.ypc = TRUE)
+  binless(optimize = TRUE, loess.ypc = TRUE) %>%
+  vpcstats(qpred = c(0.1, 0.5, 0.9))
 ```
 
 
@@ -490,7 +492,7 @@ vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
 
 * If using `binning()`methods, alternative quantiles may be specified using the `qpred` argument. The default quantiles used are 5%, 50%, 95% i.e. `qpred = c(0.05, 0.5, 0.95)`.
 
-* If using `binless()` method, there is no need to include the `qpred()` argument here as the quantile values supplied in the `binless()` function will be used to calculate the VPC statistics for plotting.
+* The same `qpred` argument sets the quantiles for the `binless()` method: `binless()` itself has no `qpred` argument, and the quantile fits are made in `vpcstats()` for the quantiles given there.
 
 * `vpc.type` argument accepts either "continuous" or "categorical", which informs the `vpcstats()` function the type of VPC
 
@@ -528,7 +530,7 @@ my_sim_data$LLOQ <- my_sim_data[, ifelse(STUDY == "Study A", 50, 25)]
 
 vpc <- observed(my_obs_data, x = TIME, yobs = DV) %>%
   simulated(my_sim_data, ysim = DV) %>%
-  censoring(BLQ = (DV < LLOQ), lloq = LLOQ) %>%
+  censoring(blq = (DV < LLOQ), lloq = LLOQ) %>%
   stratify(~GENDER) %>%
   binning(bin = NTIME) %>%
   predcorrect(pred = PRED) %>%

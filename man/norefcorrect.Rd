@@ -12,7 +12,7 @@ norefcorrect(o, ...)
 \arguments{
 \item{o}{tidyvpcobj}
 
-\item{...}{other arguments to include}
+\item{...}{Not used; must be empty. An unknown or misspelt named argument is an error.}
 }
 \description{
 No ref correction for Visual Predictive Check (VPC)

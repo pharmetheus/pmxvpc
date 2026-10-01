@@ -21,7 +21,7 @@ binless(o, ...)
 \arguments{
 \item{o}{tidyvpc object}
 
-\item{...}{other arguments}
+\item{...}{Not used; must be empty. An unknown or misspelt named argument is an error.}
 
 \item{optimize}{logical indicating whether smoothing parameters should be optimized using AIC.
 With \code{optimize = FALSE} no smoothing parameter is searched for,
@@ -53,7 +53,7 @@ one value for every stratum or one per stratum in the order of
 the order of sp should be specified as unique combination of strata + DV, in ascending order. See below examples. Only applicable for categorical VPC with \code{optimize = FALSE}.}
 }
 \value{
-For continuous VPC, updates \code{tidyvpcobj} with additive quantile regression fits for observed and simulated data for quantiles specified in \code{qpred} argument.
+For continuous VPC, updates \code{tidyvpcobj} with additive quantile regression fits for observed and simulated data for the quantiles specified in the \code{qpred} argument of \code{vpcstats()}.
   If \code{optimize = TRUE} argument is specified, the resulting \code{tidyvpcobj} will contain optimized lambda values according to AIC.  For prediction
   corrected VPC (pcVPC), it will contain the span used for LOESS smoothing (optimized if not given). For categorical VPC,
   updates \code{tidyvpcobj} with fits obtained by \code{gam(family="binomial")} for observed and simulated data for each category of DV (in each stratum if \code{stratify} defined).

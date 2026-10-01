@@ -405,7 +405,7 @@ test_that("known bug RC4: stratify() and binning(bin = column) work after refcor
 
 # ---- AE3: unused `...` swallows misspelt arguments -------------------------
 
-test_that("known bug AE3: misspelt or unknown named arguments are an error", {
+test_that("AE3: misspelt or unknown named arguments are an error", {
   ru_quiet()
   obs <- ru_obs()
   sim <- ru_sim()
@@ -414,30 +414,12 @@ test_that("known bug AE3: misspelt or unknown named arguments are an error", {
     ru_jenks() %>%
     vpcstats()
 
-  expect_known_bug(
-    expect_error(vpcplot(v, only.medan = TRUE)),
-    id = "AE3"
-  )
-  expect_known_bug(
-    expect_error(censoring(base, BLQ = DV < 5, lloq = 5)),
-    id = "AE3"
-  )
-  expect_known_bug(
-    expect_error(binless(base, qpred = c(0.1, 0.5, 0.9))),
-    id = "AE3"
-  )
-  expect_known_bug(
-    expect_error(vpcstats(ru_jenks(base), foo = 1)),
-    id = "AE3"
-  )
-  expect_known_bug(
-    expect_error(simulated(observed(obs, x = NTIME, yobs = DV), sim, ysim = DV, foo = 1)),
-    id = "AE3"
-  )
-  expect_known_bug(
-    expect_error(predcorrect(base, pred = PRED, logg = TRUE)),
-    id = "AE3"
-  )
+  expect_error(vpcplot(v, only.medan = TRUE))
+  expect_error(censoring(base, BLQ = DV < 5, lloq = 5))
+  expect_error(binless(base, qpred = c(0.1, 0.5, 0.9)))
+  expect_error(vpcstats(ru_jenks(base), foo = 1))
+  expect_error(simulated(observed(obs, x = NTIME, yobs = DV), sim, ysim = DV, foo = 1))
+  expect_error(predcorrect(base, pred = PRED, logg = TRUE))
 })
 
 # ---- PL1 (+AE5, PC11): unsorted qpred --------------------------------------

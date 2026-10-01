@@ -1,6 +1,6 @@
 #' Obtain information about the bins from a VPC object.
 #' @param o An object.
-#' @param ... Additional arguments.
+#' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
 #' @return A `data.table` containing the following columns:
 #' \itemize{
 #'   \item \code{nobs}: the number of observed data points in the bin
@@ -28,6 +28,7 @@ bininfo <- function(o, ...) UseMethod("bininfo")
 #'  was specified when the binning was done.
 #' @export
 bininfo.tidyvpcobj <- function(o, by.strata = o$bin.by.strata, ...) {
+  rlang::check_dots_empty()
   x <- xmin <- xmax <- bin <- NULL
 
   f1 <- function(x) {

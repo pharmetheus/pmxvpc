@@ -15,7 +15,7 @@
 #' @param uloq number or numeric variable in data indicating the upper limit of
 #'   quantification
 #' @param data observed data supplied in \code{observed()} function
-#' @param ... Other arguments to include
+#' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
 #' @details Censoring can be declared here or through the same arguments of
 #'   \code{\link{observed}}; the two are equivalent. The flags \code{blq} and
 #'   \code{alq} apply to the observed records. A simulated value is censored
@@ -81,6 +81,7 @@ censoring <- function(o, ...) UseMethod("censoring")
 #' @rdname censoring
 #' @export
 censoring.tidyvpcobj <- function(o, blq, lloq, alq, uloq, data = o$data, ...) {
+  rlang::check_dots_empty()
   blq <- if (missing(blq)) o$obs$blq else rlang::eval_tidy(rlang::enquo(blq), data)
   lloq <- if (missing(lloq)) o$obs$lloq else rlang::eval_tidy(rlang::enquo(lloq), data)
   alq <- if (missing(alq)) o$obs$alq else rlang::eval_tidy(rlang::enquo(alq), data)

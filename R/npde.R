@@ -6,7 +6,7 @@
 #' \code{data}.
 #' @param data A \code{data.frame}.
 #' @param smooth Should a uniform random perturbation be used to smooth the pd/pde values?
-#' @param ... Additional arguments
+#' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
 #'
 #' @references
 #'
@@ -45,6 +45,7 @@ npde <- function(o, ...) UseMethod("npde")
 #' @rdname npde
 #' @export
 npde.tidyvpcobj <- function(o, id, data = o$data, smooth = FALSE, ...) {
+  rlang::check_dots_empty()
   rn <- y <- iter <- NULL
 
   if (missing(id)) {

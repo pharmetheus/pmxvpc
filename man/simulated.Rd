@@ -12,7 +12,7 @@ simulated(o, ...)
 \arguments{
 \item{o}{tidyvpcobj}
 
-\item{...}{other arguments}
+\item{...}{Not used; must be empty. An unknown or misspelt named argument is an error.}
 
 \item{data}{data.frame or data.table of simulated data}
 

@@ -43,8 +43,9 @@ vpcplot(x, ...)
 \arguments{
 \item{x}{A VPC object.}
 
-\item{...}{is the additional optional arguments compatible with
-\code{\link{add_stamp}}}
+\item{...}{additional arguments passed to \code{\link{add_stamp}}. Only
+allowed when \code{add.stamp} is \strong{TRUE}; otherwise an unknown or
+misspelt named argument is an error.}
 
 \item{show.boundaries}{If \code{TRUE} the bin boundary be displayed, default
 is \strong{TRUE}. Only applicable for continuous vpc; ignored for

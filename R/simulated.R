@@ -8,7 +8,7 @@
 #' @param o tidyvpcobj
 #' @param data data.frame or data.table of simulated data
 #' @param ysim numeric y-variable, typically named DV
-#' @param ... other arguments
+#' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
 #' @return A \code{tidyvpcobj} containing simulated dataset \code{sim} formatted with columns \code{x}, \code{y}, and \code{repl} which indicates the replicate number.
 #'  The column \code{x} is used from the \code{observed()} function. Resulting dataset is of class \code{data.frame} and \code{data.table}.
 #' @examples
@@ -25,6 +25,7 @@ simulated <- function(o, ...) UseMethod("simulated")
 #' @rdname simulated
 #' @export
 simulated.tidyvpcobj <- function(o, data, ysim, ...) {
+  rlang::check_dots_empty()
   simdata <- copy(data)
   simdata <- setDT(simdata)
 
