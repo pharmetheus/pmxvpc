@@ -95,7 +95,8 @@ test_that("refcorrect percentiles agree with a hand calculation", {
     b <- tm
     obs_q <- unname(quantile(obs_c[o$TIME == tm], q, type = 7))
     per_rep <- sapply(split(sim_c[s$TIME == tm], s$REP[s$TIME == tm]),
-      quantile, probs = q, type = 7
+      quantile,
+      probs = q, type = 7
     )
     for (i in seq_along(q)) {
       got <- stats[bin == b & qname == paste0("q", q[i])]
