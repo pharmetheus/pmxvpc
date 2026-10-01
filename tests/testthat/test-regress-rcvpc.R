@@ -4,8 +4,8 @@
 # fix that changes a value must update the snapshot deliberately and say why
 # in the commit message.
 #
-# The data are a small self-contained simulation (no bundled extdata, which is
-# partly stored in Git LFS). REF is the observation index within a replicate.
+# The data are a small self-contained simulation, independent of the bundled
+# extdata. REF is the observation index within a replicate.
 
 testthat::local_edition(3)
 

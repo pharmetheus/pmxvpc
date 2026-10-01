@@ -1,10 +1,11 @@
 # Thins the example files in inst/extdata (done once, for pmxvpc 1.2.0).
 #
 # The files read by the tests and the vignettes were 439 MB. This script keeps
-# the first `nrep` replicates of each simulation table and, for REP-data, a
-# stratified sample of the subjects, and writes every number in its shortest
-# exact form (no padding, no trailing zeros). The files keep their names, their
-# columns and their header lines, so pmxdata reads them as before.
+# the first `nrep` replicates of each rcVPC simulation table and writes every
+# number in its shortest exact form (no padding, no trailing zeros). REP-data,
+# read only by the old continuous and categorical vignettes, was removed. The
+# files keep their names, columns and header lines, so pmxdata reads them as
+# before.
 #
 # It is documentation of how the files were made: it needs the original
 # extdata, which is in the git history before this change, e.g.
@@ -51,26 +52,3 @@ thin_csv("rcVPC/xptab1.csv", header_lines = 2)
 for (f in c("vpctab2", "vpctab2a", "vpctab3", "vpctab3a")) {
   thin_csv(file.path("rcVPC", paste0(f, ".csv")), n = nrep * rows_per_rep)
 }
-
-# REP-data: whitespace separated NONMEM tables with two header lines.
-set.seed(20260101)
-x <- fread(file.path(src, "REP-data", "xptab7"), skip = 1, colClasses = "character")
-v <- fread(file.path(src, "REP-data", "vpctab7"), skip = 1, colClasses = "character")
-ids <- unique(x[, .(ID, STUDYID)])
-keep <- ids[, .SD[sample(.N, min(.N, max(8, ceiling(0.15 * .N))))], by = STUDYID]$ID
-write_nm <- function(d, name) {
-  hdr <- readLines(file.path(src, "REP-data", name), 2)
-  out <- file.path(dst, "REP-data", name)
-  dir.create(dirname(out), showWarnings = FALSE, recursive = TRUE)
-  writeLines(c(hdr[1], paste0(" ", paste(names(d), collapse = " "))), out)
-  fwrite(d[, lapply(.SD, compact)],
-    out,
-    sep = " ", col.names = FALSE, quote = FALSE, append = TRUE
-  )
-}
-write_nm(x[ID %in% keep], "xptab7")
-write_nm(v[ID %in% keep], "vpctab7")
-file.copy(file.path(src, "REP-data", "FactorsColors.csv"),
-  file.path(dst, "REP-data"),
-  overwrite = TRUE
-)
