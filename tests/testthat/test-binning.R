@@ -32,7 +32,7 @@ test_that("cat obs vpcstats is correct", {
   vpc <- binning(vpc, bin = round(agemonths, 0))
   vpc <- vpcstats(vpc, vpc.type = "categorical")
 
-  location <- system.file("extdata/Binning", "cat_stats.csv", package = "pmxvpc")
+  location <- test_path("ref", "Binning", "cat_stats.csv")
 
   stats <- fread(location, colClasses = c(pname = "factor"))
   stats$bin <- as.factor(stats$bin)
@@ -56,7 +56,7 @@ test_that("cat obs strat vpcstats is correct", {
   vpc <- binning(vpc, bin = round(agemonths, 0))
   vpc <- vpcstats(vpc, vpc.type = "categorical")
 
-  location <- system.file("extdata/Binning", "cat_strat_stats.csv", package = "pmxvpc")
+  location <- test_path("ref", "Binning", "cat_strat_stats.csv")
 
   stats <- fread(location, colClasses = c(pname = "factor"))
   stats$bin <- as.factor(stats$bin)

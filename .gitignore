@@ -5,7 +5,6 @@
 .Ruserdata
 inst/doc
 inst/tidyvpc_discont_inv
-data-raw
 .*.swp
 *.bak
 *.tmp

@@ -14,7 +14,7 @@ test_that("cont vpc binless vpcstats are correct", {
   vpc <- binless(vpc, optimize = FALSE, lambda = c(1.55713, 2.674, 0.146))
   vpc <- suppressWarnings(vpcstats(vpc))
 
-  location <- system.file("extdata/Binless", "stats.csv", package = "pmxvpc")
+  location <- test_path("ref", "Binless", "stats.csv")
 
   stats <- fread(location, colClasses = c(qname = "factor"))
 
@@ -54,7 +54,7 @@ test_that("cont vpc binless stratification vpcstats are correct", {
   vpc <- binless(vpc, optimize = FALSE, lambda = lambda)
   vpc <- suppressWarnings(vpcstats(vpc))
 
-  location <- system.file("extdata/Binless", "strat_stats.csv", package = "pmxvpc")
+  location <- test_path("ref", "Binless", "strat_stats.csv")
 
   stats <- fread(location, colClasses = c(qname = "factor"))
 
@@ -75,7 +75,7 @@ test_that("cat vpc binless vpcstats are correct", {
   vpc <- binless(vpc)
   vpc <- suppressWarnings(vpcstats(vpc, vpc.type = "categorical"))
 
-  location <- system.file("extdata/Binless", "cat_stats.csv", package = "pmxvpc")
+  location <- test_path("ref", "Binless", "cat_stats.csv")
 
   stats <- fread(location, colClasses = c(pname = "factor"))
   setkeyv(stats, c("x"))
@@ -100,7 +100,7 @@ test_that("cat vpc binless stratification vpcstats are correct", {
   vpc <- binless(vpc)
   vpc <- suppressWarnings(vpcstats(vpc, vpc.type = "categorical"))
 
-  location <- system.file("extdata/Binless", "cat_strat_stats.csv", package = "pmxvpc")
+  location <- test_path("ref", "Binless", "cat_strat_stats.csv")
 
   stats <- fread(location, colClasses = c(pname = "factor"))
   setkeyv(stats, c(names(vpc$strat), "x"))
