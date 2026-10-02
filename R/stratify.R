@@ -128,6 +128,8 @@ stratify.tidyvpcobj <- function(o, formula, data = o$data, ...) {
 
   strat.split <- strat.split[lapply(strat.split, NROW) > 0]
 
-  update(o, strat = strat, strat.split = strat.split, strat.formula = formula,
-    strat.layout = layout)
+  update(o,
+    strat = strat, strat.split = strat.split, strat.formula = formula,
+    strat.layout = layout
+  )
 }

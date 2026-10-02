@@ -566,7 +566,7 @@ norefcorrect.tidyvpcobj <- function(o, ...) {
 # refcorrectCFB(): the standard deviations by REF, the variability correction
 # (`add_rpvc` adds rpvcDV and rpvcDVobs) and the write-back into the object.
 .rc_scale_and_store <- function(o, merged_data, idv, add_rpvc,
-                               idv.name = "xref", fun = "refcorrect") {
+                                idv.name = "xref", fun = "refcorrect") {
   ## Calculate SD of DV, DVref (and IDV, IDVref)
   merged_data <- .rc_add_sd(
     merged_data,
