@@ -5,7 +5,15 @@ Version: 1.1.0.9000
 Maintainer: Pharmetheus AB <info@pharmetheus.com> 
 Authors@R: c(
       person("Pharmetheus AB", email = "info@pharmetheus.com", role = c("cre","cph")),
-      person("James", "Craig", role = "ctb", 
+      person("Olivier", "Barriere", role = "ctb",
+           comment = "Author of original tidyvpc package"),
+      person("Benjamin", "Rich", role = "ctb",
+           comment = "Author of original tidyvpc package"),
+      person("James", "Craig", role = "ctb",
+           comment = "Author of original tidyvpc package"),
+      person("Samer", "Mouksassi", role = "ctb",
+           comment = "Author of original tidyvpc package"),
+      person("Kris", "Jamsen", role = "ctb",
            comment = "Author of original tidyvpc package"),
       person("Certara USA, Inc.", role = "cph", 
            comment = "Copyright holder of original tidyvpc code")
@@ -14,7 +22,7 @@ Description: Proprietary R package developed by Pharmetheus AB for pharmacometri
              reporting, or related workflows. This package contains confidential information.
              Distribution and use are restricted to authorized recipients under a 
              valid written agreement with Pharmetheus AB. This package augments and extends the core 
-             VPC calculation engine derived from 'tidyvpc' (v1.1.0, August 2021) 
+             VPC calculation engine derived from 'tidyvpc' (development version 1.2.0, commit ffb44c8, June 2021) 
              to support prediction and reference corrections.
              Not open source.
 License: Proprietary + file LICENSE.md
