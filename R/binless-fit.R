@@ -38,8 +38,17 @@
     obs.fits[, blq := ifelse(fit < lloq, TRUE, FALSE)]
   }
 
+  # One curve value per x (and stratum): the median of the fits of its
+  # records. Where the LLOQ varies within an x, the strictest one applies, the
+  # highest, as in a binned VPC (not the median of the limits).
   obs.fits <- setnames(
-    obs.fits[, lapply(.SD, median, na.rm = TRUE), by = x.binless],
+    obs.fits[,
+      c(
+        list(fit = median(fit, na.rm = TRUE)),
+        if (maskObs) list(lloq = max(lloq, na.rm = TRUE))
+      ),
+      by = x.binless
+    ],
     "fit",
     "y"
   )

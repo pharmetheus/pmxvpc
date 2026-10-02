@@ -32,7 +32,8 @@
 #'   reported percentile, observed or simulated, at or below the LLOQ (at or
 #'   above the ULOQ) is \code{NA}. When the limit varies within a bin, the strictest one
 #'   applies: the highest LLOQ and the lowest ULOQ. \code{binless()} applies
-#'   the LLOQ rule at each x (it has no ULOQ).
+#'   the LLOQ rule at each x, with the highest LLOQ of the records at that x
+#'   (it has no ULOQ).
 #'   \item With \code{\link{predcorrect}}, the censored observed and
 #'   simulated values are left out before the percentiles are computed (in a
 #'   \code{binless()} VPC, before the percentile curves are fitted). A bin

@@ -414,3 +414,23 @@ test_that("binless without pc: censored records are still fitted and reported wh
   expect_true(any(is.na(s$y)))
   expect_true(any(!is.na(s$y)))
 })
+
+test_that("binless blanks against the strictest LLOQ at an x, not the median one", {
+  d <- sim_small(nid = 40, nrep = 10)
+  od <- d$od
+  od[, LLOQ := ifelse(GRP == "A", 40, 10)]
+  v <- observed(od, x = TIME, yobs = DV) %>%
+    simulated(d$sd, ysim = DV) %>%
+    censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
+    binless(optimize = FALSE, lambda = c(1, 2, 1)) %>%
+    vpcstats()
+  s <- v$stats
+  # Half of the records at every x have LLOQ 40, half 10: the limit used is 40
+  # (the median of the two would be 25), as for a binned VPC.
+  expect_true(all(s$lloq == 40))
+  expect_true(all(c(s$y, s$lo, s$md, s$hi) > 40, na.rm = TRUE))
+  # not vacuous: some values lie between the two limits and must be blanked
+  fits <- v$rqss.obs.fits
+  expect_true(any(fits$fit > 10 & fits$fit <= 40))
+  expect_true(any(is.na(s$y)))
+})
