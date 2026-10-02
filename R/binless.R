@@ -87,8 +87,8 @@
 #' A reference correction (\code{refcorrect()}, \code{refcorrectCFB()}) cannot
 #' be used with \code{binless()}, which is an error.
 #'
-#' x and the DV must not be \code{NA}, and x must take at least two values (in
-#' every stratum).
+#' x and the DV must not be \code{NA}, and x must take at least three distinct
+#' values (in every stratum).
 
 #' @seealso \code{\link{observed}} \code{\link{simulated}} \code{\link{censoring}} \code{\link{predcorrect}} \code{\link{stratify}} \code{\link{binning}} \code{\link{vpcstats}}
 #' @examples

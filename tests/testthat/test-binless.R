@@ -293,6 +293,36 @@ test_that("stratified user lambda that does not name every stratum is an error",
   )
 })
 
+test_that("binless() needs x to take at least three distinct values, overall and in every stratum", {
+  # The quantile smoothing spline penalises changes of slope, which takes three
+  # distinct x; with two, quantreg::rqss() failed with "invalid class
+  # 'matrix.csr' object".
+  run <- function(od, sd, strat = NULL) {
+    vpc <- observed(od, x = TIME, yobs = DV) %>% simulated(sd, ysim = DV)
+    if (!is.null(strat)) vpc <- stratify(vpc, strat)
+    binless(vpc, optimize = FALSE, lambda = c(2, 2, 2)) %>% vpcstats()
+  }
+  d <- sim_small(nid = 10, times = c(1, 2), nrep = 3)
+  expect_error(run(d$od, d$sd), "at least three distinct values, but x takes 2")
+
+  # Stratum B has two distinct x, stratum A three.
+  d <- sim_small(nid = 10, times = c(1, 2, 4), nrep = 3)
+  keep <- !(d$od$GRP == "B" & d$od$TIME == 4)
+  expect_error(
+    run(d$od[keep], d$sd[rep(keep, 3)], ~GRP),
+    "at least three distinct values in every stratum, but x takes 2 in stratum B"
+  )
+  # Three distinct x are enough.
+  expect_no_error(run(d$od, d$sd, ~GRP))
+
+  # A curve whose uncensored values (non-missing y) take fewer than three
+  # distinct x has no fit: NA at every x, not an error.
+  expect_equal(
+    pmxvpc:::.rqssFitted(c(1, 1, 2, 2, 3, 3), c(1, 2, 3, 4, NA, NA), 2, 0.5),
+    rep(NA_real_, 6)
+  )
+})
+
 # ---- censoring with prediction correction ----------------------------------
 
 # Reference for a binless prediction corrected VPC with censoring, in base R and

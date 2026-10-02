@@ -194,8 +194,9 @@ test_that("known bug B3: rows with PRED <= 0 get an NA correction and a warning 
 })
 
 test_that("a bad PRED is warned about once: by predcorrect(), not again by binning() or binless()", {
+  # Three distinct x, the fewest binless() takes.
   obs <- data.table::data.table(
-    TIME = rep(c(1, 10), c(7, 3)),
+    TIME = rep(c(1, 5, 10), c(4, 3, 3)),
     PRED = c(-1, NA, 2, 5, 5, 5, 10, 10, 20, 40),
     DV = c(3, 1, 4, 2, 6, 8, 12, 5, 6, 8)
   )

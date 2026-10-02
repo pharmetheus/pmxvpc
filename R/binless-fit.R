@@ -257,7 +257,8 @@ binlessfit <- function(o,
 }
 
 # binless() fits curves of the DV over x: neither may be missing, and x must
-# take at least two values (overall and in every stratum).
+# take at least three distinct values (overall and in every stratum), which
+# the penalty on the changes of slope of the quantile smoothing spline needs.
 .checkBinlessData <- function(o) {
   for (nm in c("obs", "sim")) {
     d <- o[[nm]]
@@ -282,19 +283,24 @@ binlessfit <- function(o,
   }
   x <- o$obs$x
   if (!is.null(x)) {
-    if (length(unique(x)) < 2) {
+    nx <- length(unique(x))
+    if (nx < 3) {
       stop(
-        "binless() needs x to take at least two values, but x is constant (all values are the same).",
+        sprintf(
+          "binless() needs x to take at least three distinct values, but x takes %d%s.",
+          nx,
+          if (nx == 1) " (x is constant)" else ""
+        ),
         call. = FALSE
       )
     }
     if (!is.null(o$strat)) {
       nx <- vapply(.binlessGroups(o), function(i) length(unique(x[i])), integer(1))
-      if (any(nx < 2)) {
+      if (any(nx < 3)) {
         stop(
           sprintf(
-            "binless() needs x to take at least two values in every stratum, but x is constant in stratum %s.",
-            paste(names(nx)[nx < 2], collapse = ", ")
+            "binless() needs x to take at least three distinct values in every stratum, but x takes %s.",
+            paste(sprintf("%d in stratum %s", nx[nx < 3], names(nx)[nx < 3]), collapse = ", ")
           ),
           call. = FALSE
         )
@@ -546,11 +552,12 @@ binlessfit <- function(o,
 # out. The curve is piecewise linear between its knots, which are the x of the
 # rows used, so linear interpolation of the fitted values is exact there.
 # Outside that range there are no data and no curve: NA (Q13). All rows get
-# NA when fewer than two distinct x remain.
+# NA when fewer than three distinct x remain (the penalty on the changes of
+# slope needs three).
 .rqssFitted <- function(x, y, llam, tau) {
   out <- rep(NA_real_, length(y))
   ok <- !is.na(y)
-  if (length(unique(x[ok])) < 2) {
+  if (length(unique(x[ok])) < 3) {
     return(out)
   }
   fit <- fitted(rqss(

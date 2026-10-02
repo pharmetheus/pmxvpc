@@ -118,8 +118,8 @@ is below the LLOQ of its observation row. A binless VPC has no
 A reference correction (\code{refcorrect()}, \code{refcorrectCFB()}) cannot
 be used with \code{binless()}, which is an error.
 
-x and the DV must not be \code{NA}, and x must take at least two values (in
-every stratum).
+x and the DV must not be \code{NA}, and x must take at least three distinct
+values (in every stratum).
 }
 \examples{
 \donttest{
