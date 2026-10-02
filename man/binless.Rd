@@ -85,7 +85,16 @@ median PRED: \code{l.ypc = y * lpred / pred} (\code{y + lpred - pred} on the
 log scale). On the normal scale a record with \code{pred <= 0} gets an
 \code{NA} corrected value, and a warning gives the number of such records.
 With censoring, the censored observed and simulated values are left out of
-the fits of a prediction corrected VPC (see \code{\link{censoring}}).
+the fits of a prediction corrected VPC (see \code{\link{censoring}}). Each
+fitted curve, observed or simulated, then runs from the first to the last
+x of the values it was fitted to; before and after, it has no data and is
+\code{NA}. The simulated median and interval at an x are taken over the
+replicates whose curve reaches that x, and are \code{NA} where fewer than
+20 replicates do (all replicates, when there are fewer than 20), the number
+PsN requires for an interval. Near the ends of a curve these replicates are
+a selection: those whose values stay above the LLOQ longest, which tend to
+be the replicates with high values. The interval there is that of this
+selection, not of a typical replicate, and lies higher.
 A reference correction (\code{refcorrect()}, \code{refcorrectCFB()}) cannot
 be used with \code{binless()}, which is an error.
 

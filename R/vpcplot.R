@@ -395,7 +395,9 @@ vpcplot.tidyvpcobj <- function(x,
     myData <- .vpcplot_flag_outliers(myData)
   }
 
-  # Start the plot object
+  # Start the plot object. The statistics are NA below the LLOQ (without
+  # prediction correction) and where a curve has no data (with it, outside
+  # the uncensored x range): left out (na.rm) without a ggplot2 warning.
   g <- ggplot2::ggplot(myData, ggplot2::aes(x = x)) +
     ggplot2::geom_ribbon(
       ggplot2::aes(
@@ -406,10 +408,14 @@ vpcplot.tidyvpcobj <- function(x,
         group = qname
       ),
       alpha = alpha.sim.stat,
-      col = NA
+      col = NA,
+      na.rm = TRUE
     ) +
     do.call(ggplot2::geom_line, c(
-      list(mapping = ggplot2::aes(y = y, linetype = qname, color = qname)),
+      list(
+        mapping = ggplot2::aes(y = y, linetype = qname, color = qname),
+        na.rm = TRUE
+      ),
       .lw(if (is.null(size.sim.stat)) 0.25 else size.sim.stat)
     ))
 

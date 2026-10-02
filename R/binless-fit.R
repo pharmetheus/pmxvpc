@@ -712,11 +712,12 @@ binlessfit <- function(o,
 
 # Fitted values of the quantile smoothing spline of y on x at every row. The
 # fit uses the rows with a non-missing y only (censored values are left out of
-# the fit); the fitted curve is then evaluated at every row, also at the x of
-# a row that was left out. The curve is piecewise linear between its knots,
-# which are the x of the rows used, so linear interpolation of the fitted
-# values is exact there; beyond the x range of the rows used the curve takes
-# its end value. All rows get NA when fewer than two distinct x remain.
+# the fit); the fitted curve is then evaluated at every row whose x lies
+# inside the x range of the rows used, also at the x of a row that was left
+# out. The curve is piecewise linear between its knots, which are the x of the
+# rows used, so linear interpolation of the fitted values is exact there.
+# Outside that range there are no data and no curve: NA (Q13). All rows get
+# NA when fewer than two distinct x remain.
 .rqssFitted <- function(x, y, llam, tau) {
   out <- rep(NA_real_, length(y))
   ok <- !is.na(y)
@@ -731,7 +732,7 @@ binlessfit <- function(o,
   if (all(ok)) {
     return(fit)
   }
-  stats::approx(x[ok], fit, xout = x, rule = 2, ties = mean)$y
+  stats::approx(x[ok], fit, xout = x, rule = 1, ties = mean)$y
 }
 
 # Below function used for fitting rqss
@@ -785,11 +786,27 @@ binlessfit <- function(o,
   fits
 }
 
+# The fewest replicates over which binless() computes a simulated interval
+# at an x: PsN's minimum number of simulated samples (see simulated()), or
+# all of them when there are fewer.
+.minReplicates <- 20L
+
 # Simulated percentile curves over the replicates: the median and the
-# confidence limits qconf at every x (and stratum).
+# confidence limits qconf at every x (and stratum), over one curve value per
+# replicate. `sim` has a column repl; at a tied x a replicate has several rows,
+# all with the value of its curve there, which count once. A replicate's
+# curve is NA outside the x range of its uncensored values (.rqssFitted());
+# the statistics at an x are taken over the replicates whose curve exists
+# there, and are NA where fewer than min(.minReplicates, number of
+# replicates) do.
 .simsummary <- function(sim, by, qnames, qconf) {
+  nmin <- min(.minReplicates, data.table::uniqueN(sim$repl))
+  sim <- sim[, lapply(.SD, mean), by = c(by, "repl"), .SDcols = qnames]
   summ <- function(f, name) {
-    s <- sim[, lapply(.SD, f), by = by, .SDcols = qnames]
+    s <- sim[,
+      lapply(.SD, function(v) if (sum(!is.na(v)) >= nmin) f(v) else NA_real_),
+      by = by, .SDcols = qnames
+    ]
     s <- melt(s, id.vars = by, measure.vars = qnames)
     setnames(s, c("variable", "value"), c("qname", name))
   }
@@ -819,7 +836,7 @@ binlessfit <- function(o,
     d <- strat.split.sim[[i]]
     llam <- lapply(seq_along(qpred), function(q) llam.qpred[[q]][[i]][[1]])
     f <- .fitrepl(d, llam, qpred, resp)
-    data.table(d[, x.strat, with = FALSE], f[, qnames, with = FALSE])
+    data.table(d[, x.strat, with = FALSE], f[, c("repl", qnames), with = FALSE])
   }))
   .simsummary(fits, x.strat, qnames, qconf)
 }

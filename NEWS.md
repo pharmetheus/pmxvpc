@@ -21,9 +21,13 @@ percentiles at or below the LLOQ are not reported.
   prediction correction. Before, without `loess.ypc = TRUE`, the result was
   uncorrected but labelled prediction corrected.
 - With prediction correction and censoring, censored values are left out of
-  the fits, as in `binning()` and PsN. The fitted curves are still evaluated at
-  every x, so the observed curves have no gaps at censored records and each
-  simulated interval is taken over all replicates.
+  the fits, as in `binning()` and PsN. Each fitted curve runs from the first to
+  the last x of its uncensored values, without gaps at censored records, and
+  is `NA` beyond, where it has no data. The simulated interval at an x is taken
+  over the replicates whose curve reaches it, and is `NA` where fewer than 20
+  do (all of them, with fewer than 20 replicates).
+- A binless simulated interval at an x shared by several records counts each
+  replicate once. It counted each record.
 - Where the LLOQ varies within an x, `binless()` reports no percentile at or
   below the highest LLOQ there, as `binning()` does. It used the median LLOQ.
 - Stratified binless VPCs with BLQ compare each simulated value with its own
