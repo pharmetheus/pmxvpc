@@ -166,6 +166,15 @@ vpcplot.tidyvpcobj <- function(x,
 
   vpc <- x
 
+  # (the legend and the facets are made from the statistics, also when
+  # show.stats = FALSE)
+  if (is.null(vpc$stats)) {
+    stop(
+      "There are no statistics to plot: call vpcstats() before vpcplot().",
+      call. = FALSE
+    )
+  }
+
   vpc.type <- vpc$vpc.type
 
   if (is.null(vpc.type)) {
@@ -334,6 +343,15 @@ vpcplot.tidyvpcobj <- function(x,
   }
 
   # Prepare manual legend items
+  for (arg in c("color.sim.stat", "lty.obs.stat")) {
+    if (length(get(arg)) != length(qlvls)) {
+      stop(
+        "`", arg, "` must have one value per percentile plotted (",
+        length(qlvls), "), not ", length(get(arg)), ".",
+        call. = FALSE
+      )
+    }
+  }
   myFill <- color.sim.stat
   names(myFill) <- qlvls
 

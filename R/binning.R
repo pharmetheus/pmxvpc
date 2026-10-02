@@ -116,6 +116,12 @@ binning.tidyvpcobj <- function(o,
       bin <- "centers"
     } else if (missing(bin) && !missing(breaks)) {
       bin <- "breaks"
+    } else if (missing(bin)) {
+      stop(
+        "`bin` must be specified: a binning method (e.g. \"ntile\", \"kmeans\"), ",
+        "a variable to bin on, or centers or breaks.",
+        call. = FALSE
+      )
     } else {
       bin <- rlang::eval_tidy(rlang::enquo(bin), data)
     }

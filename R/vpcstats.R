@@ -54,6 +54,12 @@ vpcstats.tidyvpcobj <- function(o,
   type <- match.arg(vpc.type)
   method <- o$vpc.method
 
+  if (is.null(method$method)) {
+    stop(
+      "Need to specify binning (binning() or binless()) before calling vpcstats().",
+      call. = FALSE
+    )
+  }
   stopifnot(method$method %in% c("binless", "binning"))
   stopifnot(length(qpred) == 3)
   # The plot and the qname levels assume ascending percentiles.

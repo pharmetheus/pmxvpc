@@ -156,6 +156,27 @@ binless.tidyvpcobj <- function(o,
     )
   }
 
+  if (!is.numeric(optimization.interval) || length(optimization.interval) != 2 ||
+    anyNA(optimization.interval) || optimization.interval[1] >= optimization.interval[2]) {
+    stop(
+      "`optimization.interval` must be two numbers, c(lower, upper), with lower < upper.",
+      call. = FALSE
+    )
+  }
+  if (!is.null(lambda)) {
+    lambda.values <- unlist(lambda, use.names = FALSE)
+    if (!is.numeric(lambda.values) || anyNA(lambda.values)) {
+      stop("`lambda` must be numeric, without missing values.", call. = FALSE)
+    }
+  }
+  if (!is.null(span)) {
+    span.values <- unlist(span, use.names = FALSE)
+    if (!is.numeric(span.values) || anyNA(span.values) ||
+      any(span.values <= 0 | span.values > 1)) {
+      stop("`span` must be a number between 0 and 1 (larger than 0).", call. = FALSE)
+    }
+  }
+
   if (!optimize) {
     if (is.null(lambda) && is.null(sp)) {
       stop("Set optimize = TRUE if no lambda or sp arguments specified")

@@ -49,6 +49,13 @@ observed.data.frame <- function(o,
   rlang::check_dots_empty()
   data <- o
 
+  if (missing(x)) {
+    stop("`x` must be specified: the x-variable (x = NULL if there is none).", call. = FALSE)
+  }
+  if (missing(yobs)) {
+    stop("`yobs` must be specified: the observed y-variable.", call. = FALSE)
+  }
+
   x <- rlang::eval_tidy(rlang::enquo(x), data)
   yobs <- rlang::eval_tidy(rlang::enquo(yobs), data)
   pred <- rlang::eval_tidy(rlang::enquo(pred), data)
