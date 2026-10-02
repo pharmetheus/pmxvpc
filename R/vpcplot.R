@@ -396,16 +396,8 @@ vpcplot.tidyvpcobj <- function(x,
   if (smooth) {
     myData <- data.table::copy(vpc$stats)
   } else {
-    if (!is.null(vpc$strat.formula)) {
-      myStrat <- as.character(vpc$strat.formula)
-      myStrat <- myStrat[!myStrat %in% "~"]
-      if (any(str_detect(myStrat, "\\+"))) {
-        simStrat <- myStrat[str_detect(myStrat, "\\+", negate = TRUE)]
-        comStrat <- myStrat[str_detect(myStrat, "\\+")]
-        comStrat <- str_remove(unlist(str_split(comStrat, "\\+")), "\\s+")
-        myStrat <- c(simStrat, comStrat)
-      }
-      onVar <- c(myStrat, "bin")
+    if (!is.null(vpc$strat)) {
+      onVar <- c(names(vpc$strat), "bin")
     } else {
       onVar <- "bin"
     }
@@ -647,7 +639,18 @@ vpcplot.tidyvpcobj <- function(x,
     }
   } else {
     if (!is.null(vpc$strat)) {
-      g <- g + ggplot2::facet_grid(vpc$strat.formula, scales = facet.scales)
+      # Rows and columns as in the stratification formula; vars() of symbols
+      # copes with names that are not syntactic (e.g. `I(DOSE > 100)`).
+      layout <- vpc$strat.layout
+      if (is.null(layout)) {
+        layout <- list(rows = character(), cols = names(vpc$strat))
+      }
+      sv <- function(nm) {
+        if (length(nm)) ggplot2::vars(!!!rlang::syms(nm)) else NULL
+      }
+      g <- g + ggplot2::facet_grid(
+        rows = sv(layout$rows), cols = sv(layout$cols), scales = facet.scales
+      )
     }
   }
   g
@@ -865,7 +868,10 @@ vpcplot.tidyvpcobj <- function(x,
     }
   } else {
     if (!is.null(strat)) {
-      g <- g + ggplot2::facet_wrap(stratnames, scales = facet.scales)
+      g <- g + ggplot2::facet_wrap(
+        ggplot2::vars(!!!rlang::syms(stratnames)),
+        scales = facet.scales
+      )
     }
   }
   g

@@ -49,6 +49,9 @@ stratify.tidyvpcobj <- function(o, formula, data = o$data, ...) {
     )
   }
   flist <- as.list(formula)
+  # Which stratification variables go in the rows and which in the columns of
+  # the facets of a plot (the left and the right side of the formula)
+  layout <- list(rows = character(), cols = character())
   if (length(flist) == 3) {
     lhs <- as.call(c(flist[[1]], flist[[2]]))
     rhs <- as.call(c(flist[[1]], flist[[3]]))
@@ -66,8 +69,10 @@ stratify.tidyvpcobj <- function(o, formula, data = o$data, ...) {
       stop("Invalid stratification formula: no variables specified")
     }
     strat <- cbind(lhsmf, rhsmf)
+    layout <- list(rows = names(lhsmf), cols = names(rhsmf))
   } else {
     strat <- as.data.table(model.frame(formula, data, na.action = na.pass))
+    layout$cols <- names(strat)
   }
 
   reserved.names <- c(
@@ -123,5 +128,6 @@ stratify.tidyvpcobj <- function(o, formula, data = o$data, ...) {
 
   strat.split <- strat.split[lapply(strat.split, NROW) > 0]
 
-  update(o, strat = strat, strat.split = strat.split, strat.formula = formula)
+  update(o, strat = strat, strat.split = strat.split, strat.formula = formula,
+    strat.layout = layout)
 }

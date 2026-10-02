@@ -40,3 +40,46 @@ test_that("vpcplot(show.points, PI.identify.outlier) works with a single bin and
     NA
   )
 })
+
+# (Names with operators or commas, such as ~I(DOSE > 100) or ~cut(TIME, c(0, 2)),
+# are a vpcstats() limitation, not a plotting one: data.table reads them as join
+# operators in `on =` and `by =`.)
+test_that("binned plots draw for every kind of stratification formula", {
+  b <- p7_base()
+  forms <- c(
+    ". ~ GENDER", "GENDER ~ .", "GENDER ~ STUDY", "~GENDER*STUDY",
+    "~GENDER:STUDY", "~factor(DOSE)"
+  )
+  for (f in forms) {
+    v <- stratify(b$o, as.formula(f))
+    v <- vpcstats(binning(v, bin = NTIME))
+    expect_error(draw(vpcplot(v)), NA, label = paste("plot", f))
+    expect_error(draw(vpcplot(v, facet = TRUE)), NA, label = paste("facet", f))
+  }
+})
+
+test_that("a stratification formula A ~ B keeps A in the rows and B in the columns", {
+  b <- p7_base()
+  fv <- function(f) {
+    v <- stratify(b$o, as.formula(f))
+    v <- vpcstats(binning(v, bin = NTIME))
+    g <- vpcplot(v)
+    list(rows = names(g$facet$params$rows), cols = names(g$facet$params$cols))
+  }
+  expect_equal(fv("GENDER ~ STUDY"), list(rows = "GENDER", cols = "STUDY"))
+  expect_equal(fv(". ~ GENDER"), list(rows = character(), cols = "GENDER"))
+  expect_equal(fv("GENDER ~ ."), list(rows = "GENDER", cols = character()))
+  expect_equal(fv("~GENDER + STUDY"), list(rows = character(), cols = c("GENDER", "STUDY")))
+})
+
+test_that("a non-syntactic stratification name works in categorical plots", {
+  co <- copy(as.data.table(pmxvpc::obs_cat_data))
+  cs <- copy(as.data.table(pmxvpc::sim_cat_data))
+  setnames(co, "Country_ID_code", "Country ID")
+  v <- observed(co, x = agemonths, yobs = zlencat)
+  v <- simulated(v, cs, ysim = DV)
+  v <- stratify(v, ~`Country ID`)
+  v <- vpcstats(binning(v, bin = "ntile", nbins = 6), vpc.type = "categorical")
+  expect_error(draw(vpcplot(v)), NA)
+  expect_error(draw(vpcplot(v, facet = TRUE)), NA)
+})
