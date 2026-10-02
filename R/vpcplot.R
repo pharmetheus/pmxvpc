@@ -488,7 +488,8 @@ vpcplot.tidyvpcobj <- function(x,
 
   g <- .vpcplot_stat_scales(g, leg, vpc$conf.level)
   .vpcplot_stat_guides(
-    g, PI.identify.outlier, show.points, color.points, color.obs.stat
+    g, PI.identify.outlier, show.points, color.points, color.obs.stat,
+    has.outliers = PI.identify.outlier && any(myData$outLier != "good")
   )
 }
 
@@ -560,53 +561,35 @@ vpcplot.tidyvpcobj <- function(x,
     )
 }
 
-# The order and appearance of the legend entries.
+# The order and appearance of the legend entries. The shape legend has one
+# entry per shape level present in the plot (observed points, outliers), so the
+# colours to override are those of the levels present.
 .vpcplot_stat_guides <- function(g, PI.identify.outlier, show.points,
-                                 color.points, color.obs.stat) {
-  if (PI.identify.outlier & show.points) {
-    g +
+                                 color.points, color.obs.stat,
+                                 has.outliers = PI.identify.outlier) {
+  shape.colors <- c(
+    if (show.points) color.points,
+    if (PI.identify.outlier && has.outliers) color.obs.stat
+  )
+  g <- g +
+    ggplot2::guides(
+      color = ggplot2::guide_legend(order = if (length(shape.colors)) 2 else 1),
+      linetype = ggplot2::guide_legend(order = if (length(shape.colors)) 2 else 1),
+      fill = ggplot2::guide_legend(order = if (length(shape.colors)) 3 else 2)
+    )
+  if (length(shape.colors)) {
+    g <- g +
       ggplot2::guides(
         shape = ggplot2::guide_legend(
           override.aes = list(
-            color = c(color.points, color.obs.stat),
-            size = c(3, 3)
+            color = shape.colors,
+            size = rep(3, length(shape.colors))
           ),
           order = 1
-        ),
-        color = ggplot2::guide_legend(order = 2),
-        linetype = ggplot2::guide_legend(order = 2),
-        fill = ggplot2::guide_legend(order = 3)
-      )
-  } else if (PI.identify.outlier & !show.points) {
-    g +
-      ggplot2::guides(
-        shape = ggplot2::guide_legend(
-          override.aes = list(color = color.obs.stat, size = 3),
-          order = 1
-        ),
-        color = ggplot2::guide_legend(order = 2),
-        linetype = ggplot2::guide_legend(order = 2),
-        fill = ggplot2::guide_legend(order = 3)
-      )
-  } else if (!PI.identify.outlier & show.points) {
-    g +
-      ggplot2::guides(
-        shape = ggplot2::guide_legend(
-          override.aes = list(color = color.points, size = 3),
-          order = 1
-        ),
-        color = ggplot2::guide_legend(order = 2),
-        linetype = ggplot2::guide_legend(order = 2),
-        fill = ggplot2::guide_legend(order = 3)
-      )
-  } else {
-    g +
-      ggplot2::guides(
-        color = ggplot2::guide_legend(order = 1),
-        linetype = ggplot2::guide_legend(order = 1),
-        fill = ggplot2::guide_legend(order = 2)
+        )
       )
   }
+  g
 }
 
 # The rug of the bin boundaries (binned VPCs only).
