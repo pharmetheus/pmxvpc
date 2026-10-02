@@ -86,7 +86,6 @@ refcorrectCFB <- function(o, ...) UseMethod("refcorrectCFB")
 #' @export
 #'
 #' @importFrom dplyr across all_of filter group_by intersect mutate rename setdiff summarise sym
-#' @importFrom tidyr drop_na
 #'
 refcorrectCFB.tidyvpcobj <- function(o,
                                      yref,

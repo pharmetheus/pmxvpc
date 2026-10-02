@@ -26,10 +26,7 @@ Depends:
 Imports:
     data.table (>= 1.9.8), 
     magrittr,
-    withr,
     dplyr,
-    tidyr,
-    stringr,
     quantreg (>= 5.51),
     rlang (>= 0.3.0), 
     methods,
@@ -48,7 +45,8 @@ Suggests:
     pmxdata,
     ggpubr,
     rmarkdown,
-    testthat (>= 3.0.0)
+    testthat (>= 3.0.0),
+    withr
 LazyData: true
 Encoding: UTF-8
 VignetteBuilder: knitr

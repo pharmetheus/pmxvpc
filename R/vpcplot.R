@@ -102,9 +102,7 @@
 #'   misspelt named argument is an error.
 #'
 #' @importFrom PhRame add_stamp
-#' @importFrom withr local_options
 #' @importFrom rlang peek_option
-#' @import stringr
 #'
 #' @return A `ggplot` object.
 #'
