@@ -97,7 +97,10 @@ percentiles at or below the LLOQ are not reported.
   order. A category seen only in the simulations is shown, and one missing from
   the simulations gets proportion 0 instead of an error.
 - **Stratified plots:** `vpcplot(facet = TRUE)` works for stratified
-  continuous and categorical VPCs.
+  continuous and categorical VPCs, and binned plots for any stratification
+  formula (`. ~ GENDER`, `~GENDER * STUDY`) and any stratum name.
+- `applyPMXbins()` bins a VPC at the bin midpoints of a PMXbins binning,
+  per stratum if stratified.
 - **No side effects:** `censoring()`, `predcorrect()`, `binning()`,
   `stratify()`, `vpcstats()` and `vpcplot()` leave the object they are given
   unchanged, so several VPCs can be built from one base object.
@@ -105,6 +108,12 @@ percentiles at or below the LLOQ are not reported.
   `stratify()`, `binning()`, `binless()`, `vpcstats()`, `refcorrect()` and
   `refcorrectCFB()`: lengths, missing values, whole replicates, the REP and REF
   columns, and calls in the wrong order.
+- `npde()` warns when the records of an ID are not in time order, which the
+  decorrelated residuals depend on, and says how many replicates it needs.
+  `refcorrect()` and `refcorrectCFB()` stop when the IDV has no variation
+  across replicates (`IDV_refcorr = TRUE`). `binless()` checks `lambda`,
+  `optimization.interval` and `span`; `vpcplot()` checks the length of
+  `color.sim.stat` and `lty.obs.stat`.
 - `binless()` accepts a user `lambda` for any stratification, matched to the
   strata by name, and an LLOQ that varies within a stratum.
 - `vpcplot(size.sim.stat =)` sets the width of the percentile lines.
