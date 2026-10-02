@@ -200,9 +200,9 @@ rcx_data <- function(times = c(1, 2, 4, 8), n_id = 8, nrep = 6) {
   sdata <- make_sim(0, 1)
   refdata <- make_sim(0.5, 1.2)
   pred_sim <- sdata
-  pred_sim$TIME <- sdata$TIME * 0.95
+  pred_sim$TIME <- sdata$TIME * 0.95 * exp(rnorm(n * nrep, 0, 0.05))
   pred_ref <- refdata
-  pred_ref$TIME <- refdata$TIME * 1.1
+  pred_ref$TIME <- refdata$TIME * 1.1 * exp(rnorm(n * nrep, 0, 0.2))
   list(obs = obs, sim = sdata, ref = refdata, pred_sim = pred_sim, pred_ref = pred_ref)
 }
 
@@ -226,7 +226,7 @@ rcx_by_hand <- function(d) {
   first <- d$sim$REP == 1
   obs_lnrpc <- lg(d$obs$TIME * ratio[first])
   obs_x <- exp(centre[first] + (obs_lnrpc - centre[first]) * sd_ref[first] / sd_rpc[first])
-  list(sim = sim_x, obs = obs_x)
+  list(sim = sim_x, obs = obs_x, sd_ratio = sd_ref / sd_rpc)
 }
 
 test_that("refcorrect() and refcorrectCFB() with IDV_refcorr = TRUE set x to the corrected values", {
@@ -246,6 +246,9 @@ test_that("refcorrect() and refcorrectCFB() with IDV_refcorr = TRUE set x to the
     PRED_simdata = d$pred_sim, PRED_refdata = d$pred_ref, lb = -1,
     IDV_refcorr = TRUE
   )
+  # the data must make the variability step do something: with the
+  # standard-deviation ratio at 1 the check could not tell it from its inverse
+  expect_gt(min(abs(h$sd_ratio - 1)), 0.01)
   for (o in list(o1, o2)) {
     expect_equal(o$sim$x, h$sim, tolerance = 1e-10)
     expect_equal(o$obs$x, h$obs, tolerance = 1e-10)
