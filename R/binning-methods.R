@@ -5,7 +5,10 @@
 #' @param nbins The number of bins to split the data into.
 #' @param style a binning style (see ?classInt::classIntervals for details).
 #' @return Each of these functions returns a function of a single numeric
-#' vector `x` that assigns each value of `x` to a bin.
+#' vector `x` that assigns each value of `x` to a bin. The bins of `cut_at()`
+#' (and so of the methods that cut at breaks) are (floor, ceiling], as in PsN,
+#' and the first bin also includes its lower edge, the first break; values
+#' below the first break form a bin of their own.
 #' @examples
 #'
 #' x <- c(rnorm(10, 1, 1), rnorm(10, 3, 2), rnorm(20, 5, 3))
@@ -36,11 +39,12 @@ cut_at <- function(breaks) {
     if (!is.null(dim(x))) {
       x <- as.vector(x)
     }
-    # Bins are (floor, ceiling]: a value on a break goes to the lower bin,
-    # whatever the other values are. Values below the first break form the
-    # first bin, which also includes its lower edge, and values above the last
-    # break form the last bin.
-    g <- findInterval(x, breaks, left.open = TRUE)
+    # Bins are (floor, ceiling], and the first bin, which starts at the first
+    # break, also includes that edge: [b1, b2], (b2, b3], ... A value on a
+    # break goes to the lower bin, whatever the other values are. Values below
+    # the first break form a bin of their own, and values above the last break
+    # form the last bin.
+    g <- findInterval(x, breaks, left.open = TRUE, rightmost.closed = TRUE)
     ng <- length(breaks)
     lo <- c(min(x, na.rm = TRUE), breaks)
     hi <- c(breaks, max(x, na.rm = TRUE))
@@ -49,17 +53,19 @@ cut_at <- function(breaks) {
     present <- sort(unique(g[!is.na(g)]))
     for (dig in 3:15) {
       lab <- paste0(
-        ifelse(present == 0, "[", "("),
+        ifelse(present <= 1, "[", "("),
         formatC(lo[present + 1], digits = dig, width = 1),
         ",",
         formatC(hi[present + 1], digits = dig, width = 1),
-        "]"
+        ifelse(present == 0, ")", "]")
       )
       if (!anyDuplicated(lab)) {
         break
       }
     }
-    lab[match(g, present)]
+    # A factor, its levels in the order of the bins (the labels do not sort
+    # in that order)
+    factor(lab[match(g, present)], levels = lab)
   }
 }
 

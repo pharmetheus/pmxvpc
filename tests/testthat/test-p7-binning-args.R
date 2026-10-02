@@ -48,3 +48,40 @@ test_that("binning() still passes legitimate arguments on", {
   f <- function(x, k) as.integer(cut(x, k))
   expect_error(binning(o, bin = f, k = 3), NA)
 })
+
+test_that("classInt binning gives the number of bins asked for", {
+  obs <- as.data.table(pmxvpc::obs_data)[MDV == 0]
+  sim <- as.data.table(pmxvpc::sim_data)[MDV == 0]
+  o <- simulated(observed(obs, x = TIME, yobs = DV), sim, ysim = DV)
+  set.seed(1)
+  for (m in c("kmeans", "jenks", "quantile", "equal", "fisher")) {
+    v <- binning(o, bin = m, nbins = 4)
+    expect_equal(nlevels(v$obs$bin), 4L, info = m)
+    # the smallest x is in the first bin together with larger values
+    first <- v$obs[x == min(x), bin][1]
+    expect_gt(v$obs[bin == first, uniqueN(x)], 1L, label = m)
+  }
+})
+
+test_that("the first bin includes its lower edge", {
+  bins <- function(breaks, x) {
+    lab <- pmxvpc::cut_at(breaks)(x)
+    match(lab, unique(lab))
+  }
+  # records at the first break are in the first bin [0, 2]
+  expect_equal(bins(c(0, 2, 4), c(0, 0, 1, 2, 3, 4)), c(1, 1, 1, 1, 2, 2))
+  # a value on an inner break goes to the lower bin
+  expect_equal(bins(c(0, 2, 4), c(1, 2, 3)), c(1, 1, 2))
+  # values below the first break are a bin of their own, above the last break too
+  expect_equal(bins(c(0, 2, 4), c(-1, 0, 3, 5)), c(1, 2, 3, 4))
+  # labels: [b1,b2] for the first bin, (b2,b3] after it
+  expect_equal(
+    as.character(pmxvpc::cut_at(c(0, 2, 4))(c(0, 1, 3))),
+    c("[0,2]", "[0,2]", "(2,4]")
+  )
+  # the levels are in the order of the bins
+  expect_equal(
+    levels(pmxvpc::cut_at(c(0, 2, 4))(c(5, -1, 1, 3))),
+    c("[-1,0)", "[0,2]", "(2,4]", "(4,5]")
+  )
+})

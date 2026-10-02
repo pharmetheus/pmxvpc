@@ -33,7 +33,10 @@ bin_by_classInt(style, nbins = NULL)
 }
 \value{
 Each of these functions returns a function of a single numeric
-vector `x` that assigns each value of `x` to a bin.
+vector `x` that assigns each value of `x` to a bin. The bins of `cut_at()`
+(and so of the methods that cut at breaks) are (floor, ceiling], as in PsN,
+and the first bin also includes its lower edge, the first break; values
+below the first break form a bin of their own.
 }
 \description{
 Different functions that perform binning.

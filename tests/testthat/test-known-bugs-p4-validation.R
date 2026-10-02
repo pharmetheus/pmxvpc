@@ -312,7 +312,7 @@ test_that("known bug BN1: ntile statistics do not depend on the row order", {
 
 # ---- BN2: bins are (floor, ceiling], the first including its lower edge -----
 
-# cut_at() returns character interval labels, which depend on the data (the
+# cut_at() returns interval labels, which depend on the data (the
 # edges are extended to min(x) and max(x)). The assignment is therefore
 # compared as a partition: the index of each value's label in order of first
 # appearance.
@@ -322,18 +322,17 @@ bn2_bins <- function(breaks, x) {
 }
 
 test_that("known bug BN2: a value on a break goes to the lower bin", {
-  # Bins [1, 2], (2, 4], (4, 5]: 2 is in the first bin, 4 in the second.
-  # Guards BN2: with breaks 2 and 4 the values are put in [1, 2], (2, 4],
-  # (4, 5], not [1, 2) [2, 4) [4, 5].
-  expect_equal(bn2_bins(c(2, 4), c(1, 2, 3, 4, 5)), c(1, 1, 2, 2, 3))
+  # Bins below 2 (just {1}), [2, 4], (4, 5]: the first break is the lower edge
+  # of the first bin, which includes it; 4 is in the second bin.
+  expect_equal(bn2_bins(c(2, 4), c(1, 2, 3, 4, 5)), c(1, 2, 2, 2, 3))
+  # an inner break: 4 is in (2, 4], not in (4, 6]
+  expect_equal(bn2_bins(c(2, 4, 6), c(2, 3, 4, 5)), c(1, 1, 1, 2))
 })
 
 test_that("known bug BN2: the bin of a value on a break does not depend on the other values", {
-  # Bins [2, 2], (2, 4]: 2 is in the first bin and 3 and 4 in the second.
-  # Guards BN2: 4 stays in the upper bin even when no value exceeds it.
-  expect_equal(bn2_bins(c(2, 4), c(2, 3, 4)), c(1, 2, 2))
-  # The shared values 2, 3 and 4 are assigned alike with 1 and 5 added: 2 on
-  # its own, 3 and 4 together.
+  # Bin [2, 4]: 2, 3 and 4 are in it, whatever else is in the data.
+  expect_equal(bn2_bins(c(2, 4), c(2, 3, 4)), c(1, 1, 1))
+  # The shared values 2, 3 and 4 are assigned alike with 1 and 5 added.
   with_extra <- bn2_bins(c(2, 4), c(1, 2, 3, 4, 5))[2:4]
   expect_equal(
     match(with_extra, unique(with_extra)),

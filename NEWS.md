@@ -60,7 +60,8 @@ percentiles at or below the LLOQ are not reported.
 ### Binning
 
 - Bins are (floor, ceiling], as in PsN: a value on a break goes to the lower
-  bin. Bin labels change from `[2,4)` to `(2,4]`.
+  bin, and the first bin also includes its lower edge. Bin labels change from
+  `[2,4)` to `(2,4]`, and the first one is `[b1,b2]`.
 - `binning(bin = "ntile")` and the other count-based methods never split tied
   x values across bins, so bins no longer depend on row order and may differ in
   size.
