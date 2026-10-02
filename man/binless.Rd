@@ -102,8 +102,8 @@ obs_data <- obs_data[MDV == 0]
 sim_data <- sim_data[MDV == 0]
 
 
-vpc <- observed(obs_data, y = DV, x = TIME) \%>\%
-  simulated(sim_data, y = DV) \%>\%
+vpc <- observed(obs_data, yobs = DV, x = TIME) \%>\%
+  simulated(sim_data, ysim = DV) \%>\%
   binless() \%>\%
   vpcstats()
 
@@ -111,8 +111,8 @@ vpc <- observed(obs_data, y = DV, x = TIME) \%>\%
 # or after binless() switches it on.
 obs_data$PRED <- sim_data[REP == 1, PRED]
 
-vpc <- observed(obs_data, y = DV, x = TIME) \%>\%
-  simulated(sim_data, y = DV) \%>\%
+vpc <- observed(obs_data, yobs = DV, x = TIME) \%>\%
+  simulated(sim_data, ysim = DV) \%>\%
   predcorrect(pred = PRED) \%>\%
   binless() \%>\%
   vpcstats()
@@ -125,8 +125,8 @@ lambda_strat <- data.table(
   GENDER_F = c(1, 3, 4)
 )
 
-vpc <- observed(obs_data, y = DV, x = TIME) \%>\%
-  simulated(sim_data, y = DV) \%>\%
+vpc <- observed(obs_data, yobs = DV, x = TIME) \%>\%
+  simulated(sim_data, ysim = DV) \%>\%
   stratify(~GENDER) \%>\%
   binless(optimize = FALSE, lambda = lambda_strat) \%>\%
   vpcstats(qpred = c(0.1, 0.5, 0.9))

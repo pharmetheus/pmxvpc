@@ -26,12 +26,12 @@
 #' obs <- obs_data[MDV == 0]
 #' sim <- sim_data[MDV == 0]
 #'
-#' npde <- observed(obs, x = NULL, y = DV) %>%
-#'   simulated(sim, y = DV) %>%
+#' npde <- observed(obs, x = NULL, yobs = DV) %>%
+#'   simulated(sim, ysim = DV) %>%
 #'   npde(id = ID)
 #'
-#' vpc <- observed(npde$npdeobs, x = epred, y = npde) %>%
-#'   simulated(npde$npdesim, y = npde) %>%
+#' vpc <- observed(npde$npdeobs, x = epred, yobs = npde) %>%
+#'   simulated(npde$npdesim, ysim = npde) %>%
 #'   binning("eqcut", nbins = 10) %>%
 #'   vpcstats()
 #'

@@ -25,7 +25,7 @@
 #' obs_data <- obs_data[MDV == 0]
 #' sim_data <- sim_data[MDV == 0]
 #'
-#' vpc <- observed(obs_data, x = TIME, y = DV)
+#' vpc <- observed(obs_data, x = TIME, yobs = DV)
 #'
 #' @seealso \code{\link{simulated}} \code{\link{censoring}} \code{\link{stratify}} \code{\link{predcorrect}} \code{\link{binning}} \code{\link{binless}} \code{\link{vpcstats}}
 #' @export

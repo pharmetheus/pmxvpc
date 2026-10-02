@@ -33,8 +33,8 @@ data must also be consistent, with replicates in simulated data stacked on top o
 \examples{
 require(magrittr)
 
-vpc <- observed(obs_data, x = TIME, y = DV) \%>\%
-  simulated(sim_data, y = DV)
+vpc <- observed(obs_data, x = TIME, yobs = DV) \%>\%
+  simulated(sim_data, ysim = DV)
 
 }
 \seealso{

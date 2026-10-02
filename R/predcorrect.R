@@ -32,8 +32,8 @@
 #'
 #' obs_data$PRED <- sim_data[REP == 1, PRED]
 #'
-#' vpc <- observed(obs_data, x = TIME, y = DV) %>%
-#'   simulated(sim_data, y = DV) %>%
+#' vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+#'   simulated(sim_data, ysim = DV) %>%
 #'   binning(bin = NTIME) %>%
 #'   predcorrect(pred = PRED) %>%
 #'   vpcstats()
@@ -41,8 +41,8 @@
 #' # With binless(), the prediction correction uses a LOESS fit of PRED
 #' # (predcorrect() can come before or after binless()).
 #' \donttest{
-#' vpc <- observed(obs_data, x = TIME, y = DV) %>%
-#'   simulated(sim_data, y = DV) %>%
+#' vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+#'   simulated(sim_data, ysim = DV) %>%
 #'   predcorrect(pred = PRED) %>%
 #'   binless() %>%
 #'   vpcstats()

@@ -14,8 +14,8 @@
 #' @examples
 #' require(magrittr)
 #'
-#' vpc <- observed(obs_data, x = TIME, y = DV) %>%
-#'   simulated(sim_data, y = DV)
+#' vpc <- observed(obs_data, x = TIME, yobs = DV) %>%
+#'   simulated(sim_data, ysim = DV)
 #'
 #' @seealso \code{\link{observed}} \code{\link{censoring}} \code{\link{stratify}} \code{\link{predcorrect}} \code{\link{binning}} \code{\link{binless}} \code{\link{vpcstats}}
 

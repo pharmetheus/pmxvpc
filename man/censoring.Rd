@@ -75,8 +75,8 @@ Censoring can be declared here or through the same arguments of
 \examples{
 require(magrittr)
 
-vpc <- observed(obs_data, x = TIME, y = DV) \%>\%
-  simulated(sim_data, y = DV) \%>\%
+vpc <- observed(obs_data, x = TIME, yobs = DV) \%>\%
+  simulated(sim_data, ysim = DV) \%>\%
   censoring(blq = (DV < 50), lloq = 50) \%>\%
   binning(bin = "pam", nbins = 5) \%>\%
   vpcstats()
@@ -87,8 +87,8 @@ vpc <- observed(obs_data, x = TIME, y = DV) \%>\%
 # censored against the limit of its own observation.
 obs_data$LLOQ <- obs_data[, ifelse(STUDY == "Study A", 50, 25)]
 
-vpc <- observed(obs_data, x = TIME, y = DV) \%>\%
-  simulated(sim_data, y = DV) \%>\%
+vpc <- observed(obs_data, x = TIME, yobs = DV) \%>\%
+  simulated(sim_data, ysim = DV) \%>\%
   censoring(blq = (DV < LLOQ), lloq = LLOQ) \%>\%
   stratify(~STUDY) \%>\%
   binning(bin = "kmeans", nbins = 4) \%>\%
