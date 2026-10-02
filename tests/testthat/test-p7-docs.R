@@ -376,3 +376,58 @@ test_that("every exported function with `...` rejects an unknown named argument"
     }
   }
 })
+
+# ---- Small gaps ----------------------------------------------------------------
+
+test_that("censoring() stops when a BLQ flag has no limit", {
+  p7_quiet()
+  d <- lq_data()
+  base <- observed(d$obs, x = X, yobs = DV) %>% simulated(d$sim, ysim = DV)
+  # lloq given as NULL
+  expect_error(
+    censoring(base, blq = DV < 5, lloq = NULL),
+    "No lloq specified for blq"
+  )
+  # lloq not finite (the default when observed() was given none)
+  expect_error(
+    censoring(base, blq = DV < 5, lloq = -Inf),
+    "No lloq specified for blq"
+  )
+  expect_error(
+    censoring(base, blq = DV < 5, lloq = NA_real_),
+    "No lloq specified for blq"
+  )
+  expect_error(
+    censoring(base, blq = DV < 5),
+    "No lloq specified for blq"
+  )
+  # control: with a limit it works
+  expect_no_error(censoring(base, blq = DV < 5, lloq = 5))
+})
+
+test_that("vpcstats() warns when the binning was not specified for every stratum", {
+  p7_quiet()
+  obs <- as.data.table(pmxvpc::obs_data)[MDV == 0]
+  sim <- as.data.table(pmxvpc::sim_data)[MDV == 0 & REP <= 5]
+  base <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(sim, ysim = DV) %>%
+    stratify(~GENDER)
+  complete <- base %>%
+    binning(bin = "eqcut", nbins = 3)
+  expect_no_warning(vpcstats(complete))
+  partial <- binning(
+    base,
+    stratum = list(GENDER = obs$GENDER[1]), bin = "eqcut", nbins = 3
+  )
+  expect_warning(vpcstats(partial), "There are bins missing")
+})
+
+test_that("the first bin of cut_at() is closed on both sides: [b1,b2]", {
+  # breaks 2, 4, 6: [2,4], (4,6]; a value on a break goes to the lower bin
+  f <- cut_at(c(2, 4, 6))(c(2, 3, 4, 5, 6))
+  expect_identical(levels(f), c("[2,4]", "(4,6]"))
+  expect_identical(as.character(f), c("[2,4]", "[2,4]", "[2,4]", "(4,6]", "(4,6]"))
+  # values below the first break are a bin of their own, above the last one
+  f2 <- cut_at(c(2, 4, 6))(c(1, 2, 3, 4, 5, 6, 7))
+  expect_identical(levels(f2), c("[1,2)", "[2,4]", "(4,6]", "(6,7]"))
+})

@@ -1,5 +1,5 @@
 
-test_that("any combination of only.median, only.outer.pcnl produces the correct legend", {
+test_that("only.median and only.outer.pcnl each set the legend, and together they are an error", {
   obs_data <- pmxvpc::obs_data
   sim_data <- pmxvpc::sim_data
 
@@ -32,6 +32,12 @@ test_that("any combination of only.median, only.outer.pcnl produces the correct 
   testthat::expect_identical(percLabs1, c("5%", "50%", "95%"))
   testthat::expect_identical(percLabs2, "50%")
   testthat::expect_identical(percLabs3, c("5%", "95%"))
+
+  # the fourth combination
+  expect_error(
+    vpcplot(vpc, only.median = TRUE, only.outer.pcnl = TRUE),
+    "can not be TRUE"
+  )
 
   for (aesth in c("fill", "linetype")) {
     testthat::expect_identical(legend_labels(p1, aesth), c("5%", "50%", "95%"))
