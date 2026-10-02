@@ -78,7 +78,11 @@ percentiles at or below the LLOQ are not reported.
   [Walkthrough](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part2-walkthrough.html)
   and
   [Deep dive: reference-corrected VPCs](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part3-deep-dive-rcVPC.html).
-  Every exported function has examples that run on bundled data.
+  Every exported function has examples that run on bundled data, including
+  `refcorrect()` and `refcorrectCFB()` with the new synthetic data sets
+  `rc_obs`, `rc_sim`, `rc_ref`, `rc_sim_pred` and `rc_ref_pred`.
+- **A smaller package:** about 23 MB installed instead of 1.1 GB. The example
+  data are thinned to 50 replicates and no longer need Git LFS.
 - **Categorical VPCs:** `vpcstats(levels =)` declares the categories and their
   order. A category seen only in the simulations is shown, and one missing from
   the simulations gets proportion 0 instead of an error.
