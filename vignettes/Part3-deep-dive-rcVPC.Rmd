@@ -28,6 +28,10 @@ knitr::opts_chunk$set(
   out.width = "100%",
   eval = have_deps
 )
+# ggpubr arranges plots through cowplot, which by default measures text on a
+# null PDF device; with other fonts on the PNG device the legend titles are
+# then cut off.
+if (have_deps) cowplot::set_null_device("png")
 ```
 
 ```{r setup}

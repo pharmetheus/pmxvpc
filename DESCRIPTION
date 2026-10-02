@@ -41,6 +41,7 @@ Imports:
     PhRame
 Suggests:
     cluster,
+    cowplot,
     KernSmooth,
     knitr,
     vpc,
