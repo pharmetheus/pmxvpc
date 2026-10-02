@@ -72,7 +72,7 @@ percentiles at or below the LLOQ are not reported.
 
 - Without `IDV_refcorr`, the simulated x of `refcorrect()` and
   `refcorrectCFB()` is the observed x of its record; it was the reference x.
-  Binned VPCs are unchanged; binless VPCs change.
+  Binned VPCs are unchanged.
 - With `IDV_refcorr = TRUE`, a reference IDV prediction of 0 no longer gives a
   `NaN` x.
 
@@ -123,6 +123,12 @@ percentiles at or below the LLOQ are not reported.
 
 - An unknown or misspelt named argument is an error. Before, it was silently
   ignored, so for example `censoring(BLQ = ...)` did no censoring.
+- `binless()` after `refcorrect()` or `refcorrectCFB()` is an error. It used
+  to run and return an uncorrected result labelled reference corrected; use
+  `binning()` for a reference-corrected VPC.
+- A categorical `vpcstats()` stops when a limit is declared in `censoring()` or
+  `observed()`, as it already did for a flagged record. Before, the limit was
+  ignored.
 - `simulated()` stops with 1 replicate and warns with fewer than 20, as PsN
   requires.
 - `binning()` requires `nbins` of at least 2, as PsN does.

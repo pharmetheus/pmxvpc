@@ -332,9 +332,12 @@ vpc <- observed(obs, x = TIME, yobs = DV) %>%
   vpcstats()
 ```
 
-The censored observed values are not used for the percentiles. Instead, the
-object gets the proportion of observations below the limit in each bin and
-the interval of the same proportion in the simulated data, in `vpc$pctblq`.
+Without prediction correction, a censored observed value takes part in the
+percentiles as the lowest value (as the highest, if it is above the ULOQ), so a
+percentile that falls on it is `NA`; with `predcorrect()` the censored values
+are left out of the percentiles. In both cases the object also gets the
+proportion of observations below the limit in each bin and the interval of the
+same proportion in the simulated data, in `vpc$pctblq`.
 
 ```{r censoring-pctblq}
 head(vpc$pctblq)
@@ -645,7 +648,7 @@ vpcplot(vpc, facet = TRUE, xlab = "Age (months)")
 
 | Argument | Effect |
 | --- | --- |
-| `show.points` | plot the observed values (default `TRUE` for bins) |
+| `show.points` | plot the observed values (default `FALSE`) |
 | `show.boundaries` | draw the bin limits |
 | `show.stats` | draw the percentiles of the observed data |
 | `only.median`, `only.outer.pcnl` | show less |
