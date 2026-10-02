@@ -24,7 +24,13 @@ binning(o, ...)
 \arguments{
 \item{o}{tidyvpc object}
 
-\item{...}{Other arguments to include}
+\item{...}{Further arguments for the binning method, e.g. \code{iter.max} for
+\code{bin = "kmeans"}, \code{fixedBreaks} for \code{bin = "fixed"} or
+\code{quantile.type} for \code{bin = "eqcut"}; they are passed on to
+\code{\link[classInt]{classIntervals}} (and to \code{kmeans},
+\code{hclust} or \code{dpih} for those styles). A function given as \code{bin}
+receives them as well. Named arguments that the method cannot take are an
+error.}
 
 \item{bin}{Character string indicating binning method or unquoted variable
 name if binning on x-variable. "kmeans" option for this argument is similar

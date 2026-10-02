@@ -347,3 +347,83 @@ check_order <- function(obs, sim, tol = 1e-5) {
   }
   nbins
 }
+
+# Internal function: the names of the extra arguments (in `...` of binning())
+# that a binning method can take. NULL means that anything goes (the method
+# is not known).
+.binning_allowed_args <- function(bin) {
+  ci <- setdiff(
+    methods::formalArgs(classInt::classIntervals),
+    c("var", "n", "style", "...")
+  )
+  fa <- function(f, drop) setdiff(methods::formalArgs(f), c(drop, "..."))
+  switch(bin,
+    centers = ,
+    breaks = ,
+    ntile = ,
+    pam = character(),
+    eqcut = "quantile.type",
+    fixed = c(ci, "fixedBreaks"),
+    sd = ,
+    equal = ,
+    fisher = ,
+    jenks = ci,
+    pretty = c(ci, fa(utils::getS3method("pretty", "default"), c("x", "n"))),
+    quantile = c(ci, fa(utils::getS3method("quantile", "default"), c("x", "probs"))),
+    kmeans = c(ci, fa(stats::kmeans, c("x", "centers"))),
+    hclust = c(ci, fa(stats::hclust, "d")),
+    dpih = c(ci, if (requireNamespace("KernSmooth", quietly = TRUE)) {
+      fa(KernSmooth::dpih, "x")
+    }),
+    bclust = if (requireNamespace("e1071", quietly = TRUE)) {
+      c(ci, fa(e1071::bclust, c("x", "centers")))
+    },
+    NULL
+  )
+}
+
+# Internal function: stop at named arguments that the binning method cannot
+# take. `bin` is what was given as bin (a method name, a function or a vector).
+.check_binning_args <- function(args, bin, numeric.xbin = FALSE) {
+  nms <- names(args)
+  nms <- nms[!is.na(nms) & nms != ""]
+  if (!length(nms)) {
+    return(invisible())
+  }
+  if (numeric.xbin) {
+    allowed <- character()
+  } else if (is.function(bin)) {
+    return(invisible()) # a user-supplied function takes what it declares
+  } else if (is.character(bin) && length(bin) == 1) {
+    allowed <- .binning_allowed_args(bin)
+  } else {
+    allowed <- character()
+  }
+  if (is.null(allowed)) {
+    return(invisible())
+  }
+  unknown <- setdiff(nms, allowed)
+  if (!length(unknown)) {
+    return(invisible())
+  }
+  # Name the arguments of binning() itself and the accepted ones as hints
+  known <- c(setdiff(methods::formalArgs(binning.tidyvpcobj), c("o", "...")), allowed)
+  hint <- vapply(unknown, function(u) {
+    close <- agrep(u, known, max.distance = 0.3, value = TRUE)
+    if (length(close)) sprintf("%s (did you mean %s?)", u, paste0("`", close[1], "`")) else u
+  }, "")
+  stop(
+    "Unknown argument", if (length(unknown) > 1) "s", " to binning(): ",
+    paste(hint, collapse = ", "), ". ",
+    if (length(allowed)) {
+      paste0(
+        "The binning method ",
+        if (is.character(bin) && length(bin) == 1) paste0("\"", bin, "\" ") else "",
+        "takes: ", paste(allowed, collapse = ", "), "."
+      )
+    } else {
+      "The binning method takes no further arguments."
+    },
+    call. = FALSE
+  )
+}
