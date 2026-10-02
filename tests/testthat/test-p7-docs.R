@@ -173,3 +173,83 @@ test_that("npde(smooth = TRUE) adds the uniform jitter on [0, 1/nrep) and is rep
   set.seed(5)
   expect_identical(npde_run(d, smooth = TRUE)$npdeobs, res$npdeobs)
 })
+
+# ---- refcorrect(IDV_refcorr = TRUE): the corrected x, by hand ----------------
+
+# 8 individuals x 4 records, 6 replicates; the simulated and reference times
+# vary between replicates (a corrected x needs that), the PRED data sets hold
+# the predicted times.
+rcx_data <- function(times = c(1, 2, 4, 8), n_id = 8, nrep = 6) {
+  set.seed(20260601)
+  obs <- data.frame(
+    ID = rep(seq_len(n_id), each = length(times)),
+    TIME = rep(times, n_id)
+  )
+  n <- nrow(obs)
+  obs$PRED <- 10 * exp(-0.15 * obs$TIME) + 1
+  obs$DV <- obs$PRED * exp(rnorm(n, 0, 0.3))
+  make_sim <- function(tshift, scale) {
+    s <- obs[rep(seq_len(n), nrep), c("ID", "TIME", "PRED")]
+    s$TIME <- (s$TIME + tshift) * exp(rnorm(n * nrep, 0, 0.1))
+    s$PRED <- scale * 10 * exp(-0.15 * s$TIME) + 1
+    s$REP <- rep(seq_len(nrep), each = n)
+    s$REF <- rep(seq_len(n), nrep)
+    s$DV <- s$PRED * exp(rnorm(n * nrep, 0, 0.3))
+    s
+  }
+  sdata <- make_sim(0, 1)
+  refdata <- make_sim(0.5, 1.2)
+  pred_sim <- sdata
+  pred_sim$TIME <- sdata$TIME * 0.95
+  pred_ref <- refdata
+  pred_ref$TIME <- refdata$TIME * 1.1
+  list(obs = obs, sim = sdata, ref = refdata, pred_sim = pred_sim, pred_ref = pred_ref)
+}
+
+# The corrected x written out: the observed or simulated x is multiplied by
+# the ratio of the reference to the simulated predicted x, then its log is
+# rescaled by the ratio of the standard deviations (across replicates, by REF)
+# of the reference x and of the corrected simulated x, around the log of the
+# reference predicted x.
+rcx_by_hand <- function(d) {
+  lg <- function(x) ifelse(x < 1e-5, log(1e-4), log(x)) # as the package
+  n <- nrow(d$obs)
+  ratio <- ifelse(d$pred_ref$TIME < 1e-6 | d$pred_sim$TIME < 1e-6,
+    1, d$pred_ref$TIME / d$pred_sim$TIME
+  )
+  lnrpc <- lg(d$sim$TIME * ratio)
+  lnref <- lg(d$ref$TIME)
+  sd_ref <- ave(lnref, d$sim$REF, FUN = sd)
+  sd_rpc <- ave(lnrpc, d$sim$REF, FUN = sd)
+  centre <- lg(d$pred_ref$TIME)
+  sim_x <- exp(centre + (lnrpc - centre) * sd_ref / sd_rpc)
+  first <- d$sim$REP == 1
+  obs_lnrpc <- lg(d$obs$TIME * ratio[first])
+  obs_x <- exp(centre[first] + (obs_lnrpc - centre[first]) * sd_ref[first] / sd_rpc[first])
+  list(sim = sim_x, obs = obs_x)
+}
+
+test_that("refcorrect() and refcorrectCFB() with IDV_refcorr = TRUE set x to the corrected values", {
+  p7_quiet()
+  d <- rcx_data()
+  h <- rcx_by_hand(d)
+  vpc <- observed(d$obs, x = TIME, yobs = DV) %>%
+    simulated(d$sim, ysim = DV)
+  o1 <- refcorrect(
+    vpc,
+    refdata = d$ref, yref = DV, xref = TIME, ypred = PRED,
+    PRED_simdata = d$pred_sim, PRED_refdata = d$pred_ref, IDV_refcorr = TRUE
+  )
+  o2 <- refcorrectCFB(
+    vpc,
+    refdata = d$ref, yref = DV, xref = TIME,
+    PRED_simdata = d$pred_sim, PRED_refdata = d$pred_ref, lb = -1,
+    IDV_refcorr = TRUE
+  )
+  for (o in list(o1, o2)) {
+    expect_equal(o$sim$x, h$sim, tolerance = 1e-10)
+    expect_equal(o$obs$x, h$obs, tolerance = 1e-10)
+    # and they are not the uncorrected times
+    expect_gt(max(abs(o$sim$x - d$sim$TIME)), 0.1)
+  }
+})
