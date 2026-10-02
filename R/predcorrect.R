@@ -81,6 +81,20 @@ predcorrect.tidyvpcobj <- function(o, pred, data = o$data, log = FALSE, ...) {
 #' @title nopredcorrect
 #' @param o tidyvpcobj
 #' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
+#' @examples
+#' require(magrittr)
+#'
+#' obs <- obs_data[MDV == 0]
+#' sim <- sim_data[MDV == 0]
+#' obs$PRED <- sim[REP == 1, PRED]
+#'
+#' # Prediction correct, then switch the correction off again
+#' vpc <- observed(obs, x = TIME, yobs = DV) %>%
+#'   simulated(sim, ysim = DV) %>%
+#'   predcorrect(pred = PRED) %>%
+#'   nopredcorrect() %>%
+#'   binning(bin = NTIME) %>%
+#'   vpcstats()
 #' @export
 nopredcorrect <- function(o, ...) UseMethod("nopredcorrect")
 

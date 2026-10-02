@@ -20,3 +20,18 @@ No pred correction for Visual Predictive Check (VPC)
 \details{
 Optional function to use indicating no pred correction for VPC.
 }
+\examples{
+require(magrittr)
+
+obs <- obs_data[MDV == 0]
+sim <- sim_data[MDV == 0]
+obs$PRED <- sim[REP == 1, PRED]
+
+# Prediction correct, then switch the correction off again
+vpc <- observed(obs, x = TIME, yobs = DV) \%>\%
+  simulated(sim, ysim = DV) \%>\%
+  predcorrect(pred = PRED) \%>\%
+  nopredcorrect() \%>\%
+  binning(bin = NTIME) \%>\%
+  vpcstats()
+}

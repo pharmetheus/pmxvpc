@@ -16,3 +16,17 @@ applyPMXbins(vpc_obj, bins, strat_col = NULL)
 \description{
 Apply custom strata-specific or global bin centers to a pmxvpc object
 }
+\examples{
+require(magrittr)
+
+obs <- obs_data[MDV == 0]
+sim <- sim_data[MDV == 0]
+
+# Bin midpoints, e.g. the summary_stats of a PMXbins binning
+bins <- data.frame(bin_midpoint = c(0.5, 2, 6, 12, 24))
+
+vpc <- observed(obs, x = TIME, yobs = DV) \%>\%
+  simulated(sim, ysim = DV) \%>\%
+  applyPMXbins(bins) \%>\%
+  vpcstats()
+}

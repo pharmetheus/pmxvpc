@@ -177,6 +177,22 @@ Plot a VPC object.
 \details{
 Use ggplot2 graphics to plot and customize the appearance of VPC
 }
+\examples{
+require(magrittr)
+
+obs <- obs_data[MDV == 0]
+sim <- sim_data[MDV == 0]
+
+vpc <- observed(obs, x = TIME, yobs = DV) \%>\%
+  simulated(sim, ysim = DV) \%>\%
+  binning(bin = NTIME) \%>\%
+  vpcstats()
+
+vpcplot(vpc)
+
+# Log y-axis, observed points
+vpcplot(vpc, logy = TRUE, show.points = TRUE, xlab = "Time (h)")
+}
 \seealso{
 \code{ggplot}
 }

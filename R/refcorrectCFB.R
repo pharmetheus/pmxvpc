@@ -287,6 +287,19 @@ refcorrectCFB.tidyvpcobj <- function(o,
 #' @title norefcorrectCFB
 #' @param o tidyvpcobj
 #' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
+#' @examples
+#' require(magrittr)
+#'
+#' # Reference correct the change from baseline, then switch the correction off
+#' vpc <- observed(rc_obs, x = TIME, yobs = CFB) %>%
+#'   simulated(rc_sim, ysim = CFB) %>%
+#'   refcorrectCFB(
+#'     lb = -100, yref = CFB, xref = TIME, refdata = rc_ref,
+#'     PRED_simdata = rc_sim_pred, PRED_refdata = rc_ref_pred
+#'   ) %>%
+#'   norefcorrectCFB() %>%
+#'   binning(bin = TIME) %>%
+#'   vpcstats()
 #' @export
 norefcorrectCFB <- function(o, ...) UseMethod("norefcorrectCFB")
 

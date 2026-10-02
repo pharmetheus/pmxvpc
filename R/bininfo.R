@@ -20,6 +20,17 @@
 #' }
 #' In addition, if statification was performed, the stratification columns will
 #' be included as well.
+#' @examples
+#' require(magrittr)
+#'
+#' obs <- obs_data[MDV == 0]
+#' sim <- sim_data[MDV == 0]
+#'
+#' vpc <- observed(obs, x = TIME, yobs = DV) %>%
+#'   simulated(sim, ysim = DV) %>%
+#'   binning(bin = "eqcut", nbins = 6)
+#'
+#' bininfo(vpc)
 #' @export
 bininfo <- function(o, ...) UseMethod("bininfo")
 

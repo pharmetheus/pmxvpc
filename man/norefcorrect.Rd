@@ -20,3 +20,14 @@ No ref correction for Visual Predictive Check (VPC)
 \details{
 Optional function to use indicating no ref correction for VPC.
 }
+\examples{
+require(magrittr)
+
+# Reference correct, then switch the correction off again
+vpc <- observed(rc_obs, x = TIME, yobs = DV) \%>\%
+  simulated(rc_sim, ysim = DV) \%>\%
+  refcorrect(refdata = rc_ref, yref = DV, xref = TIME, ypred = PRED) \%>\%
+  norefcorrect() \%>\%
+  binning(bin = TIME) \%>\%
+  vpcstats()
+}

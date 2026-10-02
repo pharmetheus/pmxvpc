@@ -282,6 +282,16 @@ refcorrect.tidyvpcobj <- function(o,
 #' @title norefcorrect
 #' @param o tidyvpcobj
 #' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
+#' @examples
+#' require(magrittr)
+#'
+#' # Reference correct, then switch the correction off again
+#' vpc <- observed(rc_obs, x = TIME, yobs = DV) %>%
+#'   simulated(rc_sim, ysim = DV) %>%
+#'   refcorrect(refdata = rc_ref, yref = DV, xref = TIME, ypred = PRED) %>%
+#'   norefcorrect() %>%
+#'   binning(bin = TIME) %>%
+#'   vpcstats()
 #' @export
 norefcorrect <- function(o, ...) UseMethod("norefcorrect")
 

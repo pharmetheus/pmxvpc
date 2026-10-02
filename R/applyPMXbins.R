@@ -3,6 +3,19 @@
 #' @param vpc_obj The VPC object (post-stratify, if applicable)
 #' @param bins The output list from PMXbins::auto_binner, or a summary_stats dataframe
 #' @param strat_col The name of the column used for stratification as a string (e.g., "DOSENF"). Default is NULL for unstratified VPCs.
+#' @examples
+#' require(magrittr)
+#'
+#' obs <- obs_data[MDV == 0]
+#' sim <- sim_data[MDV == 0]
+#'
+#' # Bin midpoints, e.g. the summary_stats of a PMXbins binning
+#' bins <- data.frame(bin_midpoint = c(0.5, 2, 6, 12, 24))
+#'
+#' vpc <- observed(obs, x = TIME, yobs = DV) %>%
+#'   simulated(sim, ysim = DV) %>%
+#'   applyPMXbins(bins) %>%
+#'   vpcstats()
 #' @export
 applyPMXbins <- function(vpc_obj, bins, strat_col = NULL) {
   # 1. Safely extract the dataframe from the PMXbins object

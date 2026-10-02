@@ -20,3 +20,17 @@ No ref correction for Visual Predictive Check (VPC) for the change from baseline
 \details{
 Optional function to use indicating no ref correction for the change from baseline.
 }
+\examples{
+require(magrittr)
+
+# Reference correct the change from baseline, then switch the correction off
+vpc <- observed(rc_obs, x = TIME, yobs = CFB) \%>\%
+  simulated(rc_sim, ysim = CFB) \%>\%
+  refcorrectCFB(
+    lb = -100, yref = CFB, xref = TIME, refdata = rc_ref,
+    PRED_simdata = rc_sim_pred, PRED_refdata = rc_ref_pred
+  ) \%>\%
+  norefcorrectCFB() \%>\%
+  binning(bin = TIME) \%>\%
+  vpcstats()
+}

@@ -38,6 +38,22 @@
 #' @seealso \code{\link{observed}} \code{\link{simulated}}
 #'   \code{\link{censoring}} \code{\link{stratify}} \code{\link{binning}}
 #'   \code{\link{binless}} \code{\link{predcorrect}}
+#' @examples
+#' require(magrittr)
+#'
+#' obs <- obs_data[MDV == 0]
+#' sim <- sim_data[MDV == 0]
+#'
+#' vpc <- observed(obs, x = TIME, yobs = DV) %>%
+#'   simulated(sim, ysim = DV) %>%
+#'   binning(bin = NTIME) %>%
+#'   vpcstats()
+#'
+#' # One row per bin and percentile
+#' head(vpc$stats)
+#'
+#' # Other percentiles and confidence level
+#' vpc <- vpcstats(vpc, qpred = c(0.1, 0.5, 0.9), conf.level = 0.95)
 #' @export
 vpcstats <- function(o, ...) UseMethod("vpcstats")
 

@@ -46,3 +46,15 @@ Obtain information about the bins from a VPC object.
 \item \code{bininfo(tidyvpcobj)}: Method for \code{tidyvpcobj}.
 
 }}
+\examples{
+require(magrittr)
+
+obs <- obs_data[MDV == 0]
+sim <- sim_data[MDV == 0]
+
+vpc <- observed(obs, x = TIME, yobs = DV) \%>\%
+  simulated(sim, ysim = DV) \%>\%
+  binning(bin = "eqcut", nbins = 6)
+
+bininfo(vpc)
+}

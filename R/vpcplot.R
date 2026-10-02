@@ -108,6 +108,21 @@
 #'
 #' @seealso \code{ggplot}
 #'
+#' @examples
+#' require(magrittr)
+#'
+#' obs <- obs_data[MDV == 0]
+#' sim <- sim_data[MDV == 0]
+#'
+#' vpc <- observed(obs, x = TIME, yobs = DV) %>%
+#'   simulated(sim, ysim = DV) %>%
+#'   binning(bin = NTIME) %>%
+#'   vpcstats()
+#'
+#' vpcplot(vpc)
+#'
+#' # Log y-axis, observed points
+#' vpcplot(vpc, logy = TRUE, show.points = TRUE, xlab = "Time (h)")
 #' @export vpcplot
 #'
 
