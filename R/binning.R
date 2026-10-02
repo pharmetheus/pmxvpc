@@ -19,7 +19,10 @@
 #'   function is also accepted.
 #' @param centers Numeric vector of centers for binning. Use \code{bin = "centers"} if supplying centers
 #' @param breaks Numeric vector of breaks for binning. Use \code{bin = "breaks"} if supplying breaks
-#' @param nbins Whole number of at least 2 indicating the number of bins to use
+#' @param nbins Whole number of at least 2 indicating the number of bins to use.
+#'   To use a different number of bins per stratum, supply a \code{data.frame}
+#'   with the stratification variables and a column \code{nbins}, e.g.
+#'   \code{data.frame(GENDER = c("M", "F"), nbins = c(3, 5))}.
 #' @param altx  Unquoted variable name in observed data for alternative x-variable binning
 #' @param stratum List indicating the name of stratification variable and level if using different binning methods by strata
 #' @param by.strata Logical indicating whether binning should be performed by strata
@@ -121,7 +124,10 @@ binning.tidyvpcobj <- function(o,
 
   if (!missing(nbins)) {
     nbins <- rlang::eval_tidy(rlang::enquo(nbins), data)
-    .check_nbins_value(nbins)
+    # a data.frame (stratum columns + nbins) is validated by .check_nbins()
+    if (!is.data.frame(nbins)) {
+      .check_nbins_value(nbins)
+    }
     if (
       is.numeric(nbins) && !is.null(o$strat) && (length(nbins) == nrow(o$strat))
     ) {

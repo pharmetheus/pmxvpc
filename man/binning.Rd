@@ -42,7 +42,10 @@ function is also accepted.}
 
 \item{breaks}{Numeric vector of breaks for binning. Use \code{bin = "breaks"} if supplying breaks}
 
-\item{nbins}{Whole number of at least 2 indicating the number of bins to use}
+\item{nbins}{Whole number of at least 2 indicating the number of bins to use.
+To use a different number of bins per stratum, supply a \code{data.frame}
+with the stratification variables and a column \code{nbins}, e.g.
+\code{data.frame(GENDER = c("M", "F"), nbins = c(3, 5))}.}
 
 \item{altx}{Unquoted variable name in observed data for alternative x-variable binning}
 
