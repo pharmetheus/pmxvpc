@@ -28,7 +28,11 @@
 #'   See below examples. Only applicable to continuous VPC.
 #' @param span numeric between 0,1 specifying smoothing parameter for loess prediction corrected; if stratified,
 #'   one value for every stratum or one per stratum in the order of
-#'   \code{names(o$strat.split)}. Only applicable for a prediction corrected continuous VPC.
+#'   \code{names(o$strat.split)}. Only applicable for a prediction corrected
+#'   continuous VPC, and then \code{predcorrect()} must come before
+#'   \code{binless()}: \code{binless(span = )} on a VPC without prediction
+#'   correction is an error. Without \code{span}, \code{predcorrect()} can come
+#'   before or after \code{binless()}.
 #' @param sp list of smoothing parameters applied to \code{mgcv::gam()}. Elements of list must be in the same order as unique values of DV. If one or more stratification variables present,
 #' the order of sp should be specified as unique combination of strata + DV, in ascending order. See below examples. Only applicable for categorical VPC with \code{optimize = FALSE}.
 #' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.

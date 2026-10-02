@@ -479,7 +479,8 @@ vpcplot(vpc)
 After `predcorrect()`, `binless()` uses a LOESS fit of the prediction over the
 x-variable instead of the bin median, and the correction is the same
 `DV * lpred / pred` as for bins. `predcorrect()` can come before or after
-`binless()`, and the LOESS correction is always the one used. (The `loess.ypc`
+`binless()`, and the LOESS correction is always the one used, except with
+`span` (below): then `predcorrect()` must come first. (The `loess.ypc`
 argument of `binless()` is deprecated: it is not needed, and gives a warning.)
 
 The span of the LOESS fit is chosen automatically, by AICc, unless it is given

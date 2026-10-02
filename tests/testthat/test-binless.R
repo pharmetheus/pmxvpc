@@ -218,6 +218,39 @@ test_that("with optimize = FALSE no lambda is searched for, nor a LOESS span tha
   ))
 })
 
+test_that("a per-stratum span applies to the LOESS fit of its own stratum", {
+  d <- sim_small(nid = 40, times = c(0.5, 1, 2, 4, 8, 12), nrep = 3, jitter = TRUE)
+  od <- d$od
+  span <- c(A = 0.3, B = 0.9)
+  v <- observed(od, x = TIME, yobs = DV) %>%
+    simulated(d$sd, ysim = DV) %>%
+    stratify(~GRP) %>%
+    predcorrect(pred = PRED) %>%
+    binless(optimize = FALSE, lambda = c(2, 2, 2), span = unname(span)) %>%
+    vpcstats()
+  expect_identical(names(v$strat.split), names(span))
+  lp <- function(g, s) fitted(loess(PRED ~ TIME, data = od[GRP == g], span = s))
+  for (g in names(span)) {
+    i <- od$GRP == g
+    expect_equal(v$obs$l.ypc[i], od$DV[i] * lp(g, span[[g]]) / od$PRED[i], tolerance = 1e-10)
+  }
+  # not vacuous: stratum B's span changes its correction
+  expect_false(isTRUE(all.equal(lp("B", 0.9), lp("B", 0.3))))
+})
+
+test_that("span needs predcorrect() before binless(); without span, either order works", {
+  base <- observed(bl_obs(), x = TIME, yobs = DV) %>%
+    simulated(bl_sim(), ysim = DV)
+  expect_error(base %>% binless(span = 0.6), "use predcorrect\\(\\) before binless\\(\\)")
+  run <- function(o) {
+    suppressWarnings(vpcstats(o))$stats
+  }
+  expect_equal(
+    run(base %>% binless(optimize = FALSE, lambda = c(2, 2, 2)) %>% predcorrect(pred = PRED)),
+    run(base %>% predcorrect(pred = PRED) %>% binless(optimize = FALSE, lambda = c(2, 2, 2)))
+  )
+})
+
 # ---- user lambda with stratification (C13) ----------------------------------
 
 bl_strat <- function() {
