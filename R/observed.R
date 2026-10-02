@@ -14,7 +14,10 @@
 #' @param uloq number or numeric variable in data indicating the upper limit of
 #'   quantification. \code{blq}, \code{lloq}, \code{alq} and \code{uloq} are
 #'   the arguments of \code{\link{censoring}}, which describes their use;
-#'   declaring them here or there gives the same result.
+#'   declaring them here or there gives the same result. A finite
+#'   \code{lloq} (\code{uloq}) switches censoring on, and without \code{blq}
+#'   (\code{alq}) the records with \code{DV < lloq} (\code{DV > uloq}) are
+#'   flagged.
 #' @param logDV if \code{TRUE} DV and PRED values will be exponentiated in the
 #'   output. Default is \strong{FALSE}
 #' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.

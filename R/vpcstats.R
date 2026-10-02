@@ -429,8 +429,9 @@ vpcstats.tidyvpcobj <- function(o,
   # each simulated value is censored by its own value against the limit
   # of its observation row (PsN's rule).
   fl <- .censorFlags(obs, sim)
-  blqActive <- any(fl$obs.blq)
-  alqActive <- any(fl$obs.alq)
+  # (censoring is active as soon as a finite limit is declared, as in PsN)
+  blqActive <- any(fl$obs.blq) || any(is.finite(fl$obs.lloq))
+  alqActive <- any(fl$obs.alq) || any(is.finite(fl$obs.uloq))
 
   if (isTRUE(cor)) {
     # With correction, censored values are removed from the observed and

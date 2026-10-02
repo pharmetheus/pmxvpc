@@ -27,7 +27,7 @@
   # reported. With correction the censored values were left out of the fits
   # instead (.applyLoessCorrection()), and the corrected scale is not the
   # scale of the LLOQ.
-  maskObs <- !isTRUE(cor) && !is.null(obs$blq) && any(obs$blq)
+  maskObs <- !isTRUE(cor) && .lloqDeclared(obs)
   if (maskObs) {
     # obs.fits holds, per percentile, one fitted point per observation in
     # the order of the strata (.binlessGroups()); each point gets the LLOQ
@@ -75,7 +75,7 @@
     stats <- .blankCensored(stats, lloq = stats$lloq)
   }
 
-  if (!is.null(obs$blq) && any(obs$blq)) {
+  if (.lloqDeclared(obs) || (!is.null(obs$blq) && any(obs$blq))) {
     # setorder() and `:=` below must not reach the caller's tables.
     obs <- copy(obs)
     sim <- copy(sim)
@@ -629,7 +629,7 @@ binlessfit <- function(o,
   # of the fits, as in PsN (-predcorr with -lloq/-uloq) and in a binned
   # VPC: each simulated value is censored by its own value against the
   # limit of its observation row.
-  if (.isCensored(o$obs)) {
+  if (.censoringActive(o$obs)) {
     fl <- .censorFlags(o$obs, o$sim)
     o$obs[fl$obs.blq | fl$obs.alq, l.ypc := NA]
     o$sim[(fl$sim.blq | fl$sim.alq) %in% TRUE, l.ypc := NA]

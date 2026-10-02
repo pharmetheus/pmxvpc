@@ -17,13 +17,16 @@ censoring(o, ...)
 \item{blq}{logical variable, evaluated in the observed data, flagging the
 observed records below the limit of quantification, e.g. \code{blq = DV <
 10} or \code{blq = DV < LLOQ}. A flag column such as \code{blq = CENS ==
-1} works as well.}
+1} works as well. When \code{blq} is not given but \code{lloq} is, the
+observed records with \code{DV < lloq} are flagged (PsN's rule).}
 
 \item{lloq}{the lower limit of quantification: a number (e.g. \code{lloq =
 10}) or a column of the observed data (e.g. \code{lloq = LLOQ}), which
 allows a limit that varies, for example by study.}
 
-\item{alq}{logical variable indicating above limit of quantification}
+\item{alq}{logical variable indicating above limit of quantification. When
+\code{alq} is not given but \code{uloq} is, the observed records with
+\code{DV > uloq} are flagged.}
 
 \item{uloq}{number or numeric variable in data indicating the upper limit of
 quantification}
@@ -45,7 +48,11 @@ Specify censoring variables or censoring value for VPC using this function
 
 Censoring can be declared here or through the same arguments of
   \code{\link{observed}}; the two are equivalent. The flags \code{blq} and
-  \code{alq} apply to the observed records. A simulated value is censored
+  \code{alq} apply to the observed records. Declaring a finite \code{lloq}
+  (\code{uloq}) switches censoring on, whether or not an observed record
+  is below it (PsN does the same with \code{-lloq}/\code{-uloq}): the
+  simulated values below it are censored, the percentiles at or below it are
+  not reported, and \code{pctblq} (\code{pctalq}) is returned. A simulated value is censored
   by its own value: below the \code{lloq} (above the \code{uloq}) of its
   observation row. The simulated data therefore need no flag or limit
   column of their own.

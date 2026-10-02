@@ -19,6 +19,20 @@ update.tidyvpcobj <- function(object, ...) {
   ret
 }
 
+# A finite limit has been declared (censoring()/observed()), whether or not
+# an observed record is flagged as censored.
+.lloqDeclared <- function(obs) {
+  !is.null(obs$lloq) && any(is.finite(obs$lloq))
+}
+.uloqDeclared <- function(obs) {
+  !is.null(obs$uloq) && any(is.finite(obs$uloq))
+}
+
+# Censoring rules apply: a record is flagged, or a limit is declared.
+.censoringActive <- function(obs) {
+  .isCensored(obs) || .lloqDeclared(obs) || .uloqDeclared(obs)
+}
+
 # Function to calculate SD for dependent variables at each independent variable bin:
 sdX <- function(data, y, by) {
   data %>%

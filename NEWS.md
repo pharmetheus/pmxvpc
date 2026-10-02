@@ -42,6 +42,12 @@ percentiles at or below the LLOQ are not reported.
 - With prediction correction, each simulated value is censored by its own value
   against the limit, as in PsN, and censoring declared in `observed()` works
   exactly like `censoring()`.
+- Declaring an LLOQ (ULOQ) switches censoring on, as in PsN. Before, it took at
+  least one flagged observed record: with none, simulated percentiles at or
+  below the LLOQ were reported, `pctblq` was missing, binless prediction
+  correction kept the simulated values below the LLOQ, and `observed(lloq = )`
+  without `blq` did nothing. Without `blq`, records with `DV < lloq` are
+  flagged (likewise `alq` and `uloq`).
 - With prediction correction and BLQ + ALQ censoring, the simulated ALQ flags
   stay with their own records; they were misaligned by up to 19%.
 - With prediction correction and ALQ-only censoring, the simulated intervals

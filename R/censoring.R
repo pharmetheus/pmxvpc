@@ -7,18 +7,25 @@
 #' @param blq logical variable, evaluated in the observed data, flagging the
 #'   observed records below the limit of quantification, e.g. \code{blq = DV <
 #'   10} or \code{blq = DV < LLOQ}. A flag column such as \code{blq = CENS ==
-#'   1} works as well.
+#'   1} works as well. When \code{blq} is not given but \code{lloq} is, the
+#'   observed records with \code{DV < lloq} are flagged (PsN's rule).
 #' @param lloq the lower limit of quantification: a number (e.g. \code{lloq =
 #'   10}) or a column of the observed data (e.g. \code{lloq = LLOQ}), which
 #'   allows a limit that varies, for example by study.
-#' @param alq logical variable indicating above limit of quantification
+#' @param alq logical variable indicating above limit of quantification. When
+#'   \code{alq} is not given but \code{uloq} is, the observed records with
+#'   \code{DV > uloq} are flagged.
 #' @param uloq number or numeric variable in data indicating the upper limit of
 #'   quantification
 #' @param data observed data supplied in \code{observed()} function
 #' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
 #' @details Censoring can be declared here or through the same arguments of
 #'   \code{\link{observed}}; the two are equivalent. The flags \code{blq} and
-#'   \code{alq} apply to the observed records. A simulated value is censored
+#'   \code{alq} apply to the observed records. Declaring a finite \code{lloq}
+#'   (\code{uloq}) switches censoring on, whether or not an observed record
+#'   is below it (PsN does the same with \code{-lloq}/\code{-uloq}): the
+#'   simulated values below it are censored, the percentiles at or below it are
+#'   not reported, and \code{pctblq} (\code{pctalq}) is returned. A simulated value is censored
 #'   by its own value: below the \code{lloq} (above the \code{uloq}) of its
 #'   observation row. The simulated data therefore need no flag or limit
 #'   column of their own.
@@ -81,10 +88,27 @@ censoring <- function(o, ...) UseMethod("censoring")
 #' @export
 censoring.tidyvpcobj <- function(o, blq, lloq, alq, uloq, data = o$data, ...) {
   rlang::check_dots_empty()
+  # A flag that was not given, and was derived from its limit earlier, is
+  # derived again, from the new limit.
+  deriveBlq <- missing(blq) && (is.null(o$obs$blq) || isTRUE(o$blq.derived))
+  deriveAlq <- missing(alq) && (is.null(o$obs$alq) || isTRUE(o$alq.derived))
   blq <- if (missing(blq)) o$obs$blq else rlang::eval_tidy(rlang::enquo(blq), data)
   lloq <- if (missing(lloq)) o$obs$lloq else rlang::eval_tidy(rlang::enquo(lloq), data)
   alq <- if (missing(alq)) o$obs$alq else rlang::eval_tidy(rlang::enquo(alq), data)
   uloq <- if (missing(uloq)) o$obs$uloq else rlang::eval_tidy(rlang::enquo(uloq), data)
+
+  # Without a flag, an observed value is censored when it is below the LLOQ
+  # (above the ULOQ), as in PsN.
+  if (deriveBlq) {
+    blq <- if (is.numeric(lloq) && any(is.finite(lloq))) {
+      (o$obs$y < lloq) %in% TRUE
+    }
+  }
+  if (deriveAlq) {
+    alq <- if (is.numeric(uloq) && any(is.finite(uloq))) {
+      (o$obs$y > uloq) %in% TRUE
+    }
+  }
 
   if (is.null(blq)) {
     blq <- FALSE
@@ -151,7 +175,7 @@ censoring.tidyvpcobj <- function(o, blq, lloq, alq, uloq, data = o$data, ...) {
   o$obs[, alq := rep(.alq, len = .N)]
   o$obs[, uloq := rep(.uloq, len = .N)]
 
-  update(o, censoring = TRUE)
+  update(o, censoring = TRUE, blq.derived = deriveBlq, alq.derived = deriveAlq)
 }
 
 # Censoring flags for vpcstats(), one per row. The observed flags are those

@@ -313,6 +313,11 @@ arguments are
 vary by observation, for instance by study. Their length must be 1 or the
 number of observations.
 
+As in PsN, declaring a limit switches censoring on, also when no observed value
+is below it: the simulated values below the limit are still censored, and the
+percentiles at or below it are not reported. Without `blq`, the observations
+with `DV < lloq` are flagged, and likewise `DV > uloq` without `alq`.
+
 The data have a concentration time course that falls to about 0.1 after 12
 hours. To show censoring, give Study A an LLOQ of 2 and Study B an LLOQ of 1.
 

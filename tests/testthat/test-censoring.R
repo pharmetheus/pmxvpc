@@ -85,3 +85,95 @@ test_that("without correction, a limit that varies within a bin blanks at the st
   # Observed (-Inf, 4, 6, 8): q0.5 = 5, q0.95 = 6 + 0.85 * 2 = 7.7.
   expect_equal(res$stats$y, c(NA, 5, 7.7))
 })
+
+# ---- A declared limit switches censoring on ---------------------------------
+
+test_that("a declared LLOQ censors the simulated percentiles when no observed value is BLQ", {
+  # One bin. Every observed value is above the LLOQ (5); the replicates are
+  # identical: 1, 2, 6, 8, so 2 of 4 simulated values are BLQ.
+  #   q0.05 = 1 + 0.15 * 1 = 1.15, q0.5 = (2 + 6) / 2 = 4, q0.95 = 6 + 0.85 * 2 = 7.7
+  # The first two are at or below the LLOQ and are not reported.
+  obs <- data.table::data.table(TIME = 1, DV = c(10, 11, 12, 13))
+  sim <- data.table::data.table(REP = rep(1:3, each = 4), TIME = 1, DV = rep(c(1, 2, 6, 8), 3))
+  res <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(sim, ysim = DV) %>%
+    censoring(lloq = 5) %>%
+    binning(bin = TIME) %>%
+    vpcstats()
+  expect_equal(res$stats$md, c(NA, NA, 7.7))
+  expect_equal(res$stats$lo, c(NA, NA, 7.7))
+  # Observed 10, 11, 12, 13 are not BLQ and are reported.
+  expect_equal(res$stats$y, c(10.15, 11.5, 12.85))
+  # The percentage of BLQ values: none observed, 2 of 4 simulated.
+  expect_false(is.null(res$pctblq))
+  expect_equal(res$pctblq$y, 0)
+  expect_equal(res$pctblq$md, 50)
+})
+
+test_that("a declared LLOQ in observed() and in censoring() give the same, and the BLQ flag is derived as DV < LLOQ", {
+  obs <- data.table::data.table(TIME = 1, DV = c(4, 10, 11, 12))
+  sim <- data.table::data.table(REP = rep(1:3, each = 4), TIME = 1, DV = rep(c(1, 2, 6, 8), 3))
+  a <- observed(obs, x = TIME, yobs = DV, lloq = 5)
+  b <- observed(obs, x = TIME, yobs = DV) %>% censoring(lloq = 5)
+  expect_equal(a$obs$blq, c(TRUE, FALSE, FALSE, FALSE))
+  expect_equal(b$obs$blq, c(TRUE, FALSE, FALSE, FALSE))
+  # an explicit flag is kept as given
+  c1 <- observed(obs, x = TIME, yobs = DV, blq = c(FALSE, FALSE, FALSE, FALSE), lloq = 5)
+  expect_equal(c1$obs$blq, rep(FALSE, 4))
+  # the same statistics through both routes
+  sa <- a %>%
+    simulated(sim, ysim = DV) %>%
+    binning(bin = TIME) %>%
+    vpcstats()
+  sb <- b %>%
+    simulated(sim, ysim = DV) %>%
+    binning(bin = TIME) %>%
+    vpcstats()
+  sc <- observed(obs, x = TIME, yobs = DV, blq = DV < 5, lloq = 5) %>%
+    simulated(sim, ysim = DV) %>%
+    binning(bin = TIME) %>%
+    vpcstats()
+  expect_equal(sa$stats, sc$stats)
+  expect_equal(sb$stats, sc$stats)
+  expect_equal(sa$pctblq, sc$pctblq)
+  # One of the four observed values is BLQ (4 < 5): 25 percent.
+  expect_equal(sa$pctblq$y, 25)
+  # Not a no-op: without the limit, the simulated q0.05 (1.15) is reported.
+  s0 <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(sim, ysim = DV) %>%
+    binning(bin = TIME) %>%
+    vpcstats()
+  expect_equal(s0$stats$lo[1], 1.15)
+  expect_true(is.na(sa$stats$lo[1]))
+})
+
+test_that("a declared LLOQ with no observed BLQ censors the simulated values under pc, binned and binless", {
+  d <- sim_small(nid = 20, times = c(1, 2, 4, 8), nrep = 6, jitter = TRUE)
+  od <- d$od
+  sd <- d$sd
+  # An LLOQ below every observed value, with some simulated values below it.
+  L <- min(od$DV) - 0.01
+  sd[sample(.N, 40), DV := L * 0.5]
+  expect_equal(sum(od$DV < L), 0)
+  expect_gt(sum(sd$DV < L), 0)
+  base <- function() {
+    observed(od, x = TIME, yobs = DV) %>%
+      simulated(sd, ysim = DV) %>%
+      censoring(lloq = L) %>%
+      predcorrect(pred = PRED)
+  }
+  # Binless: the simulated values below the LLOQ are left out of the fits (NA
+  # corrected value), as they are in a binned VPC.
+  a <- base() %>%
+    binless(optimize = FALSE, lambda = c(2, 2, 2), span = 0.7) %>%
+    vpcstats()
+  expect_equal(is.na(a$sim$l.ypc), sd$DV < L)
+  expect_false(is.null(a$pctblq))
+  # Binned
+  b <- base() %>%
+    binning(bin = TIME, nbins = 4) %>%
+    vpcstats()
+  expect_false(is.null(b$pctblq))
+  expect_true(all(b$pctblq$y == 0))
+  expect_true(any(b$pctblq$hi > 0))
+})
