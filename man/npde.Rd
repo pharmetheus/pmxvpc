@@ -25,6 +25,15 @@ originate from the same individual. Evaluated in the \code{data.frame}
 \description{
 Normalized Prediction Distribution Errors
 }
+\details{
+The decorrelation (\code{ewres}, \code{npde}) of the observations
+  of an individual uses the Cholesky factor of their covariance across the
+  replicates, in the order in which the records are supplied, so the
+  decorrelated values depend on that order. Supply the data sorted by ID and
+  then by time (\code{x}, if given in \code{observed()}); a warning is given
+  when the records of an ID are clearly not in increasing order of \code{x}. The decorrelation also needs more
+  replicates than there are observations for any individual.
+}
 \examples{
 \donttest{
 require(magrittr)
