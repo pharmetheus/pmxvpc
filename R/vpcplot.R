@@ -503,10 +503,17 @@ vpcplot.tidyvpcobj <- function(x,
     g <- g + .vpcplot_points_layer(vpc, color.points)
   }
 
-  g <- .vpcplot_stat_scales(g, leg, vpc$conf.level)
+  has.outliers <- PI.identify.outlier && any(myData$outLier != "good")
+  # Name the shape levels drawn: ggplot2 < 3.4.0 would otherwise show every
+  # named value of the manual scale, unused ones included.
+  shape.breaks <- c(
+    if (show.points) "Observation",
+    if (has.outliers) "Outlier"
+  )
+  g <- .vpcplot_stat_scales(g, leg, vpc$conf.level, shape.breaks)
   .vpcplot_stat_guides(
     g, PI.identify.outlier, show.points, color.points, color.obs.stat,
-    has.outliers = PI.identify.outlier && any(myData$outLier != "good")
+    has.outliers = has.outliers
   )
 }
 
@@ -552,7 +559,8 @@ vpcplot.tidyvpcobj <- function(x,
 }
 
 # The manual scales that make up the legend of the bands and percentiles.
-.vpcplot_stat_scales <- function(g, leg, conf.level) {
+.vpcplot_stat_scales <- function(g, leg, conf.level,
+                                 shape.breaks = names(leg$myShape)) {
   g +
     ggplot2::scale_fill_manual(
       name = sprintf(leg$fillTitle, 100 * conf.level),
@@ -574,7 +582,8 @@ vpcplot.tidyvpcobj <- function(x,
     ) +
     ggplot2::scale_shape_manual(
       name = NULL,
-      values = leg$myShape
+      values = leg$myShape,
+      breaks = shape.breaks
     )
 }
 

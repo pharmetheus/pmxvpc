@@ -54,7 +54,7 @@ npde <- function(o, ...) UseMethod("npde")
 #' @export
 npde.tidyvpcobj <- function(o, id, data = o$data, smooth = FALSE, ...) {
   rlang::check_dots_empty()
-  rn <- y <- iter <- V1 <- NULL
+  rn <- y <- iter <- V1 <- x <- NULL
 
   if (missing(id)) {
     id <- o$id
@@ -75,7 +75,7 @@ npde.tidyvpcobj <- function(o, id, data = o$data, smooth = FALSE, ...) {
     # the actual time within a nominal time order, are fine.
     unsorted <- xid[
       ,
-      .(V1 = .N >= 3 &&
+      list(V1 = .N >= 3 &&
         suppressWarnings(
           stats::cor(seq_len(.N), x, method = "spearman", use = "complete.obs")
         ) < 0.9),
