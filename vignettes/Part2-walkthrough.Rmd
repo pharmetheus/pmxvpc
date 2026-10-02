@@ -218,6 +218,9 @@ ggplot(obs, aes(x = TIME, y = DV)) +
 the plot (the median, `"xmedian"`, by default). `bininfo()` works on an object
 before or after `vpcstats()`.
 
+Every method, its arguments and how to choose are in
+[3. Deep dive: binning methods](Part3-deep-dive-binning.html).
+
 ```{r bininfo}
 vpc <- observed(obs, x = TIME, yobs = DV) %>%
   simulated(sim, ysim = DV) %>%

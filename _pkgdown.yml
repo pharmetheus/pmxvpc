@@ -23,6 +23,7 @@ articles:
 - title: Deep dives
   navbar: Deep dives
   contents:
+  - Part3-deep-dive-binning
   - Part3-deep-dive-rcVPC
 reference:
 - title: Workflow
