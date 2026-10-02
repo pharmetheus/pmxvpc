@@ -31,8 +31,8 @@ pc_span <- 0.6
 
 test_that("current output: predcorrect + binning, normal scale", {
   d <- pc_data()
-  vpc <- observed(d$obs, x = TIME, y = DV)
-  vpc <- simulated(vpc, d$sim, y = DV)
+  vpc <- observed(d$obs, x = TIME, yobs = DV)
+  vpc <- simulated(vpc, d$sim, ysim = DV)
   vpc <- binning(vpc, bin = NTIME)
   vpc <- predcorrect(vpc, pred = PRED)
   vpc <- suppressWarnings(vpcstats(vpc))
@@ -45,8 +45,8 @@ test_that("current output: predcorrect + binning, normal scale", {
 
 test_that("current output: predcorrect + binning, log scale", {
   d <- pc_data()
-  vpc <- observed(d$obs, x = TIME, y = DV)
-  vpc <- simulated(vpc, d$sim, y = DV)
+  vpc <- observed(d$obs, x = TIME, yobs = DV)
+  vpc <- simulated(vpc, d$sim, ysim = DV)
   vpc <- binning(vpc, bin = NTIME)
   vpc <- predcorrect(vpc, pred = PRED, log = TRUE)
   vpc <- suppressWarnings(vpcstats(vpc))
@@ -59,8 +59,8 @@ test_that("current output: predcorrect + binning, log scale", {
 
 test_that("current output: predcorrect + binless, normal scale", {
   d <- pc_data()
-  vpc <- observed(d$obs, x = TIME, y = DV)
-  vpc <- simulated(vpc, d$sim, y = DV)
+  vpc <- observed(d$obs, x = TIME, yobs = DV)
+  vpc <- simulated(vpc, d$sim, ysim = DV)
   vpc <- predcorrect(vpc, pred = PRED)
   vpc <- binless(
     vpc,
@@ -76,8 +76,8 @@ test_that("current output: predcorrect + binless, normal scale", {
 
 test_that("current output: predcorrect + binless, log scale", {
   d <- pc_data()
-  vpc <- observed(d$obs, x = TIME, y = DV)
-  vpc <- simulated(vpc, d$sim, y = DV)
+  vpc <- observed(d$obs, x = TIME, yobs = DV)
+  vpc <- simulated(vpc, d$sim, ysim = DV)
   vpc <- predcorrect(vpc, pred = PRED, log = TRUE)
   vpc <- binless(
     vpc,

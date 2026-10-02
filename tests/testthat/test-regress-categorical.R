@@ -23,8 +23,8 @@ cat_data <- function(nrep = 20) {
 
 test_that("current output: categorical binning with non-default conf.level and quantile.type", {
   d <- cat_data()
-  vpc <- observed(d$obs, x = agemonths, y = zlencat)
-  vpc <- simulated(vpc, d$sim, y = DV)
+  vpc <- observed(d$obs, x = agemonths, yobs = zlencat)
+  vpc <- simulated(vpc, d$sim, ysim = DV)
   vpc <- binning(vpc, bin = round(agemonths, 0))
   vpc <- vpcstats(vpc, vpc.type = "categorical", conf.level = 0.8, quantile.type = 6)
 
@@ -38,8 +38,8 @@ test_that("current output: categorical binning with non-default conf.level and q
 
 test_that("current output: categorical binning with ntile bins", {
   d <- cat_data()
-  vpc <- observed(d$obs, x = agemonths, y = zlencat)
-  vpc <- simulated(vpc, d$sim, y = DV)
+  vpc <- observed(d$obs, x = agemonths, yobs = zlencat)
+  vpc <- simulated(vpc, d$sim, ysim = DV)
   vpc <- binning(vpc, bin = "ntile", nbins = 6)
   vpc <- vpcstats(vpc, vpc.type = "categorical")
 
@@ -58,8 +58,8 @@ test_that("current output: categorical binning with ntile bins", {
 test_that("current output: categorical stratified binning, two strata and a subset of replicates", {
   d <- cat_data(nrep = 10)
   d$obs[, AGEGRP := ifelse(agemonths < 12, "young", "old")]
-  vpc <- observed(d$obs, x = agemonths, y = zlencat)
-  vpc <- simulated(vpc, d$sim, y = DV)
+  vpc <- observed(d$obs, x = agemonths, yobs = zlencat)
+  vpc <- simulated(vpc, d$sim, ysim = DV)
   vpc <- stratify(vpc, ~ Country_ID_code + AGEGRP)
   vpc <- binning(vpc, bin = "ntile", nbins = 3)
   vpc <- suppressWarnings(vpcstats(vpc, vpc.type = "categorical", conf.level = 0.95))
@@ -78,8 +78,8 @@ test_that("current output: categorical stratified binning, two strata and a subs
 
 test_that("current output: categorical stats column and level naming", {
   d <- cat_data(nrep = 5)
-  vpc <- observed(d$obs, x = agemonths, y = zlencat)
-  vpc <- simulated(vpc, d$sim, y = DV)
+  vpc <- observed(d$obs, x = agemonths, yobs = zlencat)
+  vpc <- simulated(vpc, d$sim, ysim = DV)
   vpc <- binning(vpc, bin = round(agemonths, 0))
   vpc <- vpcstats(vpc, vpc.type = "categorical")
 

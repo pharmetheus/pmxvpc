@@ -51,8 +51,8 @@ test_that("known bug B1: npde() numbers the replicates 1..nrep in the order of t
 
   # (npde() gives no warning here.)
   res <-
-    observed(obs, x = NULL, y = DV) %>%
-    simulated(sim, y = DV) %>%
+    observed(obs, x = NULL, yobs = DV) %>%
+    simulated(sim, ysim = DV) %>%
     npde(id = ID)
 
 
@@ -94,8 +94,8 @@ test_that("known bug B2: predcorrect() before binning() corrects with the per-bi
 
   # Reference order: binning() then predcorrect(). This already works and
   # confirms the hand calculation.
-  binned_first <- observed(obs, x = TIME, y = DV) %>%
-    simulated(sim, y = DV) %>%
+  binned_first <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(sim, ysim = DV) %>%
     binning(bin = TIME) %>%
     predcorrect(pred = PRED) %>%
     vpcstats()
@@ -104,8 +104,8 @@ test_that("known bug B2: predcorrect() before binning() corrects with the per-bi
   expect_equal(binned_first$stats[qname == "q0.5", y], expected_median)
 
   # Order under test: predcorrect() then binning(). Must give the same.
-  pc_first <- observed(obs, x = TIME, y = DV) %>%
-    simulated(sim, y = DV) %>%
+  pc_first <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(sim, ysim = DV) %>%
     predcorrect(pred = PRED) %>%
     binning(bin = TIME) %>%
     vpcstats()
@@ -128,8 +128,8 @@ test_that("known bug B3: rows with PRED <= 0 get an NA correction and a warning 
     TIME = rep(obs$TIME, 2),
     DV = c(obs$DV, 2 * obs$DV)
   )
-  binned <- observed(obs, x = TIME, y = DV) %>%
-    simulated(sim, y = DV) %>%
+  binned <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(sim, ysim = DV) %>%
     binning(bin = TIME)
 
   # Median PRED in bin 1 is 5 whether or not the PRED <= 0 rows take part:
@@ -176,8 +176,8 @@ test_that("known bug B3: rows with PRED <= 0 get an NA correction and a warning 
   # recomputes the correction quietly, so the warning is collected over the
   # whole pipeline and there must be exactly one.
   lres <- collect_warnings(
-    observed(lobs, x = TIME, y = DV) %>%
-      simulated(lsim, y = DV) %>%
+    observed(lobs, x = TIME, yobs = DV) %>%
+      simulated(lsim, ysim = DV) %>%
       predcorrect(pred = PRED) %>%
       binless() %>%
       vpcstats()
@@ -204,7 +204,7 @@ test_that("a bad PRED is warned about once: by predcorrect(), not again by binni
     TIME = rep(obs$TIME, 3),
     DV = rep(obs$DV, 3) + rep(-1:1, each = 10) * rep((1:10) %% 3, 3)
   )
-  base <- observed(obs, x = TIME, y = DV) %>% simulated(sim, y = DV)
+  base <- observed(obs, x = TIME, yobs = DV) %>% simulated(sim, ysim = DV)
   n_pred_warnings <- function(expr) {
     w <- collect_warnings(expr)$warnings
     sum(grepl("PRED", w))
@@ -274,8 +274,8 @@ test_that("known bug B4: an ALQ-censored pcVPC leaves the binned object untouche
   #   bin 10: 1, 5, 8, Inf -> 1 + 0.15 * 4 = 1.6, 5 + 0.5 * 3 = 6.5, NA
   expected_y <- c(1.3, 4, NA, 1.6, 6.5, NA)
 
-  base <- observed(obs, x = TIME, y = DV) %>%
-    simulated(sim, y = DV) %>%
+  base <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(sim, ysim = DV) %>%
     censoring(alq = DV > ULOQ, uloq = ULOQ) %>%
     binning(bin = TIME)
 
@@ -298,8 +298,8 @@ test_that("known bug B4: an ALQ-censored pcVPC leaves the binned object untouche
   # With BLQ and ALQ censoring combined, the same two lines try to remove a
   # `blq` column that the BLQ block has already removed, and data.table warns
   # "Column 'blq' does not exist to remove" twice. Correct behaviour: no warning.
-  both <- observed(obs, x = TIME, y = DV) %>%
-    simulated(sim, y = DV) %>%
+  both <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(sim, ysim = DV) %>%
     censoring(blq = DV < LLOQ, lloq = LLOQ, alq = DV > ULOQ, uloq = ULOQ) %>%
     binning(bin = TIME) %>%
     predcorrect(pred = PRED)
@@ -319,8 +319,8 @@ test_that("known bug B5: binless() runs and corrects with the LOESS fit of PRED"
   )
   res <- tryCatch(
     suppressWarnings(
-      observed(lobs, x = TIME, y = DV) %>%
-        simulated(lsim, y = DV) %>%
+      observed(lobs, x = TIME, yobs = DV) %>%
+        simulated(lsim, ysim = DV) %>%
         predcorrect(pred = PRED) %>%
         binless() %>%
         vpcstats()

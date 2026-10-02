@@ -7,8 +7,8 @@ test_that("only.median and only.outer.pcnl each set the legend, and together the
   obs_data <- obs_data[MDV == 0]
   sim_data <- sim_data[MDV == 0]
 
-  vpc <- observed(obs_data, x = TIME, y = DV)
-  vpc <- simulated(vpc, sim_data, y = DV)
+  vpc <- observed(obs_data, x = TIME, yobs = DV)
+  vpc <- simulated(vpc, sim_data, ysim = DV)
   vpc <- stratify(vpc, ~ GENDER + STUDY)
   vpc <- binless(vpc)
   vpc <- suppressWarnings(vpcstats(vpc))

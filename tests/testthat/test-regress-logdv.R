@@ -23,8 +23,8 @@ logdv_data <- function(nrep = 10) {
 
 test_that("current output: logDV binning stats are exponentiated", {
   d <- logdv_data()
-  vpc <- observed(d$obs, x = TIME, y = LNDV, logDV = TRUE)
-  vpc <- simulated(vpc, d$sim, y = LNDV)
+  vpc <- observed(d$obs, x = TIME, yobs = LNDV, logDV = TRUE)
+  vpc <- simulated(vpc, d$sim, ysim = LNDV)
   vpc <- binning(vpc, bin = NTIME)
   vpc <- vpcstats(vpc)
 
@@ -38,8 +38,8 @@ test_that("current output: logDV binning stats are exponentiated", {
 
 test_that("current output: logDV = FALSE leaves binning stats on the log scale", {
   d <- logdv_data()
-  vpc <- observed(d$obs, x = TIME, y = LNDV, logDV = FALSE)
-  vpc <- simulated(vpc, d$sim, y = LNDV)
+  vpc <- observed(d$obs, x = TIME, yobs = LNDV, logDV = FALSE)
+  vpc <- simulated(vpc, d$sim, ysim = LNDV)
   vpc <- binning(vpc, bin = NTIME)
   vpc <- vpcstats(vpc)
 
@@ -53,8 +53,8 @@ test_that("current output: logDV = FALSE leaves binning stats on the log scale",
 
 test_that("current output: logDV stratified binning stats are exponentiated", {
   d <- logdv_data()
-  vpc <- observed(d$obs, x = TIME, y = LNDV, logDV = TRUE)
-  vpc <- simulated(vpc, d$sim, y = LNDV)
+  vpc <- observed(d$obs, x = TIME, yobs = LNDV, logDV = TRUE)
+  vpc <- simulated(vpc, d$sim, ysim = LNDV)
   vpc <- stratify(vpc, ~STUDY)
   vpc <- binning(vpc, bin = NTIME)
   vpc <- vpcstats(vpc, qpred = c(0.1, 0.5, 0.9), conf.level = 0.8)
@@ -68,8 +68,8 @@ test_that("current output: logDV stratified binning stats are exponentiated", {
 
 test_that("current output: logDV with log-scale prediction correction", {
   d <- logdv_data()
-  vpc <- observed(d$obs, x = TIME, y = LNDV, pred = LNPRED, logDV = TRUE)
-  vpc <- simulated(vpc, d$sim, y = LNDV)
+  vpc <- observed(d$obs, x = TIME, yobs = LNDV, pred = LNPRED, logDV = TRUE)
+  vpc <- simulated(vpc, d$sim, ysim = LNDV)
   vpc <- binning(vpc, bin = NTIME)
   vpc <- predcorrect(vpc, log = TRUE)
   vpc <- vpcstats(vpc)
@@ -88,8 +88,8 @@ test_that("current output: logDV with log-scale prediction correction", {
 
 test_that("current output: logDV binless stats are exponentiated", {
   d <- logdv_data(nrep = 5)
-  vpc <- observed(d$obs, x = TIME, y = LNDV, logDV = TRUE)
-  vpc <- simulated(vpc, d$sim, y = LNDV)
+  vpc <- observed(d$obs, x = TIME, yobs = LNDV, logDV = TRUE)
+  vpc <- simulated(vpc, d$sim, ysim = LNDV)
   vpc <- binless(vpc, optimize = FALSE, lambda = c(3, 5, 2))
   vpc <- suppressWarnings(vpcstats(vpc))
 

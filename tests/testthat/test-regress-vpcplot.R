@@ -68,8 +68,8 @@ plot_summary <- function(p) {
 test_that("current output: continuous binning", {
   obs_data <- make_obs()
   sim_data <- make_sim()
-  vpc <- observed(obs_data, x = TIME, y = DV) |>
-    simulated(sim_data, y = DV) |>
+  vpc <- observed(obs_data, x = TIME, yobs = DV) |>
+    simulated(sim_data, ysim = DV) |>
     binning(bin = NTIME) |>
     vpcstats()
   expect_snapshot_value(
@@ -82,8 +82,8 @@ test_that("current output: continuous binning", {
 test_that("current output: continuous binning with points and boundaries off", {
   obs_data <- make_obs()
   sim_data <- make_sim()
-  vpc <- observed(obs_data, x = TIME, y = DV) |>
-    simulated(sim_data, y = DV) |>
+  vpc <- observed(obs_data, x = TIME, yobs = DV) |>
+    simulated(sim_data, ysim = DV) |>
     binning(bin = NTIME) |>
     vpcstats()
   expect_snapshot_value(
@@ -97,8 +97,8 @@ test_that("current output: continuous binless with fixed lambda", {
   obs_data <- make_obs()
   sim_data <- make_sim()
   set.seed(1234)
-  vpc <- observed(obs_data, x = TIME, y = DV) |>
-    simulated(sim_data, y = DV) |>
+  vpc <- observed(obs_data, x = TIME, yobs = DV) |>
+    simulated(sim_data, ysim = DV) |>
     binless(optimize = FALSE, lambda = c(2, 4, 2)) |>
     vpcstats()
   expect_snapshot_value(
@@ -113,8 +113,8 @@ test_that("current output: continuous binless with corrections, censoring and ou
   sim_data <- make_sim()
   obs_data$LLOQ <- obs_data[, ifelse(STUDY == "Study A", 50, 25)]
   set.seed(1234)
-  vpc <- observed(obs_data, x = TIME, y = DV) |>
-    simulated(sim_data, y = DV) |>
+  vpc <- observed(obs_data, x = TIME, yobs = DV) |>
+    simulated(sim_data, ysim = DV) |>
     censoring(blq = DV < LLOQ, lloq = LLOQ) |>
     predcorrect(pred = PRED) |>
     binless(optimize = FALSE, lambda = c(2, 4, 2)) |>
@@ -144,8 +144,8 @@ test_that("current output: continuous binless with corrections, censoring and ou
 test_that("current output: stratified continuous plot is faceted", {
   obs_data <- make_obs()
   sim_data <- make_sim()
-  vpc <- observed(obs_data, x = TIME, y = DV) |>
-    simulated(sim_data, y = DV) |>
+  vpc <- observed(obs_data, x = TIME, yobs = DV) |>
+    simulated(sim_data, ysim = DV) |>
     stratify(~GENDER) |>
     binning(bin = NTIME) |>
     vpcstats()
@@ -166,8 +166,8 @@ test_that("current output: stratified continuous plot is faceted", {
 test_that("current output: only.median", {
   obs_data <- make_obs()
   sim_data <- make_sim()
-  vpc <- observed(obs_data, x = TIME, y = DV) |>
-    simulated(sim_data, y = DV) |>
+  vpc <- observed(obs_data, x = TIME, yobs = DV) |>
+    simulated(sim_data, ysim = DV) |>
     binning(bin = NTIME) |>
     vpcstats()
   expect_snapshot_value(
@@ -180,8 +180,8 @@ test_that("current output: only.median", {
 test_that("current output: only.outer.pcnl", {
   obs_data <- make_obs()
   sim_data <- make_sim()
-  vpc <- observed(obs_data, x = TIME, y = DV) |>
-    simulated(sim_data, y = DV) |>
+  vpc <- observed(obs_data, x = TIME, yobs = DV) |>
+    simulated(sim_data, ysim = DV) |>
     binning(bin = NTIME) |>
     vpcstats()
   expect_snapshot_value(
@@ -194,8 +194,8 @@ test_that("current output: only.outer.pcnl", {
 test_that("current output: only.median and only.outer.pcnl together is an error", {
   obs_data <- make_obs()
   sim_data <- make_sim()
-  vpc <- observed(obs_data, x = TIME, y = DV) |>
-    simulated(sim_data, y = DV) |>
+  vpc <- observed(obs_data, x = TIME, yobs = DV) |>
+    simulated(sim_data, ysim = DV) |>
     binning(bin = NTIME) |>
     vpcstats()
   expect_error(
@@ -207,8 +207,8 @@ test_that("current output: only.median and only.outer.pcnl together is an error"
 test_that("current output: prediction-corrected", {
   obs_data <- make_obs()
   sim_data <- make_sim()
-  vpc <- observed(obs_data, x = TIME, y = DV) |>
-    simulated(sim_data, y = DV) |>
+  vpc <- observed(obs_data, x = TIME, yobs = DV) |>
+    simulated(sim_data, ysim = DV) |>
     binning(bin = NTIME) |>
     predcorrect(pred = PRED) |>
     vpcstats()
@@ -223,8 +223,8 @@ test_that("current output: censored observations are left out of the points", {
   obs_data <- make_obs()
   sim_data <- make_sim()
   obs_data$LLOQ <- obs_data[, ifelse(STUDY == "Study A", 50, 25)]
-  vpc <- observed(obs_data, x = TIME, y = DV) |>
-    simulated(sim_data, y = DV) |>
+  vpc <- observed(obs_data, x = TIME, yobs = DV) |>
+    simulated(sim_data, ysim = DV) |>
     censoring(blq = DV < LLOQ, lloq = LLOQ) |>
     binning(bin = NTIME) |>
     vpcstats(qpred = c(0.1, 0.5, 0.9))
@@ -237,8 +237,8 @@ test_that("current output: censored observations are left out of the points", {
 
 test_that("current output: categorical with binning", {
   cat_data <- make_cat()
-  vpc <- observed(cat_data$obs, x = agemonths, y = zlencat) |>
-    simulated(cat_data$sim, y = DV) |>
+  vpc <- observed(cat_data$obs, x = agemonths, yobs = zlencat) |>
+    simulated(cat_data$sim, ysim = DV) |>
     binning(bin = round(agemonths, 0)) |>
     vpcstats(vpc.type = "categorical")
   expect_snapshot_value(

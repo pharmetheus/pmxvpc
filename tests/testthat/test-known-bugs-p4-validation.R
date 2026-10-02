@@ -2,11 +2,10 @@ testthat::local_edition(3)
 
 # Phase 4 known bugs, input validation and rule fixes: PL5, PL6, AE7, AE9,
 # AE10, BN1, BN2, BN3, BN5, BN7, BN8, BN9, PL8, PL9, RC1, RC5, RC6, RC7 and
-# GitHub issue 11. Each test asserts the CORRECT behaviour; until the fix the
-# expectation is wrapped in expect_known_bug().
+# GitHub issue 11. Each test asserts the CORRECT behaviour.
 #
-# Not tested here: the user-declared category levels (BN5/PL8), whose API is
-# designed in Phase 5.
+# The user-declared category levels (vpcstats(levels =)) are tested at the end
+# of this file.
 
 # Bundled observed data (observations only) and the first `nrep` replicates of
 # the bundled simulated data.
@@ -35,8 +34,7 @@ kv_try <- function(expr) {
 
 # Expect `expr` to raise an error whose message matches `regexp`. Unlike
 # testthat::expect_error() this is ONE expectation that fails (rather than
-# re-throwing) when the error has some other message, so that it can sit inside
-# expect_known_bug().
+# re-throwing) when the error has some other message.
 kv_expect_error <- function(expr, regexp) {
   cond <- tryCatch(
     {
@@ -509,8 +507,8 @@ test_that("known bug RC1: simulated npd and npde are ranks within the same obser
   )
   # (npde() gives no warning here.)
   res <-
-    observed(obs, x = NULL, y = DV) %>%
-    simulated(sim, y = DV) %>%
+    observed(obs, x = NULL, yobs = DV) %>%
+    simulated(sim, ysim = DV) %>%
     npde(id = ID)
 
 

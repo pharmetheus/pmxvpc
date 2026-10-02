@@ -70,8 +70,8 @@ Describe the data, bin on the nominal time and calculate the
 percentiles. `vpcstats()` runs the calculation.
 
 ``` r
-vpc <- observed(obs, x = TIME, y = DV) %>%
-  simulated(sim, y = DV) %>%
+vpc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
   binning(bin = NTIME) %>%
   vpcstats()
 ```

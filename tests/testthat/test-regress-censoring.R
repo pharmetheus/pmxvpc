@@ -16,7 +16,7 @@ make_censored_vpc <- function(blq = TRUE, alq = TRUE) {
   sim$LLOQ <- 10
   sim$ULOQ <- 110
 
-  vpc <- simulated(observed(obs, x = TIME, y = DV), sim, y = DV)
+  vpc <- simulated(observed(obs, x = TIME, yobs = DV), sim, ysim = DV)
   if (blq && alq) {
     vpc <- censoring(vpc, blq = DV < LLOQ, lloq = LLOQ, alq = DV > ULOQ, uloq = ULOQ)
   } else if (blq) {

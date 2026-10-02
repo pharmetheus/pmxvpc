@@ -288,7 +288,10 @@ test_that("binned VPC: simulated values are censored against the limit of their 
   # by hand: sim y = DV + 0.5 is below the record's limit in records
   # 1, 2, 4 (bin 1: 3 of 5) and 6, 7, 8 (bin 2: 3 of 5)
   simflag <- (d$obs$DV + 0.5) < d$obs$LLOQ
-  expect_equal(simflag, c(T, T, F, T, F, T, T, T, F, F))
+  expect_equal(
+    simflag,
+    c(TRUE, TRUE, FALSE, TRUE, FALSE, TRUE, TRUE, TRUE, FALSE, FALSE)
+  )
   hand <- as.numeric(tapply(simflag, d$obs$BIN, mean)) * 100
   pb <- v$pctblq[order(xbin)]
   expect_equal(pb$md, hand)

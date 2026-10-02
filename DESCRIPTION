@@ -54,7 +54,7 @@ Suggests:
     pmxdata,
     ggpubr,
     rmarkdown,
-    testthat (>= 3.0.0),
+    testthat (>= 3.1.5),
     withr
 LazyData: true
 Encoding: UTF-8

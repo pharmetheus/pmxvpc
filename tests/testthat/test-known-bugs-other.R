@@ -24,8 +24,8 @@ test_that("known bug C6: binless() chooses the smoothing parameter at the minimu
   # does, the chosen value must not be beaten by any point of a fine grid
   # over the interval.
   obs <- kb_obs()
-  vpc <- observed(obs, x = TIME, y = DV) %>%
-    simulated(kb_sim(), y = DV) %>%
+  vpc <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(kb_sim(), ysim = DV) %>%
     binless()
   vpc <- suppressWarnings(vpcstats(vpc))
   chosen <- vpc$llam.qpred
@@ -73,8 +73,8 @@ test_that("known bug C11: vpcstats() leaves the sim data of a BLQ-censored pcVPC
   sim <- kb_sim()
   obs$LLOQ <- 10
   sim$LLOQ <- 10
-  vpc <- observed(obs, x = TIME, y = DV) %>%
-    simulated(sim, y = DV) %>%
+  vpc <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(sim, ysim = DV) %>%
     censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
     binning(bin = NTIME) %>%
     predcorrect(pred = PRED)
@@ -94,8 +94,8 @@ test_that("known bug C11: vpcstats() leaves the sim data of a BLQ-censored pcVPC
 
 test_that("known bug C11: vpcstats() leaves the sim data of a binless LOESS pcVPC unchanged", {
   obs <- kb_obs()
-  vpc <- observed(obs, x = TIME, y = DV) %>%
-    simulated(kb_sim(), y = DV) %>%
+  vpc <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(kb_sim(), ysim = DV) %>%
     predcorrect(pred = PRED) %>%
     binless()
   before <- lapply(vpc[c("obs", "sim")], data.table::copy)
@@ -109,8 +109,8 @@ test_that("known bug C11: vpcstats() leaves the sim data of a binless LOESS pcVP
 })
 
 test_that("known bug C12: a stratified continuous vpcplot(facet = TRUE) builds with a panel column per stratum", {
-  vpc <- observed(kb_obs(), x = TIME, y = DV) %>%
-    simulated(kb_sim(), y = DV) %>%
+  vpc <- observed(kb_obs(), x = TIME, yobs = DV) %>%
+    simulated(kb_sim(), ysim = DV) %>%
     stratify(~GENDER) %>%
     binning(bin = NTIME) %>%
     vpcstats()
