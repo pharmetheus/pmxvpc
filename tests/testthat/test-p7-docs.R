@@ -320,3 +320,59 @@ test_that("binned VPC: simulated values are censored against the limit of their 
   st <- v$stats[qname == "q0.5"][order(xbin)]
   expect_equal(st$md, hand)
 })
+
+# ---- Unknown named arguments are an error in every function with `...` -------
+
+test_that("every exported function with `...` rejects an unknown named argument", {
+  p7_quiet()
+  d <- rcx_data()
+  d$obs$GRP <- rep(c("A", "B"), length.out = nrow(d$obs))
+  base <- observed(d$obs, x = TIME, yobs = DV, pred = PRED) %>%
+    simulated(d$sim, ysim = DV)
+  binned <- binning(base, bin = "eqcut", nbins = 3)
+  stats <- vpcstats(binned)
+  refc <- function(...) {
+    refcorrect(base,
+      refdata = d$ref, yref = DV, xref = TIME, ypred = PRED, ...
+    )
+  }
+  refcfb <- function(...) {
+    refcorrectCFB(base,
+      refdata = d$ref, yref = DV, xref = TIME,
+      PRED_simdata = d$pred_sim, PRED_refdata = d$pred_ref, lb = -1, ...
+    )
+  }
+
+  # Each entry runs the function with the extra arguments given in `...`.
+  calls <- list(
+    observed = function(...) observed(d$obs, x = TIME, yobs = DV, ...),
+    simulated = function(...) {
+      simulated(observed(d$obs, x = TIME, yobs = DV), d$sim, ysim = DV, ...)
+    },
+    censoring = function(...) censoring(base, blq = DV < 5, lloq = 5, ...),
+    stratify = function(...) stratify(base, ~GRP, ...),
+    binning = function(...) binning(base, bin = "eqcut", nbins = 3, ...),
+    binless = function(...) binless(base, optimize = FALSE, lambda = c(2, 2, 2), ...),
+    predcorrect = function(...) predcorrect(base, pred = PRED, ...),
+    nopredcorrect = function(...) nopredcorrect(predcorrect(base, pred = PRED), ...),
+    vpcstats = function(...) vpcstats(binned, ...),
+    bininfo = function(...) bininfo(binned, ...),
+    refcorrect = refc,
+    refcorrectCFB = refcfb,
+    norefcorrect = function(...) norefcorrect(refc(), ...),
+    norefcorrectCFB = function(...) norefcorrectCFB(refcfb(), ...),
+    npde = function(...) npde(base, id = ID, ...),
+    vpcplot = function(...) vpcplot(stats, ...)
+  )
+  expect_length(calls, 16)
+
+  for (nm in names(calls)) {
+    # control: the call itself is valid, so the error below is the argument's
+    expect_no_error(calls[[nm]]())
+    err <- tryCatch(calls[[nm]](foo = 1), error = function(e) e)
+    expect_true(inherits(err, "error"), info = paste(nm, "accepted foo = 1"))
+    if (inherits(err, "error")) {
+      expect_match(conditionMessage(err), "foo", info = nm)
+    }
+  }
+})
