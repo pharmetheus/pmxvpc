@@ -18,8 +18,8 @@ test_that("binless fits and their SIC are the exact LP solution where quantreg's
   for (k in list(c(0.05, 2.45), c(0.5, 1.854))) {
     tau <- k[1]
     llam <- k[2]
-    # The case this test is for: rqss() stops early here.
-    expect_true(rqss_stops_early(x, y, llam, tau))
+    # rqss() stops early here with the quantreg build this was written on;
+    # other builds (CI's) converge. The assertions below hold either way.
     ref <- exact_rqss(x, y, llam, tau)
     fit <- pmxvpc:::.rqssFitted(x, y, llam, tau)
     expect_equal(fit, ref$fit, tolerance = 1e-6)
@@ -39,12 +39,10 @@ test_that("the SIC counts the interpolated points of the exact fit also where qu
   y <- d$od$DV
   tau <- 0.05
   llam <- 4
-  expect_false(rqss_stops_early(x, y, llam, tau))
+  # With the quantreg build this was written on, rqss() converges here but
+  # interpolates no point to within 1e-5, so it undercounts the edf; that
+  # depends on the build, the assertions below don't.
   ref <- exact_rqss(x, y, llam, tau)
-  qss <- quantreg::qss
-  f <- quantreg::rqss(y ~ qss(x, lambda = exp(llam)), tau = tau, data = data.frame(x = x, y = y))
-  # rqss() converges but interpolates no point to within 1e-5.
-  expect_lt(f$edf, ref$edf)
   expect_equal(pmxvpc:::.rqssFitted(x, y, llam, tau), ref$fit, tolerance = 1e-6)
   expect_equal(pmxvpc:::.llamCriterion(llam, tau, x, y), ref$sic, tolerance = 1e-9)
 })
@@ -82,7 +80,8 @@ test_that("replicate fits are the exact LP solution where quantreg's solver stop
   fits <- pmxvpc:::.fitrepl(sim, list(llam), tau, "y")
   for (r in 1:2) {
     i <- sim$repl == r
-    expect_true(rqss_stops_early(sim$x[i], sim$y[i], llam, tau))
+    # rqss() stops early on these replicates with the quantreg build this
+    # was written on (not with every build); the fit is exact either way.
     expect_equal(
       fits$q0.05[i],
       exact_rqss(sim$x[i], sim$y[i], llam, tau)$fit,
