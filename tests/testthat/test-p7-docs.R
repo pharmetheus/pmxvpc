@@ -256,3 +256,67 @@ test_that("refcorrect() and refcorrectCFB() with IDV_refcorr = TRUE set x to the
     expect_gt(max(abs(o$sim$x - d$sim$TIME)), 0.1)
   }
 })
+
+# ---- Binned VPC: a limit that varies by record, for simulated censoring ------
+
+# 10 records, two bins of 5. The simulated value of a record is the same in
+# every replicate (the observed y + 0.5), so what is censored depends on the
+# record's own limit only.
+lq_data <- function(nrep = 3) {
+  obs <- data.table::data.table(
+    ID = 1:10, X = 1:10, DV = as.numeric(1:10), PRED = 1,
+    BIN = rep(1:2, each = 5),
+    LLOQ = c(2, 5, 2, 5, 2, 9, 9, 9, 2, 2)
+  )
+  sim <- data.table::rbindlist(lapply(seq_len(nrep), function(r) {
+    d <- data.table::copy(obs)
+    d[, REP := r]
+    d[, DV := DV + 0.5]
+    d
+  }))
+  list(obs = obs, sim = sim)
+}
+
+test_that("binned VPC: simulated values are censored against the limit of their own record (percent BLQ)", {
+  p7_quiet()
+  d <- lq_data()
+  v <- observed(d$obs, x = X, yobs = DV) %>%
+    simulated(d$sim, ysim = DV) %>%
+    censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
+    binning(bin = BIN) %>%
+    vpcstats()
+  # by hand: sim y = DV + 0.5 is below the record's limit in records
+  # 1, 2, 4 (bin 1: 3 of 5) and 6, 7, 8 (bin 2: 3 of 5)
+  simflag <- (d$obs$DV + 0.5) < d$obs$LLOQ
+  expect_equal(simflag, c(T, T, F, T, F, T, T, T, F, F))
+  hand <- as.numeric(tapply(simflag, d$obs$BIN, mean)) * 100
+  pb <- v$pctblq[order(xbin)]
+  expect_equal(pb$md, hand)
+  expect_equal(pb$lo, hand)
+  expect_equal(pb$hi, hand)
+  # observed side, for reference
+  obsflag <- d$obs$DV < d$obs$LLOQ
+  expect_equal(pb$y, as.numeric(tapply(obsflag, d$obs$BIN, mean)) * 100)
+})
+
+test_that("binned VPC: simulated values are censored against the limit of their own record (pcVPC)", {
+  p7_quiet()
+  d <- lq_data()
+  v <- observed(d$obs, x = X, yobs = DV, pred = PRED) %>%
+    simulated(d$sim, ysim = DV) %>%
+    censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
+    binning(bin = BIN) %>%
+    predcorrect(pred = PRED) %>%
+    vpcstats()
+  # With prediction correction the censored simulated values are removed; the
+  # median of the others is the simulated median (PRED is 1, so the
+  # correction is the identity)
+  keep <- !((d$obs$DV + 0.5) < d$obs$LLOQ)
+  hand <- vapply(1:2, function(b) {
+    i <- d$obs$BIN == b & keep
+    median((d$obs$DV + 0.5)[i])
+  }, numeric(1))
+  expect_equal(hand, c(4.5, 10)) # bin 1: 3.5, 5.5; bin 2: 9.5, 10.5
+  st <- v$stats[qname == "q0.5"][order(xbin)]
+  expect_equal(st$md, hand)
+})
