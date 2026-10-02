@@ -282,16 +282,17 @@ test_that("binless with prediction correction removes censored values before fit
 
   # Independent computation: censored observed values (DV < LLOQ) and
   # censored simulated values (each against its own row's LLOQ) are left out
-  # of the quantile smoothing spline fits.
+  # of the quantile smoothing spline fits; the fitted curves are evaluated at
+  # every x.
   qss <- quantreg::qss
   fit <- function(x, y, llam, tau) {
     ok <- !is.na(y)
-    out <- rep(NA_real_, length(y))
-    out[ok] <- suppressWarnings(fitted(quantreg::rqss(
+    f <- suppressWarnings(fitted(quantreg::rqss(
       y ~ qss(x, lambda = exp(llam)),
       tau = tau, data = data.frame(x = x[ok], y = y[ok])
     )))
-    out
+    # the curve is evaluated at every x, also where the value was left out
+    approx(x[ok], f, xout = x, rule = 2)$y
   }
   yobs <- ifelse(obs$DV < obs$LLOQ, NA, obs$DV)
   ysim <- ifelse(sim$DV < 6, NA, sim$DV)
@@ -300,6 +301,7 @@ test_that("binless with prediction correction removes censored values before fit
   for (q in seq_along(taus)) {
     sq <- s[s$qname == paste0("q", taus[q]), ]
     expect_equal(sq$x, obs$TIME)
+    expect_false(anyNA(sq$y))
     expect_equal(sq$y, fit(obs$TIME, yobs, lambda[q], taus[q]), tolerance = 1e-6)
     simfits <- vapply(seq_len(nrep), function(r) {
       i <- sim$REP == r
@@ -307,4 +309,108 @@ test_that("binless with prediction correction removes censored values before fit
     }, numeric(n))
     expect_equal(sq$md, apply(simfits, 1, median, na.rm = TRUE), tolerance = 1e-6)
   }
+})
+
+# ---- Censoring in a binless VPC ----------------------------------------------
+
+# Reference for a binless prediction corrected VPC with censoring, in base R and
+# quantreg: the censored values are left out of the FIT only, and each
+# replicate's fitted curve is then evaluated at every x of the group (the
+# qss fit is piecewise linear between the knots, so linear interpolation over
+# the fitted points is exact; outside the uncensored x range the end value is
+# used).
+.ref_curve_at_all_x <- function(x, y, llam, tau) {
+  ok <- !is.na(y)
+  qss <- quantreg::qss
+  f <- suppressWarnings(fitted(quantreg::rqss(
+    y ~ qss(x, lambda = exp(llam)),
+    tau = tau, data = data.frame(x = x[ok], y = y[ok])
+  )))
+  o <- order(x[ok])
+  approx(x[ok][o], f[o], xout = x, rule = 2, ties = mean)$y
+}
+
+test_that("binless pc with censoring: every fitted curve is evaluated at every x", {
+  d <- sim_small(nid = 30, times = c(0.5, 1, 2, 4, 8, 12), nrep = 12, jitter = TRUE)
+  od <- d$od
+  sd <- d$sd
+  nrep <- 12
+  L <- 30
+  llam <- c(2, 2, 2)
+  qp <- c(0.05, 0.5, 0.95)
+  v <- observed(od, x = TIME, yobs = DV) %>%
+    simulated(sd, ysim = DV) %>%
+    censoring(blq = DV < L, lloq = L) %>%
+    predcorrect(pred = PRED) %>%
+    binless(optimize = FALSE, lambda = llam, span = 0.5) %>%
+    vpcstats(qpred = qp)
+
+  # the data must contain censored records, or the test is vacuous
+  expect_gt(sum(od$DV < L), 10)
+
+  # Reference
+  lp <- fitted(loess(PRED ~ TIME, data = od, span = 0.5))
+  yo <- od$DV * lp / od$PRED
+  yo[od$DV < L] <- NA
+  ys <- sd$DV * rep(lp / od$PRED, nrep)
+  ys[sd$DV < L] <- NA
+  expect_gt(mean(is.na(ys)), 0.05)
+
+  for (k in seq_along(qp)) {
+    s <- v$stats[qname == paste0("q", qp[k])][match(od$TIME, x)]
+    # nothing is NA: not at the censored records and not anywhere else
+    expect_false(anyNA(s$y))
+    expect_false(anyNA(s$lo))
+    expect_false(anyNA(s$md))
+    expect_false(anyNA(s$hi))
+    # the observed curve
+    expect_equal(s$y, .ref_curve_at_all_x(od$TIME, yo, llam[k], qp[k]),
+      tolerance = binless_tol()
+    )
+    # the simulated interval: over all replicates, whether or not the
+    # replicate's own value at that x was censored
+    M <- sapply(seq_len(nrep), function(r) {
+      i <- sd$REP == r
+      .ref_curve_at_all_x(sd$TIME[i], ys[i], llam[k], qp[k])
+    })
+    ref <- t(apply(M, 1, quantile, c(0.05, 0.5, 0.95)))
+    expect_equal(s$lo, ref[, 1], tolerance = binless_tol())
+    expect_equal(s$md, ref[, 2], tolerance = binless_tol())
+    expect_equal(s$hi, ref[, 3], tolerance = binless_tol())
+  }
+})
+
+test_that("binless pc with censoring and stratification: no NA at censored records", {
+  d <- sim_small(nid = 40, times = c(1, 2, 4, 8, 12), nrep = 8, jitter = TRUE)
+  od <- d$od
+  sd <- d$sd
+  L <- 25
+  v <- observed(od, x = TIME, yobs = DV) %>%
+    simulated(sd, ysim = DV) %>%
+    censoring(blq = DV < L, lloq = L) %>%
+    stratify(~GRP) %>%
+    predcorrect(pred = PRED) %>%
+    binless(optimize = FALSE, lambda = c(2, 2, 2), span = 0.6) %>%
+    vpcstats()
+  expect_gt(sum(od$DV < L), 5)
+  expect_false(anyNA(v$stats[, .(y, lo, md, hi)]))
+  # every record of the data has a stats row in its stratum
+  expect_equal(nrow(v$stats), 3 * nrow(od))
+})
+
+test_that("binless without pc: censored records are still fitted and reported where above the LLOQ", {
+  d <- sim_small(nid = 30, times = c(0.5, 1, 2, 4, 8, 12), nrep = 8, jitter = TRUE)
+  od <- d$od
+  L <- 30
+  v <- observed(od, x = TIME, yobs = DV) %>%
+    simulated(d$sd, ysim = DV) %>%
+    censoring(blq = DV < L, lloq = L) %>%
+    binless(optimize = FALSE, lambda = c(2, 2, 2)) %>%
+    vpcstats()
+  s <- v$stats
+  expect_equal(nrow(s), 3 * nrow(od))
+  # the blanking rule: nothing at or below the LLOQ, something above it
+  expect_true(all(c(s$y, s$lo, s$md, s$hi) > L, na.rm = TRUE))
+  expect_true(any(is.na(s$y)))
+  expect_true(any(!is.na(s$y)))
 })

@@ -21,7 +21,9 @@ percentiles at or below the LLOQ are not reported.
   prediction correction. Before, without `loess.ypc = TRUE`, the result was
   uncorrected but labelled prediction corrected.
 - With prediction correction and censoring, censored values are left out of
-  the fits, as in `binning()` and PsN.
+  the fits, as in `binning()` and PsN. The fitted curves are still evaluated at
+  every x, so the observed curves have no gaps at censored records and each
+  simulated interval is taken over all replicates.
 - Stratified binless VPCs with BLQ compare each simulated value with its own
   record's LLOQ.
 

@@ -701,21 +701,28 @@ binlessfit <- function(o,
   }), qnames)
 }
 
-# Fitted values of the quantile smoothing spline of y on x at every row: rows
-# with a missing y get NA (fitted() of rqss() drops them, as rqss keeps no
-# na.action), as do all rows when fewer than two distinct x remain.
+# Fitted values of the quantile smoothing spline of y on x at every row. The
+# fit uses the rows with a non-missing y only (censored values are left out of
+# the fit); the fitted curve is then evaluated at every row, also at the x of
+# a row that was left out. The curve is piecewise linear between its knots,
+# which are the x of the rows used, so linear interpolation of the fitted
+# values is exact there; beyond the x range of the rows used the curve takes
+# its end value. All rows get NA when fewer than two distinct x remain.
 .rqssFitted <- function(x, y, llam, tau) {
   out <- rep(NA_real_, length(y))
   ok <- !is.na(y)
   if (length(unique(x[ok])) < 2) {
     return(out)
   }
-  out[ok] <- fitted(rqss(
+  fit <- fitted(rqss(
     y ~ qss(x, lambda = exp(llam)),
     tau = tau,
     data = data.frame(x = x[ok], y = y[ok])
   ))
-  out
+  if (all(ok)) {
+    return(fit)
+  }
+  stats::approx(x[ok], fit, xout = x, rule = 2, ties = mean)$y
 }
 
 # Below function used for fitting rqss
