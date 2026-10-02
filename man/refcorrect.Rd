@@ -90,6 +90,10 @@ on the same scale, as \code{xref}.
 Without \code{IDV_refcorr}, the independent variable of the observed and
 simulated data is left as it is and \code{xref} is not used.
 
+The independent variable must vary between the replicates (the correction
+divides by its standard deviation across them): it is an error if it is the
+same in every replicate, as a nominal time is.
+
 On the normal scale (\code{log = FALSE}) the variability correction takes
 the logarithm of the simulated and reference values, so a value that is
 zero or negative gives \code{NA} for all the records with the same

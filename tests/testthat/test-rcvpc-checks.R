@@ -227,3 +227,27 @@ test_that("refcorrectCFB() warns, with a count, about values at or below lb", {
   d$ref$DV[d$ref$REP == 2 & d$ref$REF == 7] <- -1
   expect_warning(rcc_run_cfb(d), "2 simulated or reference value")
 })
+
+test_that("IDV_refcorr = TRUE stops when the independent variable does not vary between replicates", {
+  const_time <- function(data) {
+    # the same TIME in every replicate (as in a nominal time variable)
+    data$TIME <- rep(data$TIME[data$REP == 1], times = max(data$REP))
+    data
+  }
+  d <- rcc_data()
+  # sanity: varying TIME is accepted
+  expect_error(rcc_run(d, idv = TRUE), NA)
+  # the reference IDV is the same in every replicate; or the corrected
+  # simulated IDV is (simulated TIME and both predictions are)
+  cases <- list(ref = "ref", sim = c("sim", "pred_sim", "pred_ref"))
+  for (case in names(cases)) {
+    dd <- d
+    for (what in cases[[case]]) dd[[what]] <- const_time(dd[[what]])
+    expect_error(rcc_run(dd, idv = TRUE), "`TIME`.*standard deviation", info = case)
+    expect_error(rcc_run_cfb(dd, idv = TRUE), "`TIME`.*standard deviation", info = case)
+  }
+  # without IDV_refcorr the variable is not used
+  dd <- d
+  dd$sim <- const_time(dd$sim)
+  expect_error(rcc_run(dd), NA)
+})

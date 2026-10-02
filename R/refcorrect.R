@@ -32,6 +32,10 @@
 #' Without \code{IDV_refcorr}, the independent variable of the observed and
 #' simulated data is left as it is and \code{xref} is not used.
 #'
+#' The independent variable must vary between the replicates (the correction
+#' divides by its standard deviation across them): it is an error if it is the
+#' same in every replicate, as a nominal time is.
+#'
 #' On the normal scale (\code{log = FALSE}) the variability correction takes
 #' the logarithm of the simulated and reference values, so a value that is
 #' zero or negative gives \code{NA} for all the records with the same
@@ -134,7 +138,8 @@ refcorrect.tidyvpcobj <- function(o,
 
   o <- .rc_scale_and_store(
     o, merged_data, IDV_refcorr,
-    function(m) .rcp_rpvc(m, log)
+    function(m) .rcp_rpvc(m, log),
+    idv.name = if (IDV_refcorr) rlang::as_label(IDV), fun = "refcorrect"
   )
 
   update(o, cor = TRUE, cortype = "Reference", cor.log = log)
@@ -531,10 +536,37 @@ norefcorrect.tidyvpcobj <- function(o, ...) {
     )
 }
 
+# The variability correction of the independent variable divides by the
+# standard deviation, across the replicates, of the reference IDV and of the
+# corrected simulated IDV: it is not defined when either is zero or missing
+# (an IDV that is the same in every replicate, e.g. a nominal time).
+.rc_check_idv_sd <- function(merged_data, idv.name, fun) {
+  bad <- function(sd) any(is.na(sd) | sd < 1e-10)
+  what <- c(
+    if (bad(merged_data$SDlnIDVref)) "in the reference data (refdata)",
+    if (bad(merged_data$SDlnrpcIDV)) {
+      "of the simulated data (simdata, after the prediction correction)"
+    }
+  )
+  if (length(what)) {
+    stop(
+      fun, "(): the independent variable `", idv.name, "` has a zero or ",
+      "missing standard deviation across the replicates ",
+      paste(what, collapse = " and "), ", so it cannot be reference ",
+      "corrected (IDV_refcorr = TRUE; the correction divides by it). ",
+      "The independent variable has to vary between replicates (it should ",
+      "be simulated, not a nominal time); use IDV_refcorr = FALSE otherwise.",
+      call. = FALSE
+    )
+  }
+  invisible()
+}
+
 # The steps after the prediction correction, shared by refcorrect() and
 # refcorrectCFB(): the standard deviations by REF, the variability correction
 # (`add_rpvc` adds rpvcDV and rpvcDVobs) and the write-back into the object.
-.rc_scale_and_store <- function(o, merged_data, idv, add_rpvc) {
+.rc_scale_and_store <- function(o, merged_data, idv, add_rpvc,
+                               idv.name = "xref", fun = "refcorrect") {
   ## Calculate SD of DV, DVref (and IDV, IDVref)
   merged_data <- .rc_add_sd(
     merged_data,
@@ -545,6 +577,7 @@ norefcorrect.tidyvpcobj <- function(o, ...) {
   merged_data <- add_rpvc(merged_data)
 
   if (idv) {
+    .rc_check_idv_sd(merged_data, idv.name, fun)
     merged_data <- .rc_idv_rpvc(merged_data)
 
     # Observations with x == 0 are not corrected: they are removed from every

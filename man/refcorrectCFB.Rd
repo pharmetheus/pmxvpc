@@ -90,6 +90,10 @@ on the same scale, as \code{xref}. Without \code{IDV_refcorr}, the
 independent variable of the observed and simulated data is left as it is
 and \code{xref} is not used.
 
+The independent variable must vary between the replicates (the correction
+divides by its standard deviation across them): it is an error if it is the
+same in every replicate, as a nominal time is.
+
 A simulated or reference value at or below \code{lb} cannot be
 log-transformed; it gives \code{NA} for all the records with the same
 \code{REF}, and a warning reports the number of such values.
