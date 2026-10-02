@@ -92,7 +92,7 @@ vpcstats.tidyvpcobj <- function(o,
   if (type == "categorical") {
     obs <- o$obs
     sim <- o$sim
-    if (.isCensored(obs)) {
+    if (.censoringActive(obs)) {
       stop("Censoring not supported for categorical vpc")
     }
 
