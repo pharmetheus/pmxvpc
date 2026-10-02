@@ -31,7 +31,10 @@
 #'   column of their own.
 #'
 #'   In \code{\link{vpcstats}}, the percentage of censored values per bin
-#'   (\code{pctblq}, \code{pctalq}) is computed from every record. The
+#'   (\code{pctblq}, \code{pctalq}) is computed from every record. In a
+#'   \code{binless()} VPC, \code{pctblq} is the percentage below the LLOQ as
+#'   a smooth function of x (see \code{\link{binless}}), and there is no
+#'   \code{pctalq}. The
 #'   percentiles follow the rules of PsN:
 #'   \itemize{
 #'   \item Without prediction correction, a censored observed value takes

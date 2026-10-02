@@ -14,7 +14,7 @@ percentiles at or below the LLOQ are not reported.
 ### Binless VPCs
 
 - `binless()` chooses its smoothing (lambda per percentile and stratum, the
-  LOESS span, the BLQ smoothing) by a grid search with local refinement. The
+  LOESS span) by a grid search with local refinement. The
   choice is now the minimum of the criterion and the same on every machine.
   **Every binless VPC with the default `optimize = TRUE` changes.**
 - `binless()` after `predcorrect()`, in either order, always applies the LOESS
@@ -28,6 +28,10 @@ percentiles at or below the LLOQ are not reported.
   do (all of them, with fewer than 20 replicates).
 - A binless simulated interval at an x shared by several records counts each
   replicate once. It counted each record.
+- `pctblq` of a binless VPC is the percentage below the LLOQ at x, from 0 to
+  100 as for `binning()`: a binomial GAM of the BLQ indicator, for the
+  observed data and for each replicate. It was a cumulative
+  fraction over the sorted x (0 to 1, and sometimes negative).
 - Where the LLOQ varies within an x, `binless()` reports no percentile at or
   below the highest LLOQ there, as `binning()` does. It used the median LLOQ.
 - Stratified binless VPCs with BLQ compare each simulated value with its own

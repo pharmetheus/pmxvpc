@@ -24,9 +24,11 @@ binless(o, ...)
 \item{...}{Not used; must be empty. An unknown or misspelt named argument is an error.}
 
 \item{optimize}{logical indicating whether smoothing parameters should be optimized using AIC.
-With \code{optimize = FALSE} no smoothing parameter is searched for,
-except the LOESS \code{span} of a prediction corrected VPC when it is
-not given. A \code{lambda} that is given is used as it is.}
+With \code{optimize = FALSE} no \code{lambda} is searched for, and the
+LOESS \code{span} of a prediction corrected VPC only when it is not
+given. A \code{lambda} that is given is used as it is. The smoothing of
+the proportion below the LLOQ (\code{pctblq}) is chosen by marginal
+likelihood with either setting (see Details).}
 
 \item{optimization.interval}{numeric vector of length 2 specifying the min/max range of smoothing parameter (log-lambda) for optimization. Only applicable if \code{optimize = TRUE}.}
 
@@ -77,8 +79,7 @@ different machines: \code{binless()} evaluates it on a grid of step 0.05
 over the interval and then refines between the neighbours of the best grid
 point, keeping the refinement only when it is better. The LOESS span of a
 prediction corrected VPC is chosen the same way (AICc, grid step 0.01 over
-0.1 to 0.9), and so is the smoothing of the observed and simulated
-cumulative proportion BLQ.
+0.1 to 0.9).
 
 A prediction correction uses a LOESS fit of PRED over x in place of the bin
 median PRED: \code{l.ypc = y * lpred / pred} (\code{y + lpred - pred} on the
@@ -95,6 +96,21 @@ PsN requires for an interval. Near the ends of a curve these replicates are
 a selection: those whose values stay above the LLOQ longest, which tend to
 be the replicates with high values. The interval there is that of this
 selection, not of a typical replicate, and lies higher.
+With censoring, \code{pctblq} holds the percentage of values below the LLOQ
+as a smooth function of x, in \% (0 to 100): at every x, the observed
+percentage (\code{y}) and the median and the interval of the same curve
+over the replicates (\code{md}, \code{lo}, \code{hi}), as
+\code{binning()} reports it per bin. Each curve, the observed one and that
+of every replicate, is a binomial GAM (\code{mgcv::gam()}) of the BLQ
+indicator on x, with a cubic regression spline of up to 10 knots whose
+smoothing parameter is chosen by marginal likelihood (\code{method =
+"ML"}) for that curve, also with
+\code{optimize = FALSE}. The observed and the simulated curves are made
+the same way so that, when the model is right, the observed curve behaves
+like one more replicate. A simulated value is BLQ when it
+is below the LLOQ of its observation row. A binless VPC has no
+\code{pctalq}.
+
 A reference correction (\code{refcorrect()}, \code{refcorrectCFB()}) cannot
 be used with \code{binless()}, which is an error.
 

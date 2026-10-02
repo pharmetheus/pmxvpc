@@ -496,8 +496,33 @@ vpcplot(vpc, ylab = "Prediction corrected DV")
 ```
 
 With `censoring()`, the censored values are left out of the fits of a
-prediction corrected VPC. The proportion below the limit is smoothed too and
-is in `vpc$pctblq`.
+prediction corrected VPC, and each fitted curve ends where its uncensored
+values end: beyond, it has no data and is `NA`. The simulated interval at an x
+is taken over the replicates whose curve reaches it (at least 20 of them).
+
+```{r binless-censoring}
+vpc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
+  predcorrect(pred = PRED) %>%
+  binless(optimize = FALSE, lambda = c(0.95, 3, 1.2), span = 0.6) %>%
+  vpcstats()
+
+vpcplot(vpc, ylab = "Prediction corrected DV")
+```
+
+The percentage below the limit at each x is in `vpc$pctblq`, observed (`y`)
+and simulated (`lo`, `md`, `hi`), as for bins. Each curve, the observed one
+and that of every replicate, is a binomial GAM of the BLQ indicator over x,
+with its smoothing chosen by marginal likelihood.
+
+```{r binless-pctblq}
+ggplot(vpc$pctblq, aes(x = x)) +
+  geom_ribbon(aes(ymin = lo, ymax = hi), fill = "red", alpha = 0.2) +
+  geom_line(aes(y = md), colour = "red") +
+  geom_line(aes(y = y)) +
+  labs(x = "TIME", y = "% BLQ")
+```
 
 ### Smoothing by stratum
 

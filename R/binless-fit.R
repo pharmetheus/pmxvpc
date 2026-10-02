@@ -4,7 +4,7 @@
                              quantile.type = 7,
                              vpc.type,
                              ...) {
-  y <- x <- blq <- fit <- . <- repl <- cprop <- rqssmed <- llam.med <- c.rqssmed <- NULL
+  y <- x <- blq <- fit <- lloq <- NULL
 
   obs.fits <- o$rqss.obs.fits
   sim.fits <- o$rqss.sim.fits
@@ -75,182 +75,11 @@
     stats <- .blankCensored(stats, lloq = stats$lloq)
   }
 
+  # The proportion below the LLOQ, observed and simulated, at every x.
+  pctblq <- NULL
   if (.lloqDeclared(obs) || (!is.null(obs$blq) && any(obs$blq))) {
-    # setorder() and `:=` below must not reach the caller's tables.
-    obs <- copy(obs)
-    sim <- copy(sim)
-    if (is.null(o$strat)) {
-      sim[, lloq := rep(obs$lloq, len = .N)]
-      sim[, blq := (y < lloq)]
-      setorder(obs, cols = x)
-      cprop.obs <- obs[, cprop := cumsum(blq) / seq_along(blq)]
-
-      sic.cprop <- function(llam) {
-        a <- AIC(
-          rqss(
-            cprop ~
-              qss(x, lambda = exp(llam)),
-            tau = 0.5,
-            na.action = na.exclude,
-            data = cprop.obs
-          ),
-          k = -1
-        )
-      }
-      llam.med.cprop <- .searchLlam(sic.cprop, c(0, 7))
-
-      med.obs.cprop <- rqss(
-        cprop ~ qss(x, lambda = exp(llam.med.cprop)),
-        tau = 0.50,
-        data = cprop.obs
-      )
-      cprop.obs$med <- fitted(med.obs.cprop)
-
-      setorder(sim, repl, x)[,
-        cprop := cumsum(blq) / seq_along(blq),
-        by = list(repl)
-      ]
-
-      suppressWarnings(sim[,
-        rqssmed := fitted(rqss(
-          cprop ~ qss(x, lambda = exp(llam.med.cprop)),
-          tau = 0.5,
-          na.action = na.exclude,
-          .SD
-        )),
-        by = .(repl)
-      ])
-
-      u.x <- unique(cprop.obs$x) # %#
-      med.obs.cprop <- tapply(cprop.obs$med, cprop.obs$x, median)
-      med.sims.blq <- tapply(sim$rqssmed, sim$x, median)
-      med.sims.blq.lb <- tapply(
-        sim$rqssmed,
-        sim$x,
-        quantile,
-        probs = c(qconf[[1]])
-      )
-      med.sims.blq.ub <- tapply(
-        sim$rqssmed,
-        sim$x,
-        quantile,
-        probs = c(qconf[[3]])
-      )
-      pctblq <- data.table(cbind(
-        u.x,
-        med.obs.cprop,
-        med.sims.blq.lb,
-        med.sims.blq,
-        med.sims.blq.ub
-      ))
-
-      setnames(pctblq, c("x", "y", "lo", "md", "hi"))
-    } else {
-      strat <- o$strat
-      strat.split <- split(obs, strat)
-      strat.split <- strat.split[lapply(strat.split, NROW) > 0]
-      x.strat <- c("x", names(strat))
-      # Each simulated value against the LLOQ of its own row (RO6).
-      sim[, lloq := rep(obs$lloq, len = .N)]
-      sim[, blq := (y < lloq)]
-      stratx.binless <- obs[, list(x, o$strat)]
-      stratxrepl <- data.table(stratx.binless, sim[, .(repl)])
-      strat.split.sim <- split(sim, strat)
-      strat.split.sim <- strat.split.sim[lapply(strat.split.sim, NROW) > 0]
-      sic.strat.cprop <- function(llam) {
-        a <- AIC(
-          rqss(
-            cprop ~
-              qss(x, lambda = exp(llam)),
-            tau = .5,
-            na.action = na.exclude,
-            data = strat.split[[i]]
-          ),
-          k = -1
-        )
-      }
-      llam.strat.med.cprop <- vector("list", length(strat.split))
-      for (i in seq_along(strat.split)) {
-        setorder(strat.split[[i]], cols = x)
-        strat.split[[i]] <- strat.split[[i]][
-          ,
-          cprop := cumsum(blq) / seq_along(blq)
-        ]
-        llam.strat.med.cprop[[i]] <- list(.searchLlam(sic.strat.cprop, c(0, 7)))
-        strat.split[[i]][
-          ,
-          c.rqssmed := fitted(rqss(
-            cprop ~ qss(x, lambda = exp(llam.strat.med.cprop[[i]][[1]])),
-            tau = .5,
-            na.action = na.exclude,
-            data = strat.split[[i]]
-          ))
-        ]
-      }
-
-      obs.cprop <- rbindlist(strat.split)
-      obs.cprop <- setnames(
-        obs.cprop[,
-          lapply(.SD, median, na.rm = TRUE),
-          by = x.strat,
-          .SDcols = "c.rqssmed"
-        ],
-        "c.rqssmed",
-        "y"
-      )
-
-      for (i in seq_along(strat.split.sim)) {
-        setorder(strat.split.sim[[i]], cols = repl, x)
-        strat.split.sim[[i]] <- strat.split.sim[[i]][,
-          cprop := cumsum(blq) / seq_along(blq),
-          by = .(repl)
-        ]
-        strat.split.sim[[i]][,
-          c.rqssmed := fitted(rqss(
-            cprop ~ qss(x, lambda = exp(llam.strat.med.cprop[[i]][[1]])),
-            tau = .5,
-            na.action = na.exclude,
-            .SD
-          )),
-          by = .(repl)
-        ]
-      }
-
-      sim.cprop <- rbindlist(strat.split.sim)
-      sim.med <- setnames(
-        sim.cprop[,
-          lapply(.SD, median, na.rm = TRUE),
-          by = x.strat,
-          .SDcols = "c.rqssmed"
-        ],
-        "c.rqssmed",
-        "md"
-      )
-      sim.lb <- setnames(
-        sim.cprop[,
-          lapply(.SD, quantile, probs = qconf[[1]]),
-          by = x.strat,
-          .SDcols = "c.rqssmed"
-        ],
-        "c.rqssmed",
-        "lo"
-      )
-      sim.ub <- setnames(
-        sim.cprop[,
-          lapply(.SD, quantile, probs = qconf[[3]]),
-          by = x.strat,
-          .SDcols = "c.rqssmed"
-        ],
-        "c.rqssmed",
-        "hi"
-      )
-
-      pctblq <- obs.cprop[sim.med, on = x.strat]
-      pctblq <- pctblq[sim.lb, on = x.strat]
-      pctblq <- pctblq[sim.ub, on = x.strat]
-    }
-  } else {
-    pctblq <- NULL
+    fl <- .censorFlags(obs, sim)
+    pctblq <- .binlessPctBlq(o, fl$obs.blq, fl$sim.blq, qconf)
   }
 
   # Exponentiate DV related variables if lnDV = TRUE
@@ -815,6 +644,54 @@ binlessfit <- function(o,
   ub <- summ(function(v) quantile(v, probs = qconf[[3]], na.rm = TRUE, names = FALSE), "fit.ub")
   md <- md[lb, on = c(by, "qname")]
   md[ub, on = c(by, "qname")]
+}
+
+# The proportion of a 0/1 indicator (blq) over x, at the points xout, in %:
+# a binomial GAM (mgcv) of the indicator with a cubic regression spline of x
+# (min(10, number of distinct x) knots), its smoothing parameter chosen by
+# marginal likelihood (ML) for this curve. ML, not REML: with a few BLQ
+# records in a curve, REML's smoothing parameter runs to 0 (a spike at each
+# BLQ record) or does not converge, while ML is as close to the true
+# proportion as REML when there are more. An indicator without variation
+# (none or every record BLQ) is that constant.
+.blqCurve <- function(x, blq, xout) {
+  b <- as.numeric(blq)
+  if (all(b == b[1])) {
+    return(rep(100 * b[1], length(xout)))
+  }
+  d <- data.frame(x = x, b = b)
+  k <- min(10L, length(unique(x)))
+  g <- gam(b ~ s(x, bs = "cr", k = k),
+    family = stats::binomial, method = "ML", data = d
+  )
+  100 * as.numeric(stats::predict(g, newdata = data.frame(x = xout), type = "response"))
+}
+
+# pctblq of a binless VPC: at every distinct x (in each stratum), the
+# smoothed proportion BLQ of the observed data (y) and the median and the
+# limits qconf over the replicates of the same curve fitted to each replicate
+# (md, lo, hi), in %. obs.blq and sim.blq are the flags of .censorFlags().
+.binlessPctBlq <- function(o, obs.blq, sim.blq, qconf) {
+  x <- o$obs$x
+  nobs <- length(x)
+  nrep <- length(sim.blq) / nobs
+  strat <- o$strat
+  groups <- .binlessGroups(o)
+  rbindlist(lapply(groups, function(i) {
+    xi <- x[i]
+    ux <- sort(unique(xi))
+    sims <- vapply(seq_len(nrep), function(r) {
+      .blqCurve(xi, sim.blq[i + (r - 1) * nobs], ux)
+    }, numeric(length(ux)))
+    q <- apply(matrix(sims, nrow = length(ux)), 1, stats::quantile,
+      probs = qconf, names = FALSE
+    )
+    d <- data.table(x = ux)
+    for (nm in names(strat)) {
+      set(d, j = nm, value = rep(strat[[nm]][i[1]], length(ux)))
+    }
+    d[, c("y", "lo", "md", "hi") := list(.blqCurve(xi, obs.blq[i], ux), q[1, ], q[2, ], q[3, ])]
+  }))
 }
 
 # Internal Function

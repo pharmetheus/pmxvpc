@@ -259,12 +259,11 @@ test_that("known bug PC7: with binless censoring and no correction, no reported 
 # simulated value lies between 3 and 9 (3 + (7 * row) %% 6 + 0.1 * REP).
 # The LLOQs are chosen so that every simulated value in stratum A is above
 # its row's LLOQ and every one in stratum B is below it. Compared with its
-# own row's LLOQ, then, the simulated cumulative proportion BLQ is 0 at every
-# x in every replicate of A and 1 at every x in every replicate of B; the
-# rqss() fit of a constant is that constant whatever the smoothing, so the
-# simulated pctblq lo = md = hi = 0 in A and 1 in B.
+# own row's LLOQ, then, no simulated value of A is BLQ and every one of B is,
+# in every replicate; the smoothed proportion BLQ of a constant indicator is
+# that constant, so the simulated pctblq lo = md = hi = 0% in A and 100% in B.
 # The observed data have one BLQ value in A and three in B, so the observed
-# cumulative proportion is not constant.
+# proportion is not constant.
 strat_obs <- function(lloq) {
   data.table::data.table(
     TIME = rep(1:10, 2),
@@ -306,8 +305,8 @@ sim_pctblq_range <- function(x) {
   lapply(split(p[, c("lo", "md", "hi")], p$G), function(d) range(unlist(d)))
 }
 
-# 0 everywhere in stratum A, 1 everywhere in stratum B.
-expected_strat_pctblq <- list(A = c(0, 0), B = c(1, 1))
+# 0% everywhere in stratum A, 100% everywhere in stratum B.
+expected_strat_pctblq <- list(A = c(0, 0), B = c(100, 100))
 
 test_that("known bug RO6: stratified binless compares each simulated value with the LLOQ of its own row", {
   # The LLOQ varies between strata only: 2 in A, 10 in B.
@@ -322,7 +321,7 @@ test_that("known bug RO6: stratified binless compares each simulated value with 
   # Before the fix the simulated LLOQ was recycled from the whole observed
   # LLOQ vector within each stratum, so replicates 2 and 4 of A got LLOQ 10
   # (all BLQ) and replicates 1, 3 and 5 of B got LLOQ 2 (none BLQ): in both
-  # strata lo = 0, md = 0, hi = 1.
+  # strata lo = 0, md = 0, hi = 1 (then a fraction, now 100%).
   expect_equal(sim_pctblq_range(res), expected_strat_pctblq, tolerance = 1e-6)
 })
 

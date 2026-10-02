@@ -179,7 +179,7 @@ test_that("stratified binless chooses each stratum's lambda at the minimum of it
   expect_lte(max(excess), 1e-6)
 })
 
-test_that("with optimize = FALSE no smoothing parameter is searched for", {
+test_that("with optimize = FALSE no lambda is searched for, nor a LOESS span that is given", {
   # optimize() is the last step of every search; make it fail loudly. trace()
   # is used rather than local_mocked_bindings(), which needs testthat >= 3.1.7
   # (CI has an older one).
@@ -206,6 +206,14 @@ test_that("with optimize = FALSE no smoothing parameter is searched for", {
     base %>%
       predcorrect(pred = PRED) %>%
       binless(optimize = FALSE, lambda = c(2, 3, 2), span = 0.6) %>%
+      vpcstats()
+  ))
+  # With BLQ: the smoothing of the proportion BLQ (ML in mgcv) searches
+  # no lambda either.
+  expect_no_error(suppressWarnings(
+    base %>%
+      censoring(blq = DV < 2, lloq = 2) %>%
+      binless(optimize = FALSE, lambda = c(2, 3, 2)) %>%
       vpcstats()
   ))
 })
@@ -496,4 +504,93 @@ test_that("binless blanks against the strictest LLOQ at an x, not the median one
   fits <- v$rqss.obs.fits
   expect_true(any(fits$fit > 10 & fits$fit <= 40))
   expect_true(any(is.na(s$y)))
+})
+
+# ---- The proportion below the LLOQ in a binless VPC (pctblq) ----------------
+
+# Reference: the proportion BLQ of one curve (the observed data, or one
+# replicate) at the unique x, in %: a binomial GAM of the 0/1 indicator on x
+# with a cubic regression spline of min(10, number of unique x) knots and the
+# smoothing parameter chosen by marginal likelihood (ML). An indicator
+# without variation is that
+# constant.
+.ref_blq_curve <- function(x, blq, xout) {
+  b <- as.numeric(blq)
+  if (length(unique(b)) == 1) {
+    return(rep(100 * b[1], length(xout)))
+  }
+  g <- mgcv::gam(b ~ s(x, bs = "cr", k = min(10, length(unique(x)))),
+    family = stats::binomial, method = "ML", data = data.frame(x = x, b = b)
+  )
+  100 * as.numeric(predict(g, newdata = data.frame(x = xout), type = "response"))
+}
+
+# The observed curve and the simulated median and 90% interval over the
+# replicates (one curve per replicate) at the sorted unique x.
+.ref_pctblq <- function(x, obsblq, simblq, rep) {
+  ux <- sort(unique(x))
+  M <- sapply(sort(unique(rep)), function(r) .ref_blq_curve(x, simblq[rep == r], ux))
+  q <- t(apply(M, 1, quantile, c(0.05, 0.5, 0.95), names = FALSE))
+  data.frame(x = ux, y = .ref_blq_curve(x, obsblq, ux), lo = q[, 1], md = q[, 2], hi = q[, 3])
+}
+
+test_that("binless pctblq is the smoothed proportion BLQ at x in %, observed and simulated", {
+  d <- sim_small(nid = 40, nrep = 10)
+  od <- d$od
+  sd <- d$sd
+  L <- 40
+  v <- observed(od, x = TIME, yobs = DV) %>%
+    simulated(sd, ysim = DV) %>%
+    censoring(blq = DV < L, lloq = L) %>%
+    binless(optimize = FALSE, lambda = c(1, 2, 1)) %>%
+    vpcstats()
+  p <- as.data.frame(v$pctblq)
+  ref <- .ref_pctblq(od$TIME, od$DV < L, sd$DV < L, sd$REP)
+  expect_equal(p[, c("x", "y", "lo", "md", "hi")], ref, tolerance = 1e-6)
+  expect_true(all(unlist(p[, c("y", "lo", "md", "hi")]) >= 0))
+  expect_true(all(unlist(p[, c("y", "lo", "md", "hi")]) <= 100))
+  # A smoothed proportion at x, not a cumulative fraction: close to the raw
+  # observed percentage BLQ at each of the six times (40 records each), which
+  # rises from 0 to over 90%.
+  raw <- od[, .(pct = 100 * mean(DV < L)), keyby = TIME]$pct
+  expect_gt(max(raw), 90)
+  expect_lt(max(abs(p$y - raw)), 10)
+})
+
+test_that("binless pctblq per stratum, with prediction correction, and without observed BLQ in a stratum", {
+  d <- sim_small(nid = 40, times = c(0.5, 1, 2, 4, 8, 12), nrep = 10, jitter = TRUE)
+  od <- d$od
+  sd <- d$sd
+  # Stratum B (twice the PRED of A) has no observed value below 12.
+  L <- 12
+  expect_equal(sum(od[GRP == "B"]$DV < L), 0)
+  expect_gt(sum(od[GRP == "A"]$DV < L), 0)
+  expect_gt(sum(sd[GRP == "B"]$DV < L), 0)
+  w <- character()
+  v <- withCallingHandlers(
+    observed(od, x = TIME, yobs = DV) %>%
+      simulated(sd, ysim = DV) %>%
+      censoring(blq = DV < L, lloq = L) %>%
+      stratify(~GRP) %>%
+      predcorrect(pred = PRED) %>%
+      binless(optimize = FALSE, lambda = c(2, 2, 2), span = 0.6) %>%
+      vpcstats(),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  # Stratum B has replicates with one or two BLQ values, where a GAM smoothed
+  # by REML does not converge (mgcv warns); by ML it does.
+  expect_false(any(grepl("convergence|step failure", w)))
+  p <- as.data.frame(v$pctblq)
+  for (g in c("A", "B")) {
+    i <- od$GRP == g
+    is <- sd$GRP == g
+    ref <- .ref_pctblq(od$TIME[i], od$DV[i] < L, sd$DV[is] < L, sd$REP[is])
+    pg <- p[p$GRP == g, ]
+    expect_equal(pg[, c("x", "y", "lo", "md", "hi")], ref, tolerance = 1e-6, ignore_attr = TRUE)
+  }
+  expect_true(all(p$y[p$GRP == "B"] == 0))
+  expect_true(any(p$hi[p$GRP == "B"] > 0))
 })
