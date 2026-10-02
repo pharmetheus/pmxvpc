@@ -412,10 +412,14 @@ vpcplot.tidyvpcobj <- function(x,
   # Start the plot object
   g <- ggplot2::ggplot(myData, ggplot2::aes(x = xbin))
 
-  # Create smooth or bin boxes
+  # Create smooth or bin boxes. With censoring and no prediction correction,
+  # the statistics of the bins below the LLOQ are NA (PsN's rule): they are
+  # left out of the plot (na.rm) without ggplot2 warning about them.
   if (smooth) {
+    # (a band with no value at all is left out: ggplot2 cannot draw it)
     g <- g +
       ggplot2::geom_ribbon(
+        data = myData[, .SD[any(!is.na(lo) & !is.na(hi))], by = qname],
         ggplot2::aes(
           ymin = lo,
           ymax = hi,
@@ -424,7 +428,8 @@ vpcplot.tidyvpcobj <- function(x,
           group = qname
         ),
         alpha = alpha.sim.stat,
-        col = NA
+        col = NA,
+        na.rm = TRUE
       )
   } else {
     g <- g +
@@ -439,14 +444,18 @@ vpcplot.tidyvpcobj <- function(x,
           group = qname
         ),
         alpha = alpha.sim.stat,
-        col = NA
+        col = NA,
+        na.rm = TRUE
       )
   }
 
   # Add simulated percentiles
   g <- g +
     do.call(ggplot2::geom_line, c(
-      list(mapping = ggplot2::aes(y = y, linetype = qname, color = qname)),
+      list(
+        mapping = ggplot2::aes(y = y, linetype = qname, color = qname),
+        na.rm = TRUE
+      ),
       .lw(if (is.null(size.sim.stat)) 0.5 else size.sim.stat)
     ))
 

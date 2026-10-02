@@ -83,3 +83,15 @@ test_that("a non-syntactic stratification name works in categorical plots", {
   expect_error(draw(vpcplot(v)), NA)
   expect_error(draw(vpcplot(v, facet = TRUE)), NA)
 })
+
+test_that("vpcplot() draws a censored binned VPC without ggplot2 warnings", {
+  b <- p7_base()
+  v <- vpcstats(binning(censoring(b$o, blq = DV < 50, lloq = 50), bin = NTIME))
+  expect_true(anyNA(v$stats$y)) # the PsN blanking leaves NA rows
+  pdf(NULL)
+  on.exit(dev.off())
+  expect_no_warning(print(vpcplot(v)))
+  expect_no_warning(print(vpcplot(v, smooth = TRUE)))
+  expect_no_warning(print(vpcplot(v, PI.identify.outlier = TRUE, show.points = TRUE)))
+  expect_no_warning(print(vpcplot(v, only.median = TRUE)))
+})
