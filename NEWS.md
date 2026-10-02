@@ -17,6 +17,11 @@ percentiles at or below the LLOQ are not reported.
   LOESS span) by a grid search with local refinement. The
   choice is now the minimum of the criterion and the same on every machine.
   **Every binless VPC with the default `optimize = TRUE` changes.**
+- Each binless percentile curve is the exact solution of its quantile
+  smoothing spline. quantreg's solver could stop early ("tiny diagonals"
+  warnings), up to 14% off at a point, and biased the lambda search.
+  **Binless VPCs change, also with a fixed `lambda`**, and take about 1.25
+  times as long (2.2 times with 2000 observations).
 - `binless()` after `predcorrect()`, in either order, always applies the LOESS
   prediction correction. Before, without `loess.ypc = TRUE`, the result was
   uncorrected but labelled prediction corrected.

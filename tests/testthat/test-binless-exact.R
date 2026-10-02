@@ -1,0 +1,102 @@
+# binless() fits each percentile curve as the exact solution of the linear
+# programme of quantreg::rqss(). rqss()'s interior-point solver (rq.fit.sfn)
+# can stop early ("tiny diagonals replaced with Inf when calling blkfct"),
+# returning an unconverged point, and even when it converges its solution
+# does not interpolate any point exactly, so rqss() undercounts the
+# interpolated points that the SIC of the lambda search counts. The
+# references here are exact simplex solutions of the same LP built
+# independently (exact_rqss(), helper-exact-rqss.R).
+
+ex_data <- function(nid = 30, seed = 1) {
+  sim_small(nid = nid, nrep = 2, jitter = TRUE, seed = seed)
+}
+
+test_that("binless fits and their SIC are the exact LP solution where quantreg's solver stops early", {
+  d <- ex_data()
+  x <- d$od$TIME
+  y <- d$od$DV
+  for (k in list(c(0.05, 2.45), c(0.5, 1.854))) {
+    tau <- k[1]
+    llam <- k[2]
+    # The case this test is for: rqss() stops early here.
+    expect_true(rqss_stops_early(x, y, llam, tau))
+    ref <- exact_rqss(x, y, llam, tau)
+    fit <- pmxvpc:::.rqssFitted(x, y, llam, tau)
+    expect_equal(fit, ref$fit, tolerance = 1e-6)
+    # At least as good as the simplex solution (which can be off by ~1e-8
+    # relative itself).
+    expect_lte(rqss_objective(x, y, fit, llam, tau), ref$objective * (1 + 1e-9))
+    # The SIC counts the points the exact fit interpolates (4 here; rqss()
+    # counts 0).
+    expect_equal(ref$edf, 4)
+    expect_equal(pmxvpc:::.llamCriterion(llam, tau, x, y), ref$sic, tolerance = 1e-9)
+  }
+})
+
+test_that("the SIC counts the interpolated points of the exact fit also where quantreg converges", {
+  d <- ex_data()
+  x <- d$od$TIME
+  y <- d$od$DV
+  tau <- 0.05
+  llam <- 4
+  expect_false(rqss_stops_early(x, y, llam, tau))
+  ref <- exact_rqss(x, y, llam, tau)
+  qss <- quantreg::qss
+  f <- quantreg::rqss(y ~ qss(x, lambda = exp(llam)), tau = tau, data = data.frame(x = x, y = y))
+  # rqss() converges but interpolates no point to within 1e-5.
+  expect_lt(f$edf, ref$edf)
+  expect_equal(pmxvpc:::.rqssFitted(x, y, llam, tau), ref$fit, tolerance = 1e-6)
+  expect_equal(pmxvpc:::.llamCriterion(llam, tau, x, y), ref$sic, tolerance = 1e-9)
+})
+
+test_that("the lambda search picks the minimum of the SIC of the exact fits", {
+  d <- sim_small(nid = 15, nrep = 2, jitter = TRUE, seed = 1)
+  vpc <- observed(d$od, x = TIME, yobs = DV) %>%
+    simulated(d$sd, ysim = DV) %>%
+    binless() %>%
+    vpcstats()
+  chosen <- vpc$llam.qpred
+  x <- d$od$TIME
+  y <- d$od$DV
+  grid <- seq(0, 7, by = 0.05)
+  taus <- c(q0.05 = 0.05, q0.5 = 0.5, q0.95 = 0.95)
+  excess <- vapply(names(taus), function(q) {
+    sic <- function(llam) exact_rqss(x, y, llam, taus[[q]])$sic
+    sic(chosen[[q]]) - min(vapply(grid, sic, numeric(1)))
+  }, numeric(1))
+  expect_lte(
+    max(excess), 1e-6,
+    label = paste0(
+      "largest excess SIC (",
+      paste(names(excess), signif(excess, 4), sep = " = ", collapse = ", "),
+      ")"
+    )
+  )
+})
+
+test_that("replicate fits are the exact LP solution where quantreg's solver stops early", {
+  d <- ex_data()
+  sim <- data.table::data.table(x = d$sd$TIME, y = d$sd$DV, repl = d$sd$REP)
+  tau <- 0.05
+  llam <- 3
+  fits <- pmxvpc:::.fitrepl(sim, list(llam), tau, "y")
+  for (r in 1:2) {
+    i <- sim$repl == r
+    expect_true(rqss_stops_early(sim$x[i], sim$y[i], llam, tau))
+    expect_equal(
+      fits$q0.05[i],
+      exact_rqss(sim$x[i], sim$y[i], llam, tau)$fit,
+      tolerance = 1e-6
+    )
+  }
+})
+
+test_that("quantreg's solver stopping early gives no warning from binless()", {
+  d <- ex_data()
+  base <- observed(d$od, x = TIME, yobs = DV) %>% simulated(d$sd, ysim = DV)
+  # Each of these lambdas makes rqss() stop early on the observed data.
+  expect_no_warning(
+    base %>% binless(optimize = FALSE, lambda = c(2.45, 1.854, 1.308)) %>% vpcstats()
+  )
+  expect_no_warning(base %>% binless() %>% vpcstats())
+})

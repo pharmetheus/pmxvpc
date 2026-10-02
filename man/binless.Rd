@@ -75,9 +75,19 @@ VPC, this is obtained using additive quantile regression (\code{quantreg::rqss()
 VPC, this is obtained using a generalized additive model(\code{gam(family = "binomial")}).
 
 
+Each percentile curve of a continuous VPC is the quantile smoothing spline
+of \code{quantreg::rqss()}, the solution of a linear programme. The
+interior-point solver of \code{rqss()} can stop early (quantreg's warning
+"tiny diagonals replaced with Inf when calling blkfct"), and even when it
+converges it stops near the solution rather than at it. \code{binless()}
+takes its result to the exact solution and checks that it is optimal
+(falling back on the simplex method, \code{quantreg::rq.fit.br()}), so
+the curves, and the number of interpolated points in the criterion below,
+are those of the exact solution.
+
 The smoothing parameter of each percentile curve, log-lambda, is chosen by
-minimising an AIC-type criterion (the SIC of \code{quantreg::rqss()}) over
-\code{optimization.interval}. The criterion is a jagged step function of
+minimising an AIC-type criterion (the SIC of \code{quantreg::rqss()}, for
+the exact solution) over \code{optimization.interval}. The criterion is a jagged step function of
 log-lambda, on which a local search stops at different points on
 different machines: \code{binless()} evaluates it on a grid of step 0.05
 over the interval and then refines between the neighbours of the best grid

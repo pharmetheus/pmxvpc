@@ -36,6 +36,7 @@ Imports:
     magrittr,
     dplyr,
     quantreg (>= 5.51),
+    Matrix,
     rlang (>= 0.3.0), 
     methods,
     mgcv,

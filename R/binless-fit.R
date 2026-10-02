@@ -322,18 +322,12 @@ binlessfit <- function(o,
 }
 
 # The AIC-type criterion (SIC) of the quantile smoothing spline that binless()
-# minimises over log-lambda. Missing y (e.g. PRED <= 0 under the LOESS
-# correction) are left out.
+# minimises over log-lambda, that of AIC(rqss(...), k = -1) for the exact fit
+# (.rqssExact()). Missing y (e.g. PRED <= 0 under the LOESS correction) are
+# left out.
 .llamCriterion <- function(llam, tau, x, y) {
   ok <- !is.na(y)
-  AIC(
-    rqss(
-      y ~ qss(x, lambda = exp(llam)),
-      tau = tau,
-      data = data.frame(x = x[ok], y = y[ok])
-    ),
-    k = -1
-  )
+  .rqssExact(x[ok], y[ok], llam, tau)$sic
 }
 
 # Minimises a criterion that is a jagged, many-step function of its argument,
@@ -560,11 +554,7 @@ binlessfit <- function(o,
   if (length(unique(x[ok])) < 3) {
     return(out)
   }
-  fit <- fitted(rqss(
-    y ~ qss(x, lambda = exp(llam)),
-    tau = tau,
-    data = data.frame(x = x[ok], y = y[ok])
-  ))
+  fit <- .rqssExact(x[ok], y[ok], llam, tau)$fitted
   if (all(ok)) {
     return(fit)
   }
@@ -613,9 +603,7 @@ binlessfit <- function(o,
   for (q in seq_along(qpred)) {
     v <- rep(NA_real_, nrow(sim))
     for (r in split(seq_len(nrow(sim)), sim$repl)) {
-      v[r] <- suppressWarnings(
-        .rqssFitted(sim$x[r], sim[[resp]][r], llam[[q]], qpred[q])
-      )
+      v[r] <- .rqssFitted(sim$x[r], sim[[resp]][r], llam[[q]], qpred[q])
     }
     set(fits, j = qnames[q], value = v)
   }

@@ -8,9 +8,11 @@ test_that("cont vpc binless vpcstats are correct", {
 
   vpc <- observed(obs_data, x = TIME, yobs = DV)
   vpc <- simulated(vpc, sim_data, ysim = DV)
-  # binless()'s lambda optimiser lands on different values on different
-  # machines, so pin the log-lambda that reproduces the stored reference
-  # (5%, 50%, 95%). The reference file is unchanged.
+  # binless()'s lambda optimiser landed on different values on different
+  # machines, so pin the log-lambda of the stored reference (5%, 50%, 95%).
+  # The reference was re-recorded (1.2.0) from the exact fits and checked
+  # against an independent computation (each fit by quantreg::rq.fit.br(), as
+  # exact_rqss()) to 7e-8.
   vpc <- binless(vpc, optimize = FALSE, lambda = c(1.55713, 2.674, 0.146))
   vpc <- suppressWarnings(vpcstats(vpc))
 
@@ -38,12 +40,12 @@ test_that("cont vpc binless stratification vpcstats are correct", {
   vpc <- observed(obs_data, x = TIME, yobs = DV)
   vpc <- simulated(vpc, sim_data, ysim = DV)
   vpc <- stratify(vpc, ~ GENDER + STUDY)
-  # The reference was recorded (1.2.0) from binless() with its default
-  # lambda search, the grid search of C6; the stored 1.1.0 reference came
-  # from the old optimize() search and no lambda reproduced it. These are the
-  # chosen log-lambdas (5%, 50%, 95%), checked to be the minimum of the
-  # criterion on the search grid; pinned to full precision so that the test
-  # checks the statistics, not the search.
+  # The log-lambdas (5%, 50%, 95%) are those the grid search of C6 chose in
+  # 1.2.0 development before the fits were exact (the search now chooses
+  # slightly different ones); pinned to full precision so that the test
+  # checks the statistics, not the search. The reference was re-recorded from
+  # the exact fits and checked against an independent computation (each fit
+  # by quantreg::rq.fit.br(), as exact_rqss()) to 7e-8.
   lambda <- data.frame(
     "F.Study A" = c(1.9155271318312643, 2.2427707094976079, 0.53571671741070126),
     "M.Study A" = c(0.45000000000000001, 0.2265411457958795, 0),
@@ -159,16 +161,14 @@ test_that("stratified binless chooses each stratum's lambda at the minimum of it
     simulated(bl_sim(), ysim = DV) %>%
     stratify(~ GENDER + STUDY)
   chosen <- suppressWarnings(vpcstats(binless(vpc)))$llam.qpred
-  qss <- quantreg::qss
   grid <- seq(0, 7, by = 0.05)
   taus <- c(q0.05 = 0.05, q0.5 = 0.5, q0.95 = 0.95)
   excess <- unlist(lapply(names(vpc$strat.split), function(st) {
-    d <- data.frame(x = vpc$strat.split[[st]]$x, y = vpc$strat.split[[st]]$y)
+    d <- vpc$strat.split[[st]]
+    # The criterion as binless() computes it: the search is tested here, the
+    # criterion (the SIC of the exact fit) in test-binless-exact.R.
     criterion <- function(llam, tau) {
-      suppressWarnings(AIC(
-        quantreg::rqss(y ~ qss(x, lambda = exp(llam)), tau = tau, data = d),
-        k = -1
-      ))
+      pmxvpc:::.llamCriterion(llam, tau, d$x, d$y)
     }
     vapply(names(taus), function(q) {
       criterion(chosen[[q]][[st]], taus[[q]]) -
@@ -326,17 +326,22 @@ test_that("binless() needs x to take at least three distinct values, overall and
 # ---- censoring with prediction correction ----------------------------------
 
 # Reference for a binless prediction corrected VPC with censoring, in base R and
-# quantreg: the censored values are left out of the fit, and the fitted curve
-# is then evaluated at every x inside the x range of the values fitted (the
-# qss fit is piecewise linear between its knots, so linear interpolation over
-# the fitted points is exact there). Outside that range there is no curve: NA.
+# quantreg: the censored values are left out of the fit (the exact solution of
+# rqss()'s LP, exact_rqss()), and the fitted curve is then evaluated at every
+# x inside the x range of the values fitted (the qss fit is piecewise linear
+# between its knots, so linear interpolation over the fitted points is exact
+# there). Outside that range there is no curve: NA. Where the LP has several
+# solutions (with tied x), binless() may settle on another one than the
+# simplex method: it must then be as good (the same objective), and is used.
 .ref_curve_at_all_x <- function(x, y, llam, tau, xout = x) {
   ok <- !is.na(y)
-  qss <- quantreg::qss
-  f <- suppressWarnings(fitted(quantreg::rqss(
-    y ~ qss(x, lambda = exp(llam)),
-    tau = tau, data = data.frame(x = x[ok], y = y[ok])
-  )))
+  ref <- exact_rqss(x[ok], y[ok], llam, tau)
+  f <- ref$fit
+  own <- pmxvpc:::.rqssFitted(x[ok], y[ok], llam, tau)
+  if (max(abs(own - f)) > 1e-6) {
+    expect_lte(rqss_objective(x[ok], y[ok], own, llam, tau), ref$objective * (1 + 1e-9))
+    f <- own
+  }
   o <- order(x[ok])
   approx(x[ok][o], f[o], xout = xout, rule = 1, ties = mean)$y
 }

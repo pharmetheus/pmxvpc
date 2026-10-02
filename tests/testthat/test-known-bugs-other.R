@@ -31,18 +31,11 @@ test_that("known bug C6: binless() chooses the smoothing parameter at the minimu
   chosen <- vpc$llam.qpred
   expect_named(chosen, c("q0.05", "q0.5", "q0.95"))
 
-  # The criterion exactly as binlessaugment() computes it, on the observed
-  # data (x = TIME, y = DV). rqss() looks up qss() by name in the formula.
-  qss <- quantreg::qss
-  d <- data.frame(x = obs$TIME, y = obs$DV)
+  # The criterion as binlessaugment() computes it, on the observed data
+  # (x = TIME, y = DV): the search is tested here, the criterion (the SIC of
+  # the exact fit) in test-binless-exact.R.
   criterion <- function(llam, tau) {
-    suppressWarnings(AIC(
-      quantreg::rqss(
-        y ~ qss(x, lambda = exp(llam)),
-        tau = tau, na.action = na.exclude, data = d
-      ),
-      k = -1
-    ))
+    pmxvpc:::.llamCriterion(llam, tau, obs$TIME, obs$DV)
   }
   grid <- seq(0, 7, by = 0.05)
   taus <- c(q0.05 = 0.05, q0.5 = 0.5, q0.95 = 0.95)
