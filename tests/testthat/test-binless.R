@@ -35,8 +35,8 @@ test_that("cont vpc binless stratification vpcstats are correct", {
   obs_data <- obs_data[MDV == 0]
   sim_data <- sim_data[MDV == 0]
 
-  vpc <- observed(obs_data, x = TIME, y = DV)
-  vpc <- simulated(vpc, sim_data, y = DV)
+  vpc <- observed(obs_data, x = TIME, yobs = DV)
+  vpc <- simulated(vpc, sim_data, ysim = DV)
   vpc <- stratify(vpc, ~ GENDER + STUDY)
   # The reference was recorded (1.2.0) from binless() with its default
   # lambda search, the grid search of C6; the stored 1.1.0 reference came
@@ -70,8 +70,8 @@ test_that("cat vpc binless vpcstats are correct", {
   sim_cat_data <- pmxvpc::sim_cat_data
 
 
-  vpc <- observed(obs_cat_data, x = agemonths, y = zlencat)
-  vpc <- simulated(vpc, sim_cat_data, y = DV)
+  vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat)
+  vpc <- simulated(vpc, sim_cat_data, ysim = DV)
   vpc <- binless(vpc)
   vpc <- suppressWarnings(vpcstats(vpc, vpc.type = "categorical"))
 
@@ -94,8 +94,8 @@ test_that("cat vpc binless stratification vpcstats are correct", {
   sim_cat_data <- pmxvpc::sim_cat_data
 
 
-  vpc <- observed(obs_cat_data, x = agemonths, y = zlencat)
-  vpc <- simulated(vpc, sim_cat_data, y = DV)
+  vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat)
+  vpc <- simulated(vpc, sim_cat_data, ysim = DV)
   vpc <- stratify(vpc, ~Country_ID_code)
   vpc <- binless(vpc)
   vpc <- suppressWarnings(vpcstats(vpc, vpc.type = "categorical"))
