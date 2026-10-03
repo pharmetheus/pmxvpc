@@ -46,9 +46,10 @@
 # otherwise the best point at hand is used (never worse than rqss()'s).
 
 # The exact fit of the quantile smoothing spline of y on x (no missing values,
-# at least three distinct x) at every record, the number of records it
-# interpolates (edf, |residual| < 1e-5 as rqss() counts) and the SIC that
-# binless() minimises over log-lambda (that of AIC(rqss(...), k = -1)).
+# at least three distinct x) at every record, its effective dimension (edf,
+# .rqssEdf()), its fidelity (the sum of rho_tau of the residuals) and the SIC
+# that binless() minimises over log-lambda (that of AIC(rqss(...), k = -1),
+# with this edf).
 .rqssExact <- function(x, y, llam, tau) {
   w <- NULL
   # Identical records are one LP row with their count as weight, so that no
@@ -82,12 +83,38 @@
   r <- y - fitted
   n <- length(y)
   fidelity <- sum(r * (tau - (r < 0)))
-  edf <- sum(abs(r) < 1e-5)
+  edf <- .rqssEdf(xu, g)
   list(
     fitted = fitted,
     edf = edf,
+    fidelity = fidelity,
     sic = -2 * n * (log(tau * (1 - tau)) - 1 - log(fidelity / n)) + log(n) * edf
   )
+}
+
+# The effective dimension of a fitted curve, values g at the distinct x xu:
+# its number of kinks + 2 (Koenker, Ng and Portnoy 1994). At a vertex of the
+# LP, p rows have a zero residual (p = number of distinct x): the penalty
+# rows of the p - 2 - k interior x without a kink, and so k + 2 records the
+# curve interpolates. rqss() counts those records (|residual| < 1e-5), which
+# is the same number in general position but depends on the unit of the DV
+# and counts every record of a tied value the curve rests on (e.g. BLQ
+# records stored as 0), which the LP needs no more of. A kink is an interior
+# x where the change of slope, as the distance of g from the hyperplane of
+# no change there (|change of slope| / norm of its penalty row), is larger
+# than 1e-10 of the largest |g|: unit-free in x and in the DV. Without a kink
+# that distance is rounding error: below 1e-14 of the largest |g| in the
+# fits checked when this was written (bundled and simulated data, BLQ
+# records at 0, rounded DV, x in seconds to days, DV x 1e-6 to 1e6), where
+# every kink was above 1e-8 (1e-8 with an offset of 100 times the range of
+# the DV, otherwise above 1e-6).
+.rqssEdf <- function(xu, g) {
+  h <- diff(xu)
+  ds <- diff(diff(g) / h)
+  h1 <- h[-length(h)]
+  h2 <- h[-1]
+  dist <- abs(ds) / sqrt(1 / h1^2 + (1 / h1 + 1 / h2)^2 + 1 / h2^2)
+  sum(dist > 1e-10 * max(abs(g))) + 2L
 }
 
 # The vertex of the LP min sum(loss(Y - X b)) (loss hi * r for r > 0, lo * r

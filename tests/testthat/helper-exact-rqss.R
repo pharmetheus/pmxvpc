@@ -5,8 +5,11 @@
 # (rqss's penalty rows enter its LP with weight 1/2). Written as a plain
 # quantile regression on a dense design built here, with the penalty rows twice
 # (+-1/2), and solved by the simplex method (quantreg::rq.fit.br). Returns the
-# fit at every x, the LP objective, the number of interpolated points (edf, as
-# rqss counts it: |residual| < 1e-5) and the SIC binless() minimises.
+# fit at every x, the LP objective, the edf (the number of kinks of the curve
+# + 2: a distinct x where its slope changes by more than 1e-7 of the largest
+# |value| of the curve per unit of the mean of the neighbouring spacings), the
+# number of interpolated records (|residual| < 1e-5, as rqss() counts its edf)
+# and the SIC binless() minimises.
 exact_rqss <- function(x, y, llam, tau) {
   xu <- sort(unique(x))
   p <- length(xu)
@@ -26,11 +29,14 @@ exact_rqss <- function(x, y, llam, tau) {
   r <- y - fit
   fid <- sum(r * (tau - (r < 0)))
   n <- length(y)
-  edf <- sum(abs(r) < 1e-5)
+  ds <- diff(diff(g) / h)
+  kinks <- sum(abs(ds) * (h[-1] + h[-(p - 1)]) / 2 > 1e-7 * max(abs(g)))
+  edf <- kinks + 2
   list(
     fit = fit,
     objective = fid + sum(abs(A %*% g)) / 2,
     edf = edf,
+    interpolated = sum(abs(r) < 1e-5),
     sic = -2 * n * (log(tau * (1 - tau)) - 1 - log(fid / n)) + log(n) * edf
   )
 }
