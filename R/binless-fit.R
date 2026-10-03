@@ -181,7 +181,7 @@ binlessfit <- function(o,
     llam.qpred <- o$llam.qpred
   } else {
     stop(
-      "Must specify llambda for binlessfit. Include binlessaugment() before running binlessfit() for optimized llambda values using AIC."
+      "Must specify llambda for binlessfit. Include binlessaugment() before running binlessfit() for optimized llambda values."
     )
   }
   # binlessaugment() has settled the span (given or searched).
@@ -400,7 +400,7 @@ binlessfit <- function(o,
   .stratGroups(o$strat)
 }
 
-# The AIC-type criterion (SIC) of the quantile smoothing spline that binless()
+# The criterion (the SIC, not the AIC) of the quantile smoothing spline that binless()
 # minimises over log-lambda, that of AIC(rqss(...), k = -1) for the exact fit
 # (.rqssExact()). Missing y (e.g. PRED <= 0 under the LOESS correction) are
 # left out.

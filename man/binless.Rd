@@ -23,14 +23,17 @@ binless(o, ...)
 
 \item{...}{Not used; must be empty. An unknown or misspelt named argument is an error.}
 
-\item{optimize}{logical indicating whether smoothing parameters should be optimized using AIC.
+\item{optimize}{logical indicating whether smoothing parameters should be optimized (for a continuous VPC by the SIC of the
+fitted curve, see Details).
 With \code{optimize = FALSE} no \code{lambda} is searched for, and the
 LOESS \code{span} of a prediction corrected VPC only when it is not
 given. A \code{lambda} that is given is used as it is. The smoothing of
 the proportion below the LLOQ (\code{pctblq}) is chosen by marginal
 likelihood with either setting (see Details).}
 
-\item{optimization.interval}{numeric vector of length 2 specifying the min/max range of smoothing parameter (log-lambda) for optimization. Only applicable if \code{optimize = TRUE}.}
+\item{optimization.interval}{numeric vector of length 2 specifying the min/max range
+(finite, min < max) of smoothing parameter (log-lambda) for optimization.
+Only applicable if \code{optimize = TRUE}.}
 
 \item{loess.ypc}{Deprecated; it will be removed in a future version, and
 supplying it gives a warning. A prediction correction
@@ -65,7 +68,7 @@ the order of sp should be specified as unique combination of strata + DV, in asc
 \value{
 For continuous VPC, updates \code{tidyvpcobj} with additive quantile regression fits for observed and simulated data for the quantiles specified in the \code{qpred} argument of
   \code{vpcstats()}.
-  If \code{optimize = TRUE} argument is specified, the resulting \code{tidyvpcobj} will contain optimized lambda values according to AIC.  For prediction
+  If \code{optimize = TRUE} argument is specified, the resulting \code{tidyvpcobj} will contain optimized lambda values according to the SIC.  For prediction
   corrected VPC (pcVPC), it will contain the span used for LOESS smoothing (optimized if not given). For categorical VPC,
   updates \code{tidyvpcobj} with fits obtained by \code{gam(family="binomial")} for observed and simulated data for each category of DV (in each stratum if \code{stratify} defined).
   If \code{optimize = TRUE} argument is specified, the resulting \code{tidyvpcobj} wil contain optimized \code{sp} values according to AIC.
@@ -90,14 +93,25 @@ the curves, and the number of interpolated points in the criterion below,
 are those of the exact solution.
 
 The smoothing parameter of each percentile curve, log-lambda, is chosen by
-minimising an AIC-type criterion (the SIC of \code{quantreg::rqss()}, for
-the exact solution) over \code{optimization.interval}. The criterion is a jagged step function of
+minimising the Schwarz information criterion (SIC) of the fitted curve (that
+of \code{AIC(rqss(...), k = -1)} in quantreg, for the exact solution; not
+the AIC) over \code{optimization.interval}. The criterion is a jagged step function of
 log-lambda, on which a local search stops at different points on
 different machines: \code{binless()} evaluates it on a grid of step 0.05
 over the interval and then refines between the neighbours of the best grid
 point, keeping the refinement only when it is better. The LOESS span of a
 prediction corrected VPC is chosen the same way (AICc, grid step 0.01 over
-0.1 to 0.9).
+0.1 to 0.9). Both are chosen on the observed data and applied unchanged to
+every simulated replicate, as in step 3 of the procedure of Jamsen et al.
+(2018): the simulated curves are fitted with the smoothing of the observed
+curve, not each with its own.
+
+The method is that of Jamsen et al. (2018). pmxvpc differs where there is
+censoring: censored values are not imputed. With a prediction correction
+they are left out of the fits; without one, the observed values (the LLOQ
+itself, or the placeholder in the data) are fitted and the percentiles at or
+below the LLOQ are not reported. The percentage below the LLOQ is a smoothed
+local percentage over x (a binomial GAM), not a cumulative one.
 
 A prediction correction uses a LOESS fit of PRED over x in place of the bin
 median PRED: \code{l.ypc = y * lpred / pred} (\code{y + lpred - pred} on the
@@ -132,7 +146,7 @@ is below the LLOQ of its observation row. A binless VPC has no
 A reference correction (\code{refcorrect()}, \code{refcorrectCFB()}) cannot
 be used with \code{binless()}, which is an error.
 
-x and the DV must not be \code{NA}, and x must take at least three distinct
+x and the DV must be finite (not \code{NA} or \code{Inf}), and x must take at least three distinct
 values (in every stratum); with a prediction correction and censoring, among
 the uncensored observed values, as those are the ones fitted.
 }
@@ -202,6 +216,12 @@ vpc <- observed(obs_cat_data, x = agemonths, yobs = zlencat) \%>\%
   vpcstats(vpc.type = "categorical", conf.level = 0.9, quantile.type = 6)
 }
 
+}
+\references{
+Jamsen KM, Patel K, Nieforth K, Kirkpatrick CMJ (2018). A
+  regression approach to visual predictive checks for population
+  pharmacometric models. \emph{CPT: Pharmacometrics & Systems Pharmacology}
+  7(10):678-686. \doi{10.1002/psp4.12319}
 }
 \seealso{
 \code{\link{observed}} \code{\link{simulated}} \code{\link{censoring}} \code{\link{predcorrect}} \code{\link{stratify}} \code{\link{binning}} \code{\link{vpcstats}}

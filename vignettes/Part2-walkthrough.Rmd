@@ -445,13 +445,24 @@ vpcplot(vpc, ylab = "Prediction corrected DV")
 the x-variable by additive quantile regression, so it needs no bins. For a
 categorical outcome it fits a binomial GAM for each category.
 
+The method is that of Jamsen KM, Patel K, Nieforth K, Kirkpatrick CMJ (2018), "A
+regression approach to visual predictive checks for population pharmacometric
+models", *CPT Pharmacometrics Syst Pharmacol* 7(10):678-686. `pmxvpc` differs
+in its handling of censored data: BLQ values are not imputed. With a
+prediction correction they are left out of the fits, without one the values in
+the data are fitted and the percentiles at or below the LLOQ are not reported.
+The BLQ curve (`pctblq`) is a smoothed local percentage over x, not a
+cumulative one.
+
 The percentiles are those of `qpred` in `vpcstats()`; `binless()` has no
 `qpred` argument. The smoothing of each percentile is set by the log-lambda
 values:
 
-* By default (`optimize = TRUE`) they are chosen by an AIC-type criterion over
-  the `optimization.interval`. The choice is reproducible: the same data give
-  the same smoothing on every machine.
+* By default (`optimize = TRUE`) they are chosen by the Schwarz information
+  criterion (SIC, which `quantreg` reports as `AIC(fit, k = -1)`) over the
+  `optimization.interval`. The choice is made on the observed data and applied
+  to every simulated replicate (Jamsen et al. 2018, step 3), and it is
+  reproducible: the same data give the same smoothing on every machine.
 * With `optimize = FALSE`, give `lambda`: a vector of three, for the lower, the
   middle and the upper percentile. A larger value gives a smoother curve.
 

@@ -41,6 +41,9 @@ percentiles at or below the LLOQ are not reported.
   below the highest LLOQ there, as `binning()` does. It used the median LLOQ.
 - Stratified binless VPCs with BLQ compare each simulated value with its own
   record's LLOQ.
+- `binless()` no longer merges strata whose names collide when joined with
+  `"."` (`A = 1, B = 5.5` and `A = 1.5, B = 5` were fitted as one). Their
+  `names(strat.split)` are then prefixed by the variable (`"A_1.B_5.5"`).
 
 ### Prediction correction
 
@@ -131,6 +134,12 @@ percentiles at or below the LLOQ are not reported.
 - `binless()` accepts a user `lambda` for any stratification, matched to the
   strata by name, and an LLOQ that varies within a stratum.
 - `vpcplot(size.sim.stat =)` sets the width of the percentile lines.
+- `vpcplot()` draws a VPC with a percentile band that is empty (heavy
+  censoring), also in one stratum only. It failed with "'gpar' element 'fill'
+  must not be length 0".
+- The documentation says what `binless()` does: it chooses log-lambda by the
+  SIC (not the AIC) on the observed data and applies it to every replicate, and
+  it cites Jamsen et al. (2018), with how `pmxvpc` differs in censoring.
 
 ## Changes to existing behaviour
 
@@ -146,7 +155,14 @@ percentiles at or below the LLOQ are not reported.
   requires.
 - `binning()` requires `nbins` of at least 2, as PsN does.
 - `binless()` requires x to take at least three distinct values in every
-  stratum. With two, it stopped with an error from inside quantreg.
+  stratum. With two, it stopped with an error from inside quantreg. After
+  `predcorrect()` this counts the uncensored observed values; with fewer
+  (e.g. 94% BLQ) it stops with a clear error instead of failing inside
+  quantreg or returning an all-`NA` observed curve.
+- `vpcstats()` stops on `qpred` of 0 or 1, duplicated or missing, and on a
+  `conf.level` outside (0, 1). `binless()` stops on a non-finite
+  `optimization.interval` or `lambda`, on `Inf` in the DV or x, and on a
+  constant observed DV when optimizing.
 - `stratify()` stops on a missing value in a stratification variable and after
   `binning()` or `binless()`.
 - `binless(loess.ypc =)` is deprecated: LOESS correction is automatic after
