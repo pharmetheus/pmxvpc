@@ -70,12 +70,16 @@ Censoring can be declared here or through the same arguments of
   above the ULOQ) is \code{NA}. When the limit varies within a bin, the strictest one
   applies: the highest LLOQ and the lowest ULOQ. \code{binless()} applies
   the LLOQ rule at each x, with the highest LLOQ of the records at that x
-  (it has no ULOQ).
+  (it has no ULOQ rule: without \code{predcorrect()} it warns that a
+  declared ULOQ is ignored, and fits the values above it as they are).
   \item With \code{\link{predcorrect}}, the censored observed and
   simulated values are left out before the percentiles are computed (in a
   \code{binless()} VPC, before the percentile curves are fitted). A bin
   with every observed or every simulated value censored is kept, with
-  \code{NA} statistics and a warning.
+  \code{NA} statistics and a warning. In a \code{binless()} VPC, where
+  only one or two uncensored observations remain at an x, the percentile
+  curve rests on them and can fall outside the data; see
+  \code{\link{binless}}.
   }
 
   \code{binless()} fits its observed percentiles to the observed values as

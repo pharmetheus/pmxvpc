@@ -128,6 +128,29 @@ PsN requires for an interval. Near the ends of a curve these replicates are
 a selection: those whose values stay above the LLOQ longest, which tend to
 be the replicates with high values. The interval there is that of this
 selection, not of a typical replicate, and lies higher.
+
+The span is searched only among spans for which the AICc is defined (the
+LOESS fit uses fewer than n - 2 degrees of freedom, n the number of PRED
+values of the stratum; beyond that the fit interpolates PRED and the
+correction would be none). A stratum with too few records or distinct x
+for any span is an error that names it. A \code{span} that is given is used
+as it is; where it cannot be fitted that is an error naming the stratum, and
+where it makes the fit interpolate PRED a warning says that the correction
+there is (nearly) none.
+
+Without a prediction correction, \code{binless()} has no rule for the ULOQ
+(it has one for the LLOQ): the values above a declared ULOQ are fitted as
+they are, and a warning says so. With a prediction correction they are
+left out of the fits, as are the values below the LLOQ.
+
+With prediction correction and censoring, a curve may rest on very few
+values: where only one or two uncensored observations remain, typically
+at the high end of x, the percentile curve (the observed one above all)
+continues straight through them and can fall outside the data, even below
+all of it or below zero (which has no value on a log axis). There is no
+cut-off rule: the number of uncensored records at each x is not shown by
+the plot, so read the ends of the curves with the data in view.
+
 With censoring, \code{pctblq} holds the percentage of values below the LLOQ
 as a smooth function of x, in \% (0 to 100): at every x, the observed
 percentage (\code{y}) and the median and the interval of the same curve

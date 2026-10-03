@@ -514,6 +514,11 @@ With `censoring()`, the censored values are left out of the fits of a
 prediction corrected VPC, and each fitted curve ends where its uncensored
 values end: beyond, it has no data and is `NA`. The simulated interval at an x
 is taken over the replicates whose curve reaches it (at least 20 of them).
+Where only one or two uncensored observations remain, typically at the high
+end of x, a percentile curve rests on them and can fall outside the data: read
+the ends of the curves with the data in view. Without `predcorrect()`, binless
+ignores a declared ULOQ (and says so in a warning); with it, the values above
+the ULOQ are left out too.
 
 ```{r binless-censoring}
 vpc <- observed(obs, x = TIME, yobs = DV) %>%
