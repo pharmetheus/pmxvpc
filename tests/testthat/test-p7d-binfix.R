@@ -67,3 +67,19 @@ test_that("binning() warns when nbins is given to a method that ignores it", {
   expect_no_warning(binning(o, bin = "sd", nbins = 4))
   expect_no_warning(binning(o, bin = "ntile", nbins = 4))
 })
+
+test_that("pam and centers label the bins with a few digits, unique", {
+  o <- mk_binfix()
+  lab <- levels(binning(o, bin = "pam", nbins = 5)$obs$bin)
+  expect_true(all(nchar(lab) <= 6), info = paste(lab, collapse = " "))
+  expect_false(anyDuplicated(lab) > 0)
+  lab <- levels(binning(o, bin = "centers", centers = c(1.1234567, 3.3456789, 5.5))$obs$bin)
+  expect_equal(lab, c("1.12", "3.35", "5.5"))
+  # centres that 3 digits cannot tell apart get more
+  lab <- levels(binning(o, bin = "centers", centers = c(1.00001, 1.00002, 5))$obs$bin)
+  expect_false(anyDuplicated(lab) > 0)
+  # bins and their x positions still agree
+  v <- binning(o, bin = "pam", nbins = 5)
+  expect_equal(nlevels(v$obs$bin), 5L)
+  expect_equal(nrow(v$xbin), 5L)
+})

@@ -6,6 +6,10 @@
 #'   alternatively specify "centers" or "breaks". For explanation of binning
 #'   methods see \code{\link[classInt]{classIntervals}}
 #'
+#'   The bins of \code{"pam"} and \code{"centers"} are labelled with their
+#'   centre, to 3 significant digits (more if that is needed to tell them
+#'   apart).
+#'
 #' @title binning
 #' @param o tidyvpc object
 #' @param bin Character string indicating binning method or unquoted variable
@@ -92,6 +96,7 @@ binning.tidyvpcobj <- function(o,
                                ...) {
   keep <- i <- NULL
   . <- list
+  relabel <- FALSE
 
   # If xbin is numeric, then that is the bin
   xbin <- rlang::eval_tidy(rlang::enquo(xbin), data)
@@ -199,6 +204,8 @@ binning.tidyvpcobj <- function(o,
     }
     bin <- xbin
   } else if (is.character(bin) && length(bin) == 1) {
+    # The centres of these methods are numbers: label the bins with a few digits
+    relabel <- bin %in% c("pam", "centers")
     # Methods that do not use nbins at all (pretty and sd take it as a hint)
     if (!missing(nbins) && bin %in% c("dpih", "fixed", "centers", "breaks")) {
       warning(
@@ -290,6 +297,10 @@ binning.tidyvpcobj <- function(o,
     stop("Incorrect binning specification")
   }
   o <- .own(o, "obs")
+  if (relabel && is.numeric(j)) {
+    lev <- sort(unique(j))
+    j <- factor(j, levels = lev, labels = .signif_labels(lev))
+  }
   o$obs[filter, bin := as.factor(j)]
   bin <- o$obs$bin
 
@@ -323,4 +334,16 @@ binning.tidyvpcobj <- function(o,
     o <- .applyPredcorrect(o, pred = o$pred, log = isTRUE(o$cor.log), warn = FALSE)
   }
   o
+}
+
+# Internal function: labels for numbers, with as few significant digits as it
+# takes (3 at least) to keep them unique.
+.signif_labels <- function(x) {
+  for (dig in 3:15) {
+    lab <- formatC(x, digits = dig, width = 1)
+    if (!anyDuplicated(lab)) {
+      break
+    }
+  }
+  lab
 }

@@ -105,6 +105,8 @@ percentiles at or below the LLOQ are not reported.
   size.
 - `vpcstats()` sorts the requested percentiles, so `only.median` and
   `only.outer.pcnl` pick the right ones.
+- The bins of `"pam"` and `"centers"` are labelled with their centre to 3
+  significant digits (`2.6`, not `2.6037494105492`).
 - `bininfo()` puts bins on a variable (e.g. `bin = NTIME`) in the order of the
   variable, not of their smallest x, and where they overlap in x it places
   `xleft` and `xright` halfway between the median x of neighbouring bins. The

@@ -74,6 +74,10 @@ This function executes binning methods available in classInt i.e.
   "fisher", and "dpih". You may also bin directly on x-variable or
   alternatively specify "centers" or "breaks". For explanation of binning
   methods see \code{\link[classInt]{classIntervals}}
+
+  The bins of \code{"pam"} and \code{"centers"} are labelled with their
+  centre, to 3 significant digits (more if that is needed to tell them
+  apart).
 }
 \examples{
 require(magrittr)
