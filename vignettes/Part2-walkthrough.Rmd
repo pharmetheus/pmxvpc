@@ -472,6 +472,9 @@ values:
   Log-lambda is in the units of x: in minutes rather than hours, the same
   smoothing takes a value larger by `log(60)`.
 
+The [binless deep dive](Part3-deep-dive-binless.html) covers the smoothing,
+the warning, strata, prediction correction and censoring in full.
+
 The optimisation takes some time. This is a binless VPC with the defaults:
 
 ```{r binless-default, warning = TRUE}

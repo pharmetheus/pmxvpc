@@ -61,6 +61,7 @@ binless, censored and categorical VPCs, and plotting options.
 | get a VPC out of a model quickly | this vignette |
 | stratify, censor, use binless methods or make a categorical VPC | [2. Walkthrough](Part2-walkthrough.html) |
 | choose or compare binning methods | [3. Deep dive: binning methods](Part3-deep-dive-binning.html) |
+| fit percentiles without bins (sparse or scattered sampling times) | [3. Deep dive: binless VPCs](Part3-deep-dive-binless.html) |
 | correct for a reference or a baseline (rcVPC) | [3. Deep dive: reference-corrected VPCs](Part3-deep-dive-rcVPC.html) |
 
 # 1. Prepare the data
