@@ -54,3 +54,16 @@ test_that("a bin variable that is not numeric orders the bins by median x", {
   bi <- bininfo(binning(o, bin = f))
   expect_false(is.unsorted(bi$xmedian))
 })
+
+test_that("binning() warns when nbins is given to a method that ignores it", {
+  o <- mk_binfix()
+  expect_warning(binning(o, bin = "dpih", nbins = 4), "nbins.*ignored")
+  expect_warning(binning(o, bin = "centers", centers = c(1, 5, 10), nbins = 4), "nbins.*ignored")
+  expect_warning(binning(o, bin = "breaks", breaks = c(1, 5, 10), nbins = 4), "nbins.*ignored")
+  expect_warning(binning(o, bin = "fixed", fixedBreaks = c(0, 5, 25), nbins = 4), "nbins.*ignored")
+  # methods that use it, or take it as a hint (pretty, sd), stay quiet
+  expect_no_warning(binning(o, bin = "dpih"))
+  expect_no_warning(binning(o, bin = "pretty", nbins = 4))
+  expect_no_warning(binning(o, bin = "sd", nbins = 4))
+  expect_no_warning(binning(o, bin = "ntile", nbins = 4))
+})

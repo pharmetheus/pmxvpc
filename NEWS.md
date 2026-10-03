@@ -180,6 +180,8 @@ percentiles at or below the LLOQ are not reported.
 - `simulated()` stops with 1 replicate and warns with fewer than 20, as PsN
   requires.
 - `binning()` requires `nbins` of at least 2, as PsN does.
+- `binning()` warns when `nbins` is given to a method that ignores it
+  (`"dpih"`, `"fixed"`, `"centers"`, `"breaks"`). It was ignored silently.
 - `binless()` requires x to take at least three distinct values in every
   stratum. With two, it stopped with an error from inside quantreg. After
   `predcorrect()` this counts the uncensored observed values; with fewer
