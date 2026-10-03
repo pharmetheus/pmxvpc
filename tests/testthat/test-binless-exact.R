@@ -230,3 +230,32 @@ test_that("a fit where the full LP's design is numerically singular gives no err
     ref$objective * (1 + 1e-9)
   )
 })
+
+test_that("an error from the simplex method never stops a fit", {
+  # rq.fit.br() can stop with an error (e.g. "Singular design matrix" on a
+  # numerically singular design); make every call of it fail. The fit then
+  # falls back to the best point at hand, at least as good as rqss()'s.
+  suppressMessages(trace(
+    ".rqBr",
+    tracer = quote(stop("Singular design matrix")),
+    where = asNamespace("pmxvpc"), print = FALSE
+  ))
+  withr::defer(suppressMessages(
+    untrace(".rqBr", where = asNamespace("pmxvpc"))
+  ))
+  d <- tied_data()
+  x <- d$x
+  y <- d$y$blq0
+  m <- rqss_lp(x, y, 2, 0.5)
+  xu <- sort(unique(x))
+  rqss_obj <- rqss_objective(x, y, coef_fit(m$coef, x), 2, 0.5)
+  # Column generation and the last resort (which solves the full LP here,
+  # 200 unknowns) both use rq.fit.br().
+  expect_no_error(pmxvpc:::.lpKinks(m$lp, xu, m$coef))
+  b <- NULL
+  expect_no_error(b <- pmxvpc:::.lpLastResort(m$lp, xu, list(m$coef)))
+  expect_equal(b, m$coef)
+  fit <- NULL
+  expect_no_error(fit <- pmxvpc:::.rqssFitted(x, y, 2, 0.5))
+  expect_lte(rqss_objective(x, y, fit, 2, 0.5), rqss_obj * (1 + 1e-12))
+})

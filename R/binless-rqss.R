@@ -196,6 +196,9 @@
   out <- list(b = NULL, cand = list())
   for (i in seq_len(maxit)) {
     s <- .lpRestricted(lp, xu, kinks)
+    if (is.null(s)) {
+      break
+    }
     out$cand <- list(s$b)
     d <- .lpDualExtend(lp, s$d)
     if (is.null(d)) {
@@ -225,7 +228,8 @@
 # distinct x xu[kinks + 1] (penalty rows `kinks`), by rq.fit.br(), in rqss()'s
 # coefficients (the value at xu[1], then the differences from it): list(b, d),
 # d the dual point of the small LP as values for the rows of the full LP
-# (fidelity rows and penalty rows `kinks`; NA for the other penalty rows).
+# (fidelity rows and penalty rows `kinks`; NA for the other penalty rows);
+# NULL if rq.fit.br() fails.
 # The unknowns of the small LP are the values of the curve at its knots (the
 # ends and the kinks); the curve at xu is their linear interpolation.
 .lpRestricted <- function(lp, xu, kinks) {
@@ -240,11 +244,19 @@
   Fm <- XT[seq_len(nr), , drop = FALSE]
   Am <- XT[nr + kinks, , drop = FALSE]
   nk <- length(kinks)
-  s <- .rqBr(
-    rbind(Fm, Am / 2, -Am / 2),
-    c(lp$Y[seq_len(nr)], rep(0, 2 * nk)),
-    lp$tau
+  # rq.fit.br() can stop with an error ("Singular design matrix" on a
+  # numerically singular design): no solution then.
+  s <- tryCatch(
+    .rqBr(
+      rbind(Fm, Am / 2, -Am / 2),
+      c(lp$Y[seq_len(nr)], rep(0, 2 * nk)),
+      lp$tau
+    ),
+    error = function(e) NULL
   )
+  if (is.null(s)) {
+    return(NULL)
+  }
   # Each penalty row enters the small LP twice (+-1/2, so that its loss is
   # |r| / 2); its dual value in the full LP is half the difference.
   d <- rep(NA_real_, nrow(lp$X))
@@ -314,12 +326,13 @@
 # only on extremely badly conditioned LPs, e.g. x a few seconds apart in days
 # with a large lambda): the full LP (every interior x a possible kink) by
 # rq.fit.br() when it has at most `maxfull` unknowns, used if certified;
-# otherwise the best by objective of that solution and the points `cand` (a
-# list: rqss()'s point, the last solution of column generation).
+# otherwise the best by objective of that solution (if rq.fit.br() did not
+# fail) and the points `cand` (a list: rqss()'s point, the last solution of
+# column generation). It never fails.
 .lpLastResort <- function(lp, xu, cand, maxfull = 200, tol = 1e-8) {
   p <- ncol(lp$X)
-  if (p <= maxfull) {
-    s <- .lpRestricted(lp, xu, seq_len(p - 2))
+  s <- if (p <= maxfull) .lpRestricted(lp, xu, seq_len(p - 2))
+  if (!is.null(s)) {
     if (.lpCertified(lp, s$b, s$d, tol)) {
       return(s$b)
     }
