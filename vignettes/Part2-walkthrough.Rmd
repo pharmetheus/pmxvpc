@@ -462,9 +462,15 @@ values:
   criterion (SIC, which `quantreg` reports as `AIC(fit, k = -1)`) over the
   `optimization.interval`. The choice is made on the observed data and applied
   to every simulated replicate (Jamsen et al. 2018, step 3), and it is
-  reproducible: the same data give the same smoothing on every machine.
+  reproducible: the same data give the same smoothing on every machine. The
+  default interval is set relative to the range of x, so the choice does not
+  depend on the unit of x, and curves that pass through most of the data are
+  never chosen. A warning names any percentile whose choice is at an end of
+  the search: look at that curve.
 * With `optimize = FALSE`, give `lambda`: a vector of three, for the lower, the
   middle and the upper percentile. A larger value gives a smoother curve.
+  Log-lambda is in the units of x: in minutes rather than hours, the same
+  smoothing takes a value larger by `log(60)`.
 
 The optimisation takes some time. This is a binless VPC with the defaults:
 

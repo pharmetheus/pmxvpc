@@ -21,8 +21,9 @@ test_that("known bug C6: binless() chooses the smoothing parameter at the minimu
   # the quantile smoothing spline. That criterion is a jagged step function
   # of log-lambda, so optimize() alone (before the fix) stopped at a local
   # point and the choice differed between machines. Whatever the search
-  # does, the chosen value must not be beaten by any point of a fine grid
-  # over the interval.
+  # does, the chosen value must not be beaten by any point of the grid it
+  # documents (step 0.05 over log(range of x) + c(-10, 4), from the top down
+  # to the first unusable fit; llam_search_min()).
   obs <- kb_obs()
   vpc <- observed(obs, x = TIME, yobs = DV) %>%
     simulated(kb_sim(), ysim = DV) %>%
@@ -37,14 +38,13 @@ test_that("known bug C6: binless() chooses the smoothing parameter at the minimu
   criterion <- function(llam, tau) {
     pmxvpc:::.llamCriterion(llam, tau, obs$TIME, obs$DV)
   }
-  grid <- seq(0, 7, by = 0.05)
   taus <- c(q0.05 = 0.05, q0.5 = 0.5, q0.95 = 0.95)
 
   # excess = criterion at the chosen value minus the grid minimum (<= 0 when
   # the chosen value is at least as good as every grid point).
   excess <- vapply(names(taus), function(nm) {
     criterion(chosen[[nm]], taus[[nm]]) -
-      min(vapply(grid, criterion, numeric(1), tau = taus[[nm]]))
+      llam_search_min(function(l) criterion(l, taus[[nm]]), obs$TIME)
   }, numeric(1))
 
   # One assertion on the worst percentile: which percentiles missed their

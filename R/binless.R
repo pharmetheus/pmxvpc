@@ -13,9 +13,15 @@
 #'   given. A \code{lambda} that is given is used as it is. The smoothing of
 #'   the proportion below the LLOQ (\code{pctblq}) is chosen by marginal
 #'   likelihood with either setting (see Details).
-#' @param optimization.interval numeric vector of length 2 specifying the min/max range
-#'   (finite, min < max) of smoothing parameter (log-lambda) for optimization.
-#'   Only applicable if \code{optimize = TRUE}.
+#' @param optimization.interval For a continuous VPC, the interval of
+#'   log-lambda searched, \code{c(lower, upper)} (finite, lower < upper), in
+#'   the units of x as \code{lambda} is (see \code{lambda}). By default
+#'   (\code{NULL}) it is \code{log(r) + c(-10, 4)}, r the range of x of the
+#'   curve (in each stratum): the same search in any unit of x. A warning
+#'   names each percentile (and stratum) whose log-lambda is at an end of the
+#'   search (see Details). For a categorical VPC, the interval searched for
+#'   \code{sp} (by default \code{c(0, 7)}). Only applicable if
+#'   \code{optimize = TRUE}.
 #' @param loess.ypc Deprecated; it will be removed in a future version, and
 #'   supplying it gives a warning. A prediction correction
 #'   (\code{predcorrect()}, before or after \code{binless()}) always uses the
@@ -32,7 +38,11 @@
 #'   prefixed names are accepted, and \code{names(o$strat.split)} are the
 #'   prefixed names.
 #'   Columns are matched to strata by name, and every stratum needs one.
-#'   See below examples. Only applicable to continuous VPC.
+#'   See below examples. Only applicable to continuous VPC. Log-lambda is in
+#'   the units of x, as \code{llam.qpred} of the result reports the values
+#'   chosen: lambda multiplies the changes of slope of the curve, so the same
+#'   smoothing has a log-lambda larger by \code{log(60)} with x in minutes
+#'   than in hours.
 #' @param span numeric between 0,1 specifying smoothing parameter for loess prediction corrected; if stratified,
 #'   one value for every stratum or one per stratum in the order of
 #'   \code{names(o$strat.split)}. Only applicable for a prediction corrected
@@ -58,19 +68,53 @@
 #' converges it stops near the solution rather than at it. \code{binless()}
 #' takes its result to the exact solution and checks that it is optimal
 #' (falling back on the simplex method, \code{quantreg::rq.fit.br()}), so
-#' the curves, and the number of interpolated points in the criterion below,
-#' are those of the exact solution.
+#' the curves, and the criterion below, are those of the exact solution.
 #'
 #' The smoothing parameter of each percentile curve, log-lambda, is chosen by
-#' minimising the Schwarz information criterion (SIC) of the fitted curve (that
-#' of \code{AIC(rqss(...), k = -1)} in quantreg, for the exact solution; not
-#' the AIC) over \code{optimization.interval}. The criterion is a jagged step function of
-#' log-lambda, on which a local search stops at different points on
-#' different machines: \code{binless()} evaluates it on a grid of step 0.05
-#' over the interval and then refines between the neighbours of the best grid
-#' point, keeping the refinement only when it is better. The LOESS span of a
-#' prediction corrected VPC is chosen the same way (AICc, grid step 0.01 over
-#' 0.1 to 0.9). Both are chosen on the observed data and applied unchanged to
+#' minimising the Schwarz information criterion (SIC) of the fitted curve,
+#' \eqn{2 n \log(F / n) + \mathrm{edf} \log(n)} up to a constant, over
+#' \code{optimization.interval} (that of \code{AIC(rqss(...), k = -1)} in
+#' quantreg, for the exact solution; not the AIC). n is the number of
+#' records, F the fidelity (the sum of the check loss of the residuals) and
+#' edf the effective dimension of the fit: its number of kinks + 2 (Koenker,
+#' Ng and Portnoy 1994). quantreg counts the records within 1e-5 of the curve
+#' instead, the same number on data in general position, but one that
+#' depends on the unit of the DV and counts every record of a tied value the
+#' curve passes through (such as BLQ records stored as 0).
+#'
+#' A fit with an edf above n / 2 is not chosen. As a curve passes through
+#' more of the records its fidelity, and the SIC with it, falls towards
+#' minus infinity, so over a wide enough interval the SIC would choose a
+#' curve close to the data themselves. For the median of pure noise
+#' (simulated) the SIC falls with every further interpolated record from
+#' about n (1 - 2 / log(n)) on, which is n / 2 at n = 55 and more for more
+#' records; for the outer percentiles it falls sooner, and with up to a few
+#' hundred records it favours a bending curve over the straight line even
+#' for pure noise: check those curves, or give \code{lambda}. When no
+#' log-lambda in the interval gives a fit with an edf of n / 2 or less, it is
+#' an error.
+#'
+#' The SIC is a step function of log-lambda (the fit is the same over a range
+#' of lambda), on which a local search stops at different points on
+#' different machines. \code{binless()} evaluates it on a grid of step 0.05
+#' over the interval, from the upper end (the smoothest fit) down to the
+#' first fit with an edf above n / 2, and takes the smallest log-lambda at
+#' the minimum, the start of its step (a step narrower than the grid can be
+#' missed). A warning names each percentile (and stratum) whose log-lambda
+#' is at an end of the interval, where the SIC may be smaller beyond it, or
+#' at the least smoothing allowed, where the curve is the least smooth
+#' \code{binless()} would choose. There is no warning at the upper end when
+#' the fit there is the straight line, nor at the lower end when it is the
+#' closest to the data that any curve can be: lambdas beyond give the same
+#' fit. The default interval holds the minimum on the bundled data and on a
+#' range of simulated designs (from 20 to 700 records, x ranges of 12 to
+#' 168, nominal and individual times, BLQ records, rounding): the minima lay
+#' between -8.3 and 0.5 relative to the log of the range, and the fits are
+#' the straight line from +3 on at the latest.
+#'
+#' The LOESS span of a prediction corrected VPC is chosen by a grid search
+#' too (AICc, grid step 0.01 over 0.1 to 0.9). Both are chosen on the
+#' observed data and applied unchanged to
 #' every simulated replicate, as in step 3 of the procedure of Jamsen et al.
 #' (2018): the simulated curves are fitted with the smoothing of the observed
 #' curve, not each with its own.
@@ -146,6 +190,9 @@
 #'   regression approach to visual predictive checks for population
 #'   pharmacometric models. \emph{CPT: Pharmacometrics & Systems Pharmacology}
 #'   7(10):678-686. \doi{10.1002/psp4.12319}
+#'
+#'   Koenker R, Ng P, Portnoy S (1994). Quantile smoothing splines.
+#'   \emph{Biometrika} 81(4):673-680. \doi{10.1093/biomet/81.4.673}
 #' @seealso \code{\link{observed}} \code{\link{simulated}} \code{\link{censoring}} \code{\link{predcorrect}} \code{\link{stratify}} \code{\link{binning}} \code{\link{vpcstats}}
 #' @examples
 #' \donttest{
@@ -220,7 +267,7 @@ binless <- function(o, ...) UseMethod("binless")
 #' @export
 binless.tidyvpcobj <- function(o,
                                optimize = TRUE,
-                               optimization.interval = c(0, 7),
+                               optimization.interval = NULL,
                                loess.ypc = FALSE,
                                lambda = NULL,
                                span = NULL,
@@ -241,9 +288,10 @@ binless.tidyvpcobj <- function(o,
     )
   }
 
-  if (!is.numeric(optimization.interval) || length(optimization.interval) != 2 ||
-    !all(is.finite(optimization.interval)) ||
-    optimization.interval[1] >= optimization.interval[2]) {
+  if (!is.null(optimization.interval) && (
+    !is.numeric(optimization.interval) || length(optimization.interval) != 2 ||
+      !all(is.finite(optimization.interval)) ||
+      optimization.interval[1] >= optimization.interval[2])) {
     stop(
       "`optimization.interval` must be two finite numbers, c(lower, upper), with lower < upper.",
       call. = FALSE

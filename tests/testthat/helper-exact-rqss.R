@@ -112,3 +112,32 @@ lp_sizes <- function(code) {
   force(code)
   rec$ncol
 }
+
+# The minimum that binless()'s log-lambda search documents: the criterion
+# `crit(llam)` (Inf for an unusable fit) on the grid of step 0.05 over
+# `interval` (both ends included; by default log(range of x) + c(-10, 4)),
+# from the upper end down, stopping at the first Inf.
+llam_search_min <- function(crit, x, interval = log(diff(range(x))) + c(-10, 4)) {
+  grid <- seq(interval[1], interval[2], by = 0.05)
+  if (grid[length(grid)] < interval[2]) {
+    grid <- c(grid, interval[2])
+  }
+  best <- Inf
+  for (l in rev(grid)) {
+    v <- crit(l)
+    if (!is.finite(v)) {
+      break
+    }
+    best <- min(best, v)
+  }
+  best
+}
+
+# The same with the SIC of the exact fits (exact_rqss()), computed here
+# independently: a fit is unusable when its edf is above n / 2.
+ref_search_min <- function(x, y, tau, interval = log(diff(range(x))) + c(-10, 4)) {
+  llam_search_min(function(l) {
+    f <- exact_rqss(x, y, l, tau)
+    if (f$edf > length(y) / 2 || !is.finite(f$sic)) Inf else f$sic
+  }, x, interval)
+}

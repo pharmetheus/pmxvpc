@@ -129,13 +129,41 @@ test_that("the grid search returns the best grid point unless the local refineme
   # period 0.1, whose teeth trap a local search.
   f <- function(v) (v - 2.3)^2 + 0.2 * ((v * 10) %% 1)
   grid <- seq(0, 7, by = 0.05)
-  best <- pmxvpc:::.searchLlam(f, c(0, 7))
+  best <- pmxvpc:::.searchGrid(f, c(0, 7), by = 0.05)
   expect_lte(f(best), min(vapply(grid, f, numeric(1))))
   # A smooth function between grid points: the refinement finds it.
   g <- function(v) (v - 2.321)^2
-  expect_equal(pmxvpc:::.searchLlam(g, c(0, 7)), 2.321, tolerance = 1e-4)
+  expect_equal(pmxvpc:::.searchGrid(g, c(0, 7), by = 0.05), 2.321, tolerance = 1e-4)
   # The upper end of the interval is always on the grid.
-  expect_equal(pmxvpc:::.searchLlam(function(v) -v, c(0, 0.12)), 0.12)
+  expect_equal(pmxvpc:::.searchGrid(function(v) -v, c(0, 0.12), by = 0.05), 0.12)
+})
+
+test_that("the log-lambda search takes the start of the lowest step on its grid, from the top down to the first unusable value", {
+  # A step function (as the SIC: the fit is the same over a range of
+  # lambda): lowest on [2.02, 2.47), with rounding noise inside the step.
+  f <- function(v) {
+    if (v >= 2.02 && v < 2.47) 1 + 1e-13 * sin(100 * v) else 2 + floor(abs(v - 2.2) * 4)
+  }
+  s <- pmxvpc:::.searchLlam(f, c(0, 7))
+  expect_equal(s$llam, 2.05)
+  expect_false(s$upper)
+  expect_false(s$below)
+  # Values are computed from the upper end down and not below the first Inf.
+  seen <- numeric()
+  h <- function(v) {
+    seen <<- c(seen, v)
+    if (v < 3) Inf else v
+  }
+  s <- pmxvpc:::.searchLlam(h, c(0, 7))
+  expect_equal(s$llam, 3)
+  expect_true(s$below)
+  expect_equal(min(seen), 2.95)
+  # The upper end of the interval is always on the grid.
+  s <- pmxvpc:::.searchLlam(function(v) -v, c(0, 0.12))
+  expect_equal(s$llam, 0.12)
+  expect_true(s$upper)
+  # Nothing usable: NA.
+  expect_true(is.na(pmxvpc:::.searchLlam(function(v) Inf, c(0, 1))$llam))
 })
 
 test_that("binless() chooses the LOESS span at the minimum of AICc on a grid", {
@@ -161,7 +189,6 @@ test_that("stratified binless chooses each stratum's lambda at the minimum of it
     simulated(bl_sim(), ysim = DV) %>%
     stratify(~ GENDER + STUDY)
   chosen <- suppressWarnings(vpcstats(binless(vpc)))$llam.qpred
-  grid <- seq(0, 7, by = 0.05)
   taus <- c(q0.05 = 0.05, q0.5 = 0.5, q0.95 = 0.95)
   excess <- unlist(lapply(names(vpc$strat.split), function(st) {
     d <- vpc$strat.split[[st]]
@@ -172,7 +199,7 @@ test_that("stratified binless chooses each stratum's lambda at the minimum of it
     }
     vapply(names(taus), function(q) {
       criterion(chosen[[q]][[st]], taus[[q]]) -
-        min(vapply(grid, criterion, numeric(1), tau = taus[[q]]))
+        llam_search_min(function(l) criterion(l, taus[[q]]), d$x)
     }, numeric(1))
   }))
   expect_length(excess, 12)
@@ -180,17 +207,21 @@ test_that("stratified binless chooses each stratum's lambda at the minimum of it
 })
 
 test_that("with optimize = FALSE no lambda is searched for, nor a LOESS span that is given", {
-  # optimize() is the last step of every search; make it fail loudly. trace()
-  # is used rather than local_mocked_bindings(), which needs testthat >= 3.1.7
-  # (CI has an older one).
-  suppressMessages(trace(
-    "optimize",
-    tracer = quote(stop("an optimiser ran")),
-    where = asNamespace("pmxvpc"), print = FALSE
-  ))
-  withr::defer(suppressMessages(
+  # optimize() is the last step of the span search, .searchLlam() the
+  # lambda search; make them fail loudly. trace() is used rather than
+  # local_mocked_bindings(), which needs testthat >= 3.1.7 (CI has an older
+  # one).
+  for (fn in c("optimize", ".searchLlam")) {
+    suppressMessages(trace(
+      fn,
+      tracer = quote(stop("an optimiser ran")),
+      where = asNamespace("pmxvpc"), print = FALSE
+    ))
+  }
+  withr::defer(suppressMessages({
     untrace("optimize", where = asNamespace("pmxvpc"))
-  ))
+    untrace(".searchLlam", where = asNamespace("pmxvpc"))
+  }))
   base <- observed(bl_obs(), x = TIME, yobs = DV) %>%
     simulated(bl_sim(), ysim = DV)
   # The trace is active: with optimize = TRUE the search does run.

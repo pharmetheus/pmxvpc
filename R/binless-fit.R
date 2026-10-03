@@ -97,11 +97,12 @@
 # Prepares a continuous binless VPC for binlessfit(): checks the data, applies
 # the LOESS prediction correction (l.ypc in o$obs and o$sim) and, when
 # optimize = TRUE and no lambda is given, searches log-lambda per percentile
-# (and stratum). Smoothing parameters that are given are used as they are; no
-# search runs whose result would be discarded.
+# (and stratum) over `interval` (NULL: the default relative to the range of
+# x, .llamInterval()). Smoothing parameters that are given are used as they
+# are; no search runs whose result would be discarded.
 binlessaugment <- function(o,
                            qpred = c(0.05, 0.50, 0.95),
-                           interval = c(0, 7),
+                           interval = NULL,
                            loess.ypc = FALSE,
                            ...) {
   l.ypc <- NULL
@@ -147,16 +148,65 @@ binlessaugment <- function(o,
   if (!isFALSE(method$optimize) && is.null(method$lambda)) {
     resp <- if (loess.ypc) obs$l.ypc else obs$y
     .checkVaryingDV(resp, groups)
+    ends <- character()
+    kinds <- character()
     llam <- lapply(stats::setNames(seq_along(qpred), qnames), function(q) {
-      lapply(groups, function(i) {
+      lapply(seq_along(groups), function(g) {
+        i <- groups[[g]]
         x <- obs$x[i]
         y <- resp[i]
-        .searchLlam(
-          function(llam) .llamCriterion(llam, qpred[q], x, y),
-          interval
-        )
+        lab <- .llamLabel(qnames[q], names(groups)[g])
+        iv <- .llamInterval(interval, x[!is.na(y)])
+        s <- .searchLlam(function(llam) .llamCriterion(llam, qpred[q], x, y), iv)
+        if (is.na(s$llam)) {
+          stop(
+            sprintf(
+              paste0(
+                "No log-lambda in the search interval (%.3g, %.3g) gives a usable fit of %s: ",
+                "each fit has an edf (number of kinks + 2) above half the number of records (%d), ",
+                "or passes through every record. ",
+                "Give `lambda` (with optimize = FALSE)."
+              ),
+              iv[1], iv[2], lab, sum(!is.na(y))
+            ),
+            call. = FALSE
+          )
+        }
+        end <- .llamEnd(s, qpred[q], x, y)
+        if (!is.na(end)) {
+          kinds <<- c(kinds, end)
+          ends <<- c(ends, if (end == "usable") {
+            sprintf("%s at the least smoothing allowed (log-lambda %.3g)", lab, s$llam)
+          } else {
+            sprintf("%s at the %s end of (%.3g, %.3g)", lab, end, iv[1], iv[2])
+          })
+        }
+        s$llam
       })
     })
+    if (length(ends) > 0) {
+      warning(
+        paste0(
+          "The SIC is smallest at an end of the search for log-lambda: ",
+          paste(ends, collapse = "; "), ".",
+          if (any(kinds != "usable")) {
+            paste0(
+              " Beyond an end of the interval the SIC may be smaller: widen ",
+              "`optimization.interval`, or give `lambda` (with optimize = FALSE)."
+            )
+          },
+          if (any(kinds == "usable")) {
+            paste0(
+              " With less smoothing than the least allowed the fits have an edf ",
+              "(kinks + 2) above half the number of records, which binless() does ",
+              "not choose: check that curve, or give `lambda` (with optimize = FALSE)."
+            )
+          }
+        ),
+        call. = FALSE
+      )
+    }
+    llam <- lapply(llam, function(l) stats::setNames(l, names(groups)))
     if (is.null(o$strat)) {
       llam.qpred <- vapply(llam, function(l) l[[1]], numeric(1))
     } else {
@@ -412,13 +462,96 @@ binlessfit <- function(o,
   .stratGroups(o$strat)
 }
 
-# The criterion (the SIC, not the AIC) of the quantile smoothing spline that binless()
-# minimises over log-lambda, that of AIC(rqss(...), k = -1) for the exact fit
-# (.rqssExact()). Missing y (e.g. PRED <= 0 under the LOESS correction) are
-# left out.
+# The criterion (the SIC, not the AIC) of the quantile smoothing spline that
+# binless() minimises over log-lambda, that of AIC(rqss(...), k = -1) for the
+# exact fit (.rqssExact(), edf = kinks + 2), or Inf for a fit the search may
+# not choose (.llamUsable()). Missing y (e.g. PRED <= 0 under the LOESS
+# correction) are left out.
 .llamCriterion <- function(llam, tau, x, y) {
   ok <- !is.na(y)
-  .rqssExact(x[ok], y[ok], llam, tau)$sic
+  f <- .rqssExact(x[ok], y[ok], llam, tau)
+  if (.llamUsable(f$edf, sum(ok)) && is.finite(f$sic)) f$sic else Inf
+}
+
+# "q0.05" or "q0.05 (stratum F)", for messages.
+.llamLabel <- function(qname, stratum) {
+  if (is.null(stratum)) qname else sprintf("%s (stratum %s)", qname, stratum)
+}
+
+# Where the search result s (.searchLlam()) is at an end of the search:
+# "lower" or "upper" (an end of the interval), or "usable" (the grid point
+# below gave an unusable fit); NA otherwise. No end where every fit beyond it
+# is the same fit: at the upper end the straight line (edf 2), which every
+# larger lambda gives too; at the lower end a fit with the smallest fidelity
+# possible (that of the tau-quantile at each distinct x), which every
+# smaller lambda gives too (its fidelity cannot fall further, and it has the
+# smallest penalty among the fits with that fidelity).
+.llamEnd <- function(s, tau, x, y) {
+  if (s$below) {
+    return("usable")
+  }
+  if (s$k != 1 && !s$upper) {
+    return(NA_character_)
+  }
+  ok <- !is.na(y)
+  f <- .rqssExact(x[ok], y[ok], s$llam, tau)
+  if (s$upper && f$edf > 2) {
+    return("upper")
+  }
+  if (s$k == 1 && !s$upper &&
+    f$fidelity > .minFidelity(x[ok], y[ok], tau) * (1 + 1e-9)) {
+    return("lower")
+  }
+  NA_character_
+}
+
+# The smallest fidelity (sum of rho_tau of the residuals) of any curve over
+# x: that of the best constant at each distinct x, which is one of its
+# values.
+.minFidelity <- function(x, y, tau) {
+  sum(vapply(split(y, x), function(v) {
+    min(vapply(v, function(g) {
+      r <- v - g
+      sum(r * (tau - (r < 0)))
+    }, numeric(1)))
+  }, numeric(1)))
+}
+
+# A fit of n records is usable in the search when its edf is at most n / 2.
+# The SIC rewards a fit that interpolates the records: its fidelity, and with
+# it log(fidelity), goes to 0 (-Inf) as the curve passes through them, faster
+# than the penalty log(n) per edf grows. For the median of pure noise the
+# fidelity falls about in proportion to the records not interpolated, n -
+# edf, and the SIC then falls with every further interpolated record beyond
+# n (1 - 2 / log(n)), which is above n / 2 from n = 55 on; for the 5th and
+# 95th percentiles it falls sooner. Beyond about n / 2 the SIC's minimum says
+# nothing about the data (on the bundled data, and on simulated designs, the
+# SIC is lowest for a near-interpolating fit once the search reaches it), so
+# such fits are not candidates. A curve with as many free parameters as half
+# the records is far from smooth: no sensible percentile curve is excluded.
+.llamUsable <- function(edf, n) {
+  edf <= n / 2
+}
+
+# The default search interval of log-lambda, relative to log(range of x) of
+# the curve: unit-free (x -> a x gives the same fits at lambda -> a lambda).
+# Chosen on the bundled data, unstratified and by stratum, and on simulated
+# designs (sparse to 700 records, x ranges of 12 to 168, nominal and jittered
+# times, BLQ records, rounding): their minima lay between -8.3 and 0.5, the
+# straight-line fit was reached by +3 at the latest, and fits had edf above
+# n / 2 by -10.5 at the latest.
+.llamDefault <- c(-10, 4)
+
+# Grid step of the log-lambda search: lambda changes by 5% per step.
+.llamStep <- 0.05
+
+# The log-lambda search interval of the curve of x: the user's (in the units
+# of x, as lambda), else the default relative to the range of x.
+.llamInterval <- function(interval, x) {
+  if (!is.null(interval)) {
+    return(interval)
+  }
+  log(diff(range(x))) + .llamDefault
 }
 
 # Minimises a criterion that is a jagged, many-step function of its argument,
@@ -447,9 +580,43 @@ binlessfit <- function(o,
   best
 }
 
-# Log-lambda search: grid step 0.05 (lambda changes by 5% per step).
-.searchLlam <- function(f, interval) {
-  .searchGrid(f, interval, by = 0.05)
+# The log-lambda search. The criterion f (Inf for an unusable fit) is
+# evaluated on the grid of step `by` over the interval (both ends included)
+# from the upper end down, the smoothest fit first, until the first unusable
+# fit: less smoothing would not make it usable again (the edf grows as lambda
+# falls). The criterion is a step function of log-lambda: the fit is the
+# same for every lambda of a step, so the grid points of the minimum's step
+# differ only by rounding, and so would a point that optimize() finds inside
+# a step, while the replicates are fitted with the lambda chosen (x in hours
+# and in minutes chose 1.14 and 1.11 on the same data). The search takes the
+# smallest log-lambda among the grid points at the minimum (to rounding):
+# the start of the step, which does not depend on the unit of x or on the
+# interval, also on the straight-line fit of every large lambda. A step
+# narrower than the grid (5% in lambda) can be missed. Returns list(llam, k,
+# m, upper, below): llam the chosen value (NA when no fit is usable), k the
+# index of the best grid point among the m, upper TRUE when the upper end of
+# the interval is at the minimum too, below TRUE when the grid point below
+# the best was unusable.
+.searchLlam <- function(f, interval, by = .llamStep) {
+  grid <- seq(interval[1], interval[2], by = by)
+  if (grid[length(grid)] < interval[2]) {
+    grid <- c(grid, interval[2])
+  }
+  m <- length(grid)
+  val <- rep(Inf, m)
+  for (k in rev(seq_len(m))) {
+    val[k] <- f(grid[k])
+    if (!is.finite(val[k])) {
+      break
+    }
+  }
+  if (!is.finite(val[m])) {
+    return(list(llam = NA_real_, k = NA_integer_, m = m, upper = FALSE, below = TRUE))
+  }
+  low <- min(val)
+  at <- val <= low + 1e-9 * (1 + abs(low))
+  k <- which(at)[1]
+  list(llam = grid[k], k = k, m = m, upper = at[m], below = k > 1 && !is.finite(val[k - 1]))
 }
 
 # TRUE when the AICc of a LOESS fit is not defined: its trace is not a number

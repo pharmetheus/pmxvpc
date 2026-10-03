@@ -14,9 +14,24 @@ percentiles at or below the LLOQ are not reported.
 ### Binless VPCs
 
 - `binless()` chooses its smoothing (lambda per percentile and stratum, the
-  LOESS span) by a grid search with local refinement. The
+  LOESS span) by a grid search. The
   choice is now the minimum of the criterion and the same on every machine.
   **Every binless VPC with the default `optimize = TRUE` changes.**
+- The default search interval for log-lambda is relative to the range of x
+  (`log(range) + c(-10, 4)`, per stratum), so x in hours, minutes or days
+  gives the same VPC. The old `c(0, 7)` did not (up to 82% of a curve's
+  range), and could cut off the minimum: on the bundled data the 95th
+  percentile now has log-lambda -4.1 instead of 0.01, and a curve that bends
+  more. A `lambda` or `optimization.interval` you give is in the units of x,
+  as before. A warning names each percentile and stratum whose log-lambda is
+  at an end of the search.
+- Curves with more than n / 2 effective parameters (n records) are never
+  chosen. The criterion falls without limit as a curve approaches the data,
+  and with x in minutes it chose curves equal to the data.
+- The criterion counts a curve's parameters as its kinks + 2. The same as
+  before on ordinary data; it no longer depends on the unit of the DV (DV in
+  molar units changed curves by up to 31%) or counts every BLQ record stored
+  as 0 that the curve passes through.
 - Each binless percentile curve is the exact solution of its quantile
   smoothing spline. quantreg's solver could stop early ("tiny diagonals"
   warnings), up to 14% off at a point, and biased the lambda search.

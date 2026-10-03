@@ -303,7 +303,7 @@ vpcstats.tidyvpcobj <- function(o,
           y = y,
           x = x,
           data = pobs.split[[i]],
-          interval = method$optimization.interval
+          interval = if (is.null(method$optimization.interval)) c(0, 7) else method$optimization.interval
         )$minimum
       )]
     }

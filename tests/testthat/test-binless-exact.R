@@ -56,11 +56,9 @@ test_that("the lambda search picks the minimum of the SIC of the exact fits", {
   chosen <- vpc$llam.qpred
   x <- d$od$TIME
   y <- d$od$DV
-  grid <- seq(0, 7, by = 0.05)
   taus <- c(q0.05 = 0.05, q0.5 = 0.5, q0.95 = 0.95)
   excess <- vapply(names(taus), function(q) {
-    sic <- function(llam) exact_rqss(x, y, llam, taus[[q]])$sic
-    sic(chosen[[q]]) - min(vapply(grid, sic, numeric(1)))
+    exact_rqss(x, y, chosen[[q]], taus[[q]])$sic - ref_search_min(x, y, taus[[q]])
   }, numeric(1))
   expect_lte(
     max(excess), 1e-6,
