@@ -44,13 +44,13 @@
   # Identical records are one LP row with their count as weight, so that no
   # two rows of the LP are the same.
   d <- data.table(x = x, y = y)[, list(w = .N), by = c("x", "y")]
-  fit <- rqss(
+  fit <- .muffleSingularity(rqss(
     y ~ qss(x, lambda = exp(llam)),
     tau = tau,
     data = d,
     weights = w,
     control = sfn.control(warn.mesg = FALSE)
-  )
+  ))
   lp <- list(X = .csrToSparse(fit$X), Y = fit$y, nr = nrow(d), tau = tau)
   np <- nrow(lp$X) - lp$nr
   lp$lo <- c(rep(tau - 1, lp$nr), rep(-0.5, np))
@@ -234,6 +234,21 @@
     rq.fit.br(X, y, tau = tau)$coefficients,
     warning = function(w) {
       if (grepl("nonunique|Premature end", conditionMessage(w))) {
+        invokeRestart("muffleWarning")
+      }
+    }
+  )
+}
+
+# Evaluates expr without SparseM's warning "singularity problem", which its
+# sparse Cholesky factorisation gives inside rqss()'s solver (rq.fit.sfn) on a
+# near-singular system (e.g. close x). It is about rqss()'s point, which the
+# exact fit replaces. Every other warning is passed on.
+.muffleSingularity <- function(expr) {
+  withCallingHandlers(
+    expr,
+    warning = function(w) {
+      if (identical(conditionMessage(w), "singularity problem")) {
         invokeRestart("muffleWarning")
       }
     }

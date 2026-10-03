@@ -98,4 +98,26 @@ test_that("quantreg's solver stopping early gives no warning from binless()", {
     base %>% binless(optimize = FALSE, lambda = c(2.45, 1.854, 1.308)) %>% vpcstats()
   )
   expect_no_warning(base %>% binless() %>% vpcstats())
+  # x in days: close x make rqss()'s system near-singular, and SparseM's
+  # Cholesky warns "singularity problem" (with the quantreg build this was
+  # written on). The exact fit replaces quantreg's point, so the warning says
+  # nothing about the result.
+  d <- sim_small(nid = 40, nrep = 30, jitter = TRUE)
+  days <- observed(d$od[, TIME := TIME / 24], x = TIME, yobs = DV) %>%
+    simulated(d$sd[, TIME := TIME / 24], ysim = DV)
+  expect_no_warning(
+    days %>% binless(optimize = FALSE, lambda = c(4.5, 4.5, 4.5)) %>% vpcstats()
+  )
+  x <- d$od$TIME
+  y <- d$od$DV
+  expect_lte(
+    rqss_objective(x, y, pmxvpc:::.rqssFitted(x, y, 4.5, 0.05), 4.5, 0.05),
+    exact_rqss(x, y, 4.5, 0.05)$objective * (1 + 1e-9)
+  )
+})
+
+test_that("only SparseM's singularity warning is held back", {
+  expect_no_warning(pmxvpc:::.muffleSingularity(warning("singularity problem")))
+  expect_warning(pmxvpc:::.muffleSingularity(warning("another problem")), "another problem")
+  expect_identical(pmxvpc:::.muffleSingularity(1 + 1), 2)
 })
