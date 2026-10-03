@@ -129,14 +129,10 @@
     return(fail)
   }
   other <- -c(basis, free)
-  dN <- ifelse(r[other] > 0, lp$hi[other], lp$lo[other])
-  rhs <- -as.vector(Matrix::crossprod(X[other, , drop = FALSE], dN))
+  d <- ifelse(r > 0, lp$hi, lp$lo)
+  rhs <- -as.vector(Matrix::crossprod(X[other, , drop = FALSE], d[other]))
   dB <- .solveOrNull(Matrix::t(XB), rhs)
-  # The dual solve must be accurate relative to the size of its terms (the
-  # penalty rows of close x have large entries).
-  if (is.null(dB) ||
-    max(abs(as.vector(Matrix::crossprod(XB, dB)) - rhs)) >
-      tol * (1 + max(abs(rhs), as.vector(Matrix::crossprod(abs(XB), abs(dB)))))) {
+  if (is.null(dB)) {
     return(fail)
   }
   lob <- lp$lo[basis] - tol
@@ -146,26 +142,46 @@
     out <- excess > 0
     basis[out][order(-excess[out])]
   }
-  if (length(free) == 0) {
-    viol <- violations(dB)
-    return(list(b = if (length(viol) > 0) NULL else b, viol = viol))
+  if (length(free) == 1) {
+    # The basis duals are dB - k * t for the free row's dual t in [lo, hi]:
+    # is there a t that keeps them all within their bounds? If not, the
+    # violations are those with t at the bound of its residual's sign.
+    k <- .solveOrNull(Matrix::t(XB), as.vector(X[free, ]))
+    if (is.null(k)) {
+      return(fail)
+    }
+    pos <- k > 0
+    neg <- k < 0
+    tlo <- max(lp$lo[free], (dB - hib)[pos] / k[pos], (dB - lob)[neg] / k[neg])
+    thi <- min(lp$hi[free], (dB - lob)[pos] / k[pos], (dB - hib)[neg] / k[neg])
+    d[free] <- if (tlo <= thi) (tlo + thi) / 2 else d[free]
+    dB <- dB - k * d[free]
   }
-  # The basis duals are dB - k * t for the free row's dual t in [lo, hi]: is
-  # there a t that keeps them all within their bounds? If not, the violations
-  # are those with the free row's dual at the bound of its residual's sign.
-  k <- .solveOrNull(Matrix::t(XB), as.vector(X[free, ]))
-  if (is.null(k)) {
-    return(fail)
+  d[basis] <- dB
+  viol <- violations(dB)
+  if (length(viol) > 0) {
+    return(list(b = NULL, viol = viol))
   }
-  pos <- k > 0
-  neg <- k < 0
-  tlo <- max(lp$lo[free], (dB - hib)[pos] / k[pos], (dB - lob)[neg] / k[neg])
-  thi <- min(lp$hi[free], (dB - lob)[pos] / k[pos], (dB - hib)[neg] / k[neg])
-  if (all(pos | neg | (dB >= lob & dB <= hib)) && tlo <= thi + tol) {
-    return(list(b = b, viol = integer()))
+  # The dual point found must prove optimality in full (accurately: a
+  # near-singular basis can give a dual solve that is far off).
+  list(b = if (.lpCertified(lp, b, d, tol)) b, viol = integer())
+}
+
+# TRUE when the dual point d proves b optimal for the LP: d within its bounds,
+# X'd = 0 (relative to the size of its terms) and no duality gap (each row's
+# loss equals d * r, i.e. d is at the bound of the sign of every non-zero
+# residual r), to within tol.
+.lpCertified <- function(lp, b, d, tol = 1e-8) {
+  if (any(d < lp$lo - tol | d > lp$hi + tol)) {
+    return(FALSE)
   }
-  t0 <- if (r[free] > 0) lp$hi[free] else lp$lo[free]
-  list(b = NULL, viol = violations(dB - k * t0))
+  e <- abs(as.vector(Matrix::crossprod(lp$X, d)))
+  if (any(e > tol * as.vector(Matrix::crossprod(abs(lp$X), abs(d))))) {
+    return(FALSE)
+  }
+  r <- as.vector(lp$Y - lp$X %*% b)
+  loss <- pmax(lp$hi * r, lp$lo * r)
+  sum(loss - d * r) <= tol * sum(loss)
 }
 
 # Column generation (see above), from the kinks of the point b0: at most 100,

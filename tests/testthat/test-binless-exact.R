@@ -121,3 +121,63 @@ test_that("only SparseM's singularity warning is held back", {
   expect_warning(pmxvpc:::.muffleSingularity(warning("another problem")), "another problem")
   expect_identical(pmxvpc:::.muffleSingularity(1 + 1), 2)
 })
+
+test_that("a point that is not the solution is never certified as optimal", {
+  # A non-optimal point that the certificate once accepted: the curve g = 0
+  # through the three records at 0 (tau = 0.5, so raising g lowers the
+  # objective), from a near-singular basis.
+  x <- c(
+    8.2415872178971767, 3.8495269529521465, 20.437978081405163,
+    12.669941950589418, 10.055445190519094, 13.591509874910116,
+    19.917313417419791, 20.665337841957808, 2.3113326374441385,
+    10.998903846368194, 3.2779790628701448, 19.204103579744697,
+    17.497359680011868, 2.2594168670475483, 7.6663923785090446
+  )
+  y <- c(
+    13.998488362630946, 30.997058362998292, 0,
+    0, 10.426416012208303, 8.3496690139152694,
+    0, 1.7285776872693828, 27.17533043058566,
+    8.1133810269915614, 20.19347962733935, 2.143248105178214,
+    6.9492056308042303, 26.664122209768859, 24.217199241352635
+  )
+  b0 <- c(
+    -0.88756430660487595, -1.2356466913087596, 0.26741483060923593,
+    1.5923967909205736, -0.5368968361670089, -0.32763289105473437,
+    2.7488079704479049, -0.013092651315658115, -0.52286405441827843,
+    0.15812889583329001, 0.30425485406055719, 0.33004373739230891,
+    1.5797530885814377, 1.0022463896586777, -0.61503576092207457
+  )
+  m <- rqss_lp(x, y, 6, 0.5)
+  opt <- exact_rqss(x, y, 6, 0.5)$objective
+  v <- pmxvpc:::.lpVertex(m$lp, b0)
+  if (!is.null(v$b)) {
+    expect_lte(rqss_objective(x, y, coef_fit(v$b, x), 6, 0.5), opt * (1 + 1e-9))
+  }
+  # Nor from perturbed or random starting points, on tied and untied data.
+  set.seed(7)
+  for (case in 1:6) {
+    n <- 30
+    x <- if (case %% 2 == 0) round(runif(n, 0, 24), 1) else runif(n, 0, 24)
+    y <- 50 * exp(-0.15 * x) * exp(rnorm(n, 0, 0.4))
+    if (case > 3) y[y < 20] <- 0
+    tau <- c(0.05, 0.5, 0.95)[case %% 3 + 1]
+    llam <- c(0, 3, 6)[case %% 3 + 1]
+    m <- rqss_lp(x, y, llam, tau)
+    opt <- exact_rqss(x, y, llam, tau)$objective
+    starts <- c(
+      list(m$coef, rnorm(length(m$coef))),
+      lapply(1:6, function(j) {
+        m$coef + rnorm(length(m$coef), 0, 10^-j) * (1 + abs(m$coef))
+      })
+    )
+    for (b0 in starts) {
+      v <- pmxvpc:::.lpVertex(m$lp, b0)
+      if (!is.null(v$b)) {
+        expect_lte(
+          rqss_objective(x, y, coef_fit(v$b, x), llam, tau),
+          opt * (1 + 1e-9)
+        )
+      }
+    }
+  }
+})

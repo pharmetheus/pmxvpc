@@ -55,3 +55,39 @@ rqss_stops_early <- function(x, y, llam, tau) {
   )
   f$ierr != 0 || f$it > 100
 }
+
+# The LP as pmxvpc's exact fit sets it up from rqss() (identical records
+# merged with their count as weight; rqss()'s design rows, fidelity then
+# penalty; dual bounds [tau - 1, tau] and [-1/2, 1/2]), and rqss()'s
+# coefficients.
+rqss_lp <- function(x, y, llam, tau) {
+  qss <- quantreg::qss
+  d <- data.table::data.table(x = x, y = y)[, list(w = .N), by = c("x", "y")]
+  f <- quantreg::rqss(
+    y ~ qss(x, lambda = exp(llam)),
+    tau = tau, data = d, weights = w,
+    control = quantreg::sfn.control(warn.mesg = FALSE)
+  )
+  X <- Matrix::sparseMatrix(
+    i = rep(seq_len(f$X@dimension[1]), diff(f$X@ia)),
+    j = f$X@ja, x = f$X@ra, dims = f$X@dimension
+  )
+  nr <- nrow(d)
+  np <- nrow(X) - nr
+  list(
+    lp = list(
+      X = X, Y = f$y, nr = nr, tau = tau,
+      lo = c(rep(tau - 1, nr), rep(-0.5, np)),
+      hi = c(rep(tau, nr), rep(0.5, np)),
+      rownorm = sqrt(Matrix::rowSums(X^2))
+    ),
+    coef = f$coef
+  )
+}
+
+# The fit at every x from rqss()'s coefficients b (the value at the smallest
+# x, then the differences from it).
+coef_fit <- function(b, x) {
+  g <- b[1] + c(0, b[-1])
+  g[match(x, sort(unique(x)))]
+}
