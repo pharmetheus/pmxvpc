@@ -71,3 +71,46 @@ test_that("a span given by the user is used; an unusable one is an error, an int
   w <- testthat::capture_warnings(span_vpc(3, span = c(0.5, 0.2)) %>% vpcstats())
   expect_true(any(grepl("interpolate", w)))
 })
+
+# ULOQ in a binless VPC ----
+
+uloq_vpc <- function(uloq = 150, pc = FALSE) {
+  d <- sim_small(nid = 40, nrep = 30)
+  od <- data.table::copy(d$od)
+  sd <- data.table::copy(d$sd)
+  o <- if (is.null(uloq)) {
+    g_base(od, sd)
+  } else {
+    observed(od, x = TIME, yobs = DV, uloq = uloq) %>%
+      simulated(sd, ysim = DV)
+  }
+  if (pc) {
+    o <- predcorrect(o, pred = PRED)
+    return(binless(o, optimize = FALSE, lambda = g_L, span = 0.6))
+  }
+  binless(o, optimize = FALSE, lambda = g_L)
+}
+
+test_that("binless() without prediction correction warns that it ignores a declared ULOQ", {
+  expect_warning(
+    uloq_vpc(150) %>% vpcstats(),
+    "ULOQ.*without prediction correction.*fitted as they are"
+  )
+})
+
+test_that("no ULOQ warning with prediction correction, or without a ULOQ", {
+  w <- testthat::capture_warnings(uloq_vpc(150, pc = TRUE) %>% vpcstats())
+  expect_false(any(grepl("ULOQ", w)))
+  w <- testthat::capture_warnings(uloq_vpc(NULL) %>% vpcstats())
+  expect_false(any(grepl("ULOQ", w)))
+})
+
+test_that("with prediction correction, values above the ULOQ are still removed", {
+  v <- uloq_vpc(150, pc = TRUE) %>%
+    censoring(alq = DV > 150, uloq = 150) %>%
+    vpcstats()
+  above <- v$obs$y > 150
+  expect_true(any(above))
+  expect_true(all(is.na(v$obs$l.ypc[above])))
+  expect_false(anyNA(v$obs$l.ypc[!above]))
+})

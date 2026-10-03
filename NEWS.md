@@ -172,6 +172,8 @@ percentiles at or below the LLOQ are not reported.
   `binning()` or `binless()`.
 - `binless(loess.ypc =)` is deprecated: LOESS correction is automatic after
   `predcorrect()`. It warns and will be removed.
+- `binless()` without `predcorrect()` warns when a ULOQ is declared: it
+  ignores the ULOQ, and fits the values above it as they are.
 - The `obsdata` argument of `refcorrect()` and `refcorrectCFB()` is deprecated
   and has no effect.
 - `runShinyVPC()` is removed, and `fastDummies`, `shiny` and `remotes` are no
