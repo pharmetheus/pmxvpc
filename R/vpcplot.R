@@ -384,6 +384,17 @@ vpcplot.tidyvpcobj <- function(x,
   )
 }
 
+# A band with no value at all in a panel (percentile by stratum), e.g. one
+# entirely below the LLOQ, is left out of the ribbon layer: ggplot2 cannot
+# draw it (a fill of length 0).
+.vpcplot_nonempty_bands <- function(stats, strat) {
+  lo <- hi <- NULL
+  stats[,
+    .SD[any(!is.na(lo) & !is.na(hi))],
+    by = c("qname", names(strat))
+  ]
+}
+
 # Binless VPC: the bands and the observed percentiles are curves in x.
 .vpcplot_binless_stats <- function(vpc, leg, alpha.sim.stat, size.sim.stat,
                                    show.points, color.points, color.obs.stat,
@@ -400,6 +411,7 @@ vpcplot.tidyvpcobj <- function(x,
   # the uncensored x range): left out (na.rm) without a ggplot2 warning.
   g <- ggplot2::ggplot(myData, ggplot2::aes(x = x)) +
     ggplot2::geom_ribbon(
+      data = .vpcplot_nonempty_bands(myData, vpc$strat),
       ggplot2::aes(
         ymin = lo,
         ymax = hi,
@@ -453,10 +465,9 @@ vpcplot.tidyvpcobj <- function(x,
   # the statistics of the bins below the LLOQ are NA (PsN's rule): they are
   # left out of the plot (na.rm) without ggplot2 warning about them.
   if (smooth) {
-    # (a band with no value at all is left out: ggplot2 cannot draw it)
     g <- g +
       ggplot2::geom_ribbon(
-        data = myData[, .SD[any(!is.na(lo) & !is.na(hi))], by = qname],
+        data = .vpcplot_nonempty_bands(myData, vpc$strat),
         ggplot2::aes(
           ymin = lo,
           ymax = hi,
