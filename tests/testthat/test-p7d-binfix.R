@@ -83,3 +83,14 @@ test_that("pam and centers label the bins with a few digits, unique", {
   expect_equal(nlevels(v$obs$bin), 5L)
   expect_equal(nrow(v$xbin), 5L)
 })
+
+test_that("binning() documents the methods that it accepts", {
+  src <- test_path("../../R/binning.R")
+  skip_if_not(file.exists(src), "source not available")
+  rd <- paste(readLines(src), collapse = " ")
+  det <- sub(".*@details", "", sub("@title.*", "", rd))
+  for (m in c("equal", "quantile", "fixed", "ntile", "eqcut")) {
+    expect_match(det, paste0('"', m, '"'), fixed = TRUE)
+  }
+  expect_equal(lengths(regmatches(det, gregexpr('"kmeans"', det))), 1L)
+})

@@ -1,10 +1,20 @@
 #' Binning methods for Visual Predictive Check (VPC)
 #'
-#' @details This function executes binning methods available in classInt i.e.
-#'   "jenks", "kmeans", "sd", "pretty", "pam", "kmeans", "hclust", "bclust",
-#'   "fisher", and "dpih". You may also bin directly on x-variable or
-#'   alternatively specify "centers" or "breaks". For explanation of binning
-#'   methods see \code{\link[classInt]{classIntervals}}
+#' @details The binning methods are \code{"ntile"}, \code{"eqcut"} and
+#'   \code{"pam"} (these three need \code{nbins}), \code{"centers"} and
+#'   \code{"breaks"} (your own centres or limits), and the methods of
+#'   \code{\link[classInt]{classIntervals}}: \code{"equal"},
+#'   \code{"quantile"}, \code{"pretty"}, \code{"sd"}, \code{"kmeans"},
+#'   \code{"hclust"}, \code{"bclust"}, \code{"fisher"}, \code{"jenks"},
+#'   \code{"dpih"} and \code{"fixed"} (your own limits, in
+#'   \code{fixedBreaks}). You may also bin directly on an x-variable (one bin
+#'   per value, e.g. the nominal time) or give a function. For an explanation
+#'   of the \code{classInt} methods see \code{\link[classInt]{classIntervals}}.
+#'
+#'   \code{nbins} is optional for the \code{classInt} methods. \code{"pretty"}
+#'   and \code{"sd"} take it as a hint: the number of bins can be different.
+#'   \code{"dpih"} (the bin width is chosen from the data), \code{"fixed"},
+#'   \code{"centers"} and \code{"breaks"} ignore it, with a warning.
 #'
 #'   The bins of \code{"pam"} and \code{"centers"} are labelled with their
 #'   centre, to 3 significant digits (more if that is needed to tell them
