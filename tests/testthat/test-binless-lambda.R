@@ -100,26 +100,41 @@ test_that("the DV in any unit gives the same binless VPC with the default search
   }
 })
 
-test_that("the default search finds the minimum of the SIC beyond the old interval c(0, 7), without a warning", {
+test_that("the default interval is log(range of x) + c(-3, 4), in any unit of x", {
+  x <- c(0.5, 2, 7.5, 24)
+  expect_equal(pmxvpc:::.llamInterval(NULL, x), log(23.5) + c(-3, 4))
+  expect_equal(pmxvpc:::.llamInterval(NULL, 60 * x), log(60) + log(23.5) + c(-3, 4))
+  # an interval that is given is used as it is (in the units of x)
+  expect_equal(pmxvpc:::.llamInterval(c(0, 7), 60 * x), c(0, 7))
+})
+
+test_that("on the bundled data the default search warns that the 95th percentile is at the lower end", {
   o <- lam_obs()
   sim <- data.table::copy(pmxvpc::sim_data)[MDV == 0 & REP <= 3]
-  expect_no_warning(
+  lower <- log(diff(range(o$TIME))) - 3
+  # Only the 95th percentile, whose SIC is lower still below the interval
+  # (it falls to a minimum near -4.1, with a curve of edf 75).
+  expect_warning(
     vpc <- observed(o, x = TIME, yobs = DV) %>%
       simulated(sim, ysim = DV) %>%
       binless() %>%
-      vpcstats()
+      vpcstats(),
+    "log-lambda: q0\\.95 at the lower end of \\(-0\\.247, 6\\.75\\)\\. Beyond"
   )
-  # The 95th percentile's minimum lies below 0 (the old lower end): with x in
-  # hours, the SIC at -4 is lower than anywhere in c(0, 7).
-  llam <- vpc$llam.qpred[["q0.95"]]
-  expect_lt(llam, 0)
-  # The criterion as binless() computes it, evaluated at the chosen value
-  # (the search: in test-known-bugs-other.R, known bug C6).
-  sic <- pmxvpc:::.rqssExact(o$TIME, o$DV, llam, 0.95)$sic
-  old <- min(vapply(seq(0, 7, by = 0.05), function(l) {
-    pmxvpc:::.rqssExact(o$TIME, o$DV, l, 0.95)$sic
-  }, numeric(1)))
-  expect_lt(sic, old)
+  expect_equal(vpc$llam.qpred[["q0.95"]], lower)
+  expect_lt(
+    pmxvpc:::.rqssExact(o$TIME, o$DV, -4.1, 0.95)$sic,
+    pmxvpc:::.rqssExact(o$TIME, o$DV, lower, 0.95)$sic
+  )
+  # The other two are the minimum of the criterion over the interval (the
+  # search itself: known bug C6, test-known-bugs-other.R).
+  for (q in c(q0.05 = 0.05, q0.5 = 0.5)) {
+    crit <- function(l) pmxvpc:::.llamCriterion(l, q, o$TIME, o$DV)
+    expect_lte(
+      crit(vpc$llam.qpred[[paste0("q", q)]]),
+      llam_search_min(crit, o$TIME) + 1e-6
+    )
+  }
 })
 
 # Few records, x widely spaced: as the fit interpolates the records its
@@ -236,7 +251,7 @@ test_that("no warning where a fit beyond the end would be the same fit; a warnin
   # end of the usable fits. Sparse data, 95th percentile, by default.
   d <- sparse_data()
   expect_warning(
-    lam_vpc(d),
+    lam_vpc(d, optimization.interval = log(diff(range(d$od$TIME))) + c(-10, 4)),
     "q0\\.95 at the least smoothing allowed"
   )
 })

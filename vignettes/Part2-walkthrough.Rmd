@@ -463,10 +463,10 @@ values:
   `optimization.interval`. The choice is made on the observed data and applied
   to every simulated replicate (Jamsen et al. 2018, step 3), and it is
   reproducible: the same data give the same smoothing on every machine. The
-  default interval is set relative to the range of x, so the choice does not
+  default interval is `log(range of x) + c(-3, 4)`, so the choice does not
   depend on the unit of x, and curves that pass through most of the data are
   never chosen. A warning names any percentile whose choice is at an end of
-  the search: look at that curve.
+  the interval.
 * With `optimize = FALSE`, give `lambda`: a vector of three, for the lower, the
   middle and the upper percentile. A larger value gives a smoother curve.
   Log-lambda is in the units of x: in minutes rather than hours, the same
@@ -474,7 +474,7 @@ values:
 
 The optimisation takes some time. This is a binless VPC with the defaults:
 
-```{r binless-default}
+```{r binless-default, warning = TRUE}
 vpc <- observed(obs, x = TIME, yobs = DV) %>%
   simulated(sim, ysim = DV) %>%
   binless() %>%
@@ -482,6 +482,15 @@ vpc <- observed(obs, x = TIME, yobs = DV) %>%
 
 vpcplot(vpc)
 ```
+
+The warning says that for the 95th percentile the SIC would choose less
+smoothing than the interval allows: it is lowest near log-lambda -4.1, for a
+curve that bends with the noise of the data. For the outer percentiles the SIC
+often prefers such curves; how they are smoothed will be revisited in a later
+version. Look at the curve. If it follows the data, keep it, or give `lambda`
+to fix it. To let the SIC go further, widen the interval, for example
+`binless(optimization.interval = log(diff(range(obs$TIME))) + c(-10, 4))`, and
+judge whether the curve follows the data or the noise.
 
 With a `lambda` of your own, it is fast.
 

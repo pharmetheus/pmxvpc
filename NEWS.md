@@ -17,14 +17,16 @@ percentiles at or below the LLOQ are not reported.
   LOESS span) by a grid search. The
   choice is now the minimum of the criterion and the same on every machine.
   **Every binless VPC with the default `optimize = TRUE` changes.**
-- The default search interval for log-lambda is relative to the range of x
-  (`log(range) + c(-10, 4)`, per stratum), so x in hours, minutes or days
-  gives the same VPC. The old `c(0, 7)` did not (up to 82% of a curve's
-  range), and could cut off the minimum: on the bundled data the 95th
-  percentile now has log-lambda -4.1 instead of 0.01, and a curve that bends
-  more. A `lambda` or `optimization.interval` you give is in the units of x,
-  as before. A warning names each percentile and stratum whose log-lambda is
-  at an end of the search.
+- The default search interval for log-lambda is relative to the range of x,
+  `log(range) + c(-3, 4)` per stratum, so x in hours, minutes or days gives
+  the same VPC (the old `c(0, 7)` gave curves up to 82% of their range
+  apart). On x in hours over a day it is about the old interval, and the
+  bundled default VPC is close to 1.1's. Below it the SIC can prefer far more
+  flexible curves, above all for the outer percentiles (bundled q0.95: at
+  -4.1, a curve of 75 parameters): a warning names each percentile and
+  stratum chosen at an end of the interval. The outer percentiles will be
+  revisited. A `lambda` or `optimization.interval` you give is in the units
+  of x, as before.
 - Curves with more than n / 2 effective parameters (n records) are never
   chosen. The criterion falls without limit as a curve approaches the data,
   and with x in minutes it chose curves equal to the data.

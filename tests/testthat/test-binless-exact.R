@@ -49,10 +49,14 @@ test_that("the SIC counts the interpolated points of the exact fit also where qu
 
 test_that("the lambda search picks the minimum of the SIC of the exact fits", {
   d <- sim_small(nid = 15, nrep = 2, jitter = TRUE, seed = 1)
-  vpc <- observed(d$od, x = TIME, yobs = DV) %>%
-    simulated(d$sd, ysim = DV) %>%
-    binless() %>%
-    vpcstats()
+  # (the 95th percentile is at the lower end of the default interval here,
+  # with a warning: test-binless-lambda.R)
+  vpc <- suppressWarnings(
+    observed(d$od, x = TIME, yobs = DV) %>%
+      simulated(d$sd, ysim = DV) %>%
+      binless() %>%
+      vpcstats()
+  )
   chosen <- vpc$llam.qpred
   x <- d$od$TIME
   y <- d$od$DV
@@ -95,7 +99,10 @@ test_that("quantreg's solver stopping early gives no warning from binless()", {
   expect_no_warning(
     base %>% binless(optimize = FALSE, lambda = c(2.45, 1.854, 1.308)) %>% vpcstats()
   )
-  expect_no_warning(base %>% binless() %>% vpcstats())
+  # The search over a wide interval (the default one ends above the minimum
+  # of the 5th percentile here, which binless() warns about).
+  wide <- log(diff(range(d$od$TIME))) + c(-10, 4)
+  expect_no_warning(base %>% binless(optimization.interval = wide) %>% vpcstats())
   # x in days: close x make rqss()'s system near-singular, and SparseM's
   # Cholesky warns "singularity problem" (with the quantreg build this was
   # written on). The exact fit replaces quantreg's point, so the warning says

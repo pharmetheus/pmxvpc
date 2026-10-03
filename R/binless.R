@@ -16,7 +16,7 @@
 #' @param optimization.interval For a continuous VPC, the interval of
 #'   log-lambda searched, \code{c(lower, upper)} (finite, lower < upper), in
 #'   the units of x as \code{lambda} is (see \code{lambda}). By default
-#'   (\code{NULL}) it is \code{log(r) + c(-10, 4)}, r the range of x of the
+#'   (\code{NULL}) it is \code{log(r) + c(-3, 4)}, r the range of x of the
 #'   curve (in each stratum): the same search in any unit of x. A warning
 #'   names each percentile (and stratum) whose log-lambda is at an end of the
 #'   search (see Details). For a categorical VPC, the interval searched for
@@ -106,11 +106,24 @@
 #' \code{binless()} would choose. There is no warning at the upper end when
 #' the fit there is the straight line, nor at the lower end when it is the
 #' closest to the data that any curve can be: lambdas beyond give the same
-#' fit. The default interval holds the minimum on the bundled data and on a
-#' range of simulated designs (from 20 to 700 records, x ranges of 12 to
-#' 168, nominal and individual times, BLQ records, rounding): the minima lay
-#' between -8.3 and 0.5 relative to the log of the range, and the fits are
-#' the straight line from +3 on at the latest.
+#' fit.
+#'
+#' The default interval, \code{log(r) + c(-3, 4)} (r the range of x), is
+#' about the old \code{c(0, 7)} for x in hours over a day, so on such data
+#' the curves are close to those of pmxvpc 1.1. The SIC can be lower still
+#' below it, above all for the outer percentiles: on the bundled data the
+#' SIC of the 95th percentile is lowest at log-lambda -4.1 (the interval
+#' starts at -0.25), for a curve of edf 75 that bends with the noise, so
+#' the default VPC warns that q0.95 is at the lower end. In 15 simulated and
+#' bundled data sets, more than half of the 5th and 95th percentiles did, and
+#' two of the 15 medians. The warning means that the
+#' criterion would choose a more flexible curve than the interval allows.
+#' Look at that curve: if it follows the data, keep it (give \code{lambda} to
+#' fix it without the warning); to let the SIC choose, widen the interval
+#' (e.g. \code{optimization.interval = log(r) + c(-10, 4)}, with r in the
+#' units of x), and judge whether the curve it gives follows the data or the
+#' noise. How the outer percentiles are smoothed is to be revisited in a
+#' later version.
 #'
 #' The LOESS span of a prediction corrected VPC is chosen by a grid search
 #' too (AICc, grid step 0.01 over 0.1 to 0.9). Both are chosen on the

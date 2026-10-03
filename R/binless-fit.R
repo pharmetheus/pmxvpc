@@ -535,12 +535,17 @@ binlessfit <- function(o,
 
 # The default search interval of log-lambda, relative to log(range of x) of
 # the curve: unit-free (x -> a x gives the same fits at lambda -> a lambda).
-# Chosen on the bundled data, unstratified and by stratum, and on simulated
-# designs (sparse to 700 records, x ranges of 12 to 168, nominal and jittered
-# times, BLQ records, rounding): their minima lay between -8.3 and 0.5, the
-# straight-line fit was reached by +3 at the latest, and fits had edf above
-# n / 2 by -10.5 at the latest.
-.llamDefault <- c(-10, 4)
+# c(-3, 4) is about the old absolute c(0, 7) on x in hours over a day (the
+# bundled data: log(range) = 2.75), so results there are close to those of
+# pmxvpc 1.1. The minimum of the SIC can lie below it: for the bundled data,
+# the outer percentiles of simulated designs and the sparse ones the SIC
+# went on falling, to minima at -5.5 to -8.3 relative, with curves of edf 23
+# to 105 that bend with the noise (on pure noise, too, the SIC prefers such
+# curves for the 5th and 95th percentiles with up to a few hundred records).
+# A choice at the lower end is warned about. The criterion for the outer
+# percentiles is to be revisited; with a different one this interval may
+# widen (c(-10, 4) held every minimum seen).
+.llamDefault <- c(-3, 4)
 
 # Grid step of the log-lambda search: lambda changes by 5% per step.
 .llamStep <- 0.05

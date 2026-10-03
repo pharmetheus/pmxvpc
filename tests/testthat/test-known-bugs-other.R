@@ -22,7 +22,7 @@ test_that("known bug C6: binless() chooses the smoothing parameter at the minimu
   # of log-lambda, so optimize() alone (before the fix) stopped at a local
   # point and the choice differed between machines. Whatever the search
   # does, the chosen value must not be beaten by any point of the grid it
-  # documents (step 0.05 over log(range of x) + c(-10, 4), from the top down
+  # documents (step 0.05 over log(range of x) + c(-3, 4), from the top down
   # to the first unusable fit; llam_search_min()).
   obs <- kb_obs()
   vpc <- observed(obs, x = TIME, yobs = DV) %>%
