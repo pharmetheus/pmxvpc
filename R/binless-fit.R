@@ -236,17 +236,21 @@ binlessfit <- function(o,
 
 # Internal Functions ----
 
+# The basis of the categorical binless GAMs: k = 3, the smallest dimension of
+# mgcv's default smooth. (k = 1 was raised to 3 by mgcv with a warning, which a
+# blanket suppressWarnings() hid together with every other warning, e.g. on
+# fitted probabilities of 0 or 1.) The fit is the same.
+.catGam <- function(y, x, sp, data) {
+  gam(y ~ s(x, k = 3), family = "binomial", sp = sp, data = data)
+}
+
 # Dispatches AIC.gam method
 .gam_optimize <- function(sp, y, x, data) {
-  suppressWarnings(
-    AIC(gam(y ~ s(x, k = 1), sp = sp, family = "binomial", data = data))
-  )
+  AIC(.catGam(y, x, sp, data))
 }
 
 .fitcatgam <- function(y, x, sp) {
-  suppressWarnings(
-    fitted(gam(y ~ s(x, k = 1), family = "binomial", sp = c(sp)))
-  )
+  fitted(.catGam(y, x, c(sp), data = NULL))
 }
 
 # TRUE when a prediction correction (predcorrect()) is in effect.

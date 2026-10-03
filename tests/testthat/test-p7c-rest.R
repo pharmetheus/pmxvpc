@@ -114,3 +114,37 @@ test_that("with prediction correction, values above the ULOQ are still removed",
   expect_true(all(is.na(v$obs$l.ypc[above])))
   expect_false(anyNA(v$obs$l.ypc[!above]))
 })
+
+# Categorical binless: the GAM basis ----
+
+cat_sep <- function() {
+  # a category seen only late
+  set.seed(3)
+  x <- runif(300, 0, 10)
+  list(x = x, y = as.numeric(x > 8))
+}
+
+test_that("categorical binless GAMs use k = 3, the minimum, without mgcv's message", {
+  d <- cat_sep()
+  w <- testthat::capture_warnings(pmxvpc:::.fitcatgam(d$y, d$x, sp = 1))
+  expect_false(any(grepl("basis dimension", w)))
+  w <- testthat::capture_warnings(
+    pmxvpc:::.gam_optimize(1, d$y, d$x, data.frame(y = d$y, x = d$x))
+  )
+  expect_false(any(grepl("basis dimension", w)))
+  # the same fit as the s(x, k = 1) that mgcv raised to k = 3
+  f1 <- suppressWarnings(fitted(mgcv::gam(y ~ s(x, k = 1), family = "binomial", sp = 1, data = data.frame(y = d$y, x = d$x))))
+  expect_identical(pmxvpc:::.fitcatgam(d$y, d$x, sp = 1), f1)
+})
+
+test_that("any other warning of the categorical GAM reaches the user", {
+  # proportions instead of 0/1: mgcv warns about non-integer successes
+  d <- cat_sep()
+  y <- 0.3 + 0.4 * d$y
+  w <- testthat::capture_warnings(pmxvpc:::.fitcatgam(y, d$x, sp = 1))
+  expect_true(any(grepl("non-integer #successes", w)))
+  w <- testthat::capture_warnings(
+    pmxvpc:::.gam_optimize(1, y, d$x, data.frame(y = y, x = d$x))
+  )
+  expect_true(any(grepl("non-integer #successes", w)))
+})
