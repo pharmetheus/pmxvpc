@@ -7,7 +7,8 @@
 #' @param vpc.type Character specifying type of VPC e.g.
 #'   \code{"continuous"}(Default), \code{"categorical"}
 #' @param qpred Numeric vector of length 3 specifying quantile prediction
-#'   interval, default is \strong{c(0.05, 0.5, 0.95)}. Only applicable for
+#'   interval, default is \strong{c(0.05, 0.5, 0.95)}: three distinct values
+#'   strictly between 0 and 1. Only applicable for
 #'   \code{vpc.type = "continuous"}
 #' @param levels Only for \code{vpc.type = "categorical"}. Optional vector
 #'   declaring the categories of the dependent variable. The declared values fix
@@ -18,8 +19,8 @@
 #'   observed data gets observed proportion 0, and one that does not occur in the
 #'   simulated data gets simulated proportions 0.
 #' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
-#' @param conf.level Numeric specifying confidence level, default is
-#'   \strong{0.9}
+#' @param conf.level Numeric specifying confidence level, strictly between 0 and
+#'   1, default is \strong{0.9}
 #' @param quantile.type Numeric indicating quantile type. See
 #'   \code{\link[stats]{quantile}}. Ignored for continuous binless VPCs, which
 #'   do not compute sample quantiles of the simulated statistics.
@@ -57,6 +58,31 @@
 #' @export
 vpcstats <- function(o, ...) UseMethod("vpcstats")
 
+# conf.level: one number strictly between 0 and 1.
+.checkConfLevel <- function(conf.level) {
+  if (!is.numeric(conf.level) || length(conf.level) != 1 ||
+    !is.finite(conf.level) || conf.level <= 0 || conf.level >= 1) {
+    stop("`conf.level` must be one number between 0 and 1 (excluded).", call. = FALSE)
+  }
+  invisible(conf.level)
+}
+
+# qpred: three distinct percentiles, strictly between 0 and 1 (the quantile
+# regression of the binless VPC, and the SIC that is minimised, need 0 < tau
+# < 1).
+.checkQpred <- function(qpred) {
+  if (!is.numeric(qpred) || length(qpred) != 3 || anyNA(qpred)) {
+    stop("`qpred` must be three numbers, without missing values.", call. = FALSE)
+  }
+  if (any(qpred <= 0 | qpred >= 1)) {
+    stop("`qpred` must be between 0 and 1 (both excluded).", call. = FALSE)
+  }
+  if (anyDuplicated(qpred)) {
+    stop("`qpred` must be three distinct percentiles.", call. = FALSE)
+  }
+  invisible(qpred)
+}
+
 #' @rdname vpcstats
 #' @export
 vpcstats.tidyvpcobj <- function(o,
@@ -77,7 +103,10 @@ vpcstats.tidyvpcobj <- function(o,
     )
   }
   stopifnot(method$method %in% c("binless", "binning"))
-  stopifnot(length(qpred) == 3)
+  .checkConfLevel(conf.level)
+  if (type == "continuous") {
+    .checkQpred(qpred)
+  }
   # The plot and the qname levels assume ascending percentiles.
   qpred <- sort(qpred)
 

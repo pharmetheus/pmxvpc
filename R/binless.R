@@ -12,7 +12,7 @@
 #'   given. A \code{lambda} that is given is used as it is. The smoothing of
 #'   the proportion below the LLOQ (\code{pctblq}) is chosen by marginal
 #'   likelihood with either setting (see Details).
-#' @param optimization.interval numeric vector of length 2 specifying the min/max range of smoothing parameter (log-lambda) for optimization. Only applicable if \code{optimize = TRUE}.
+#' @param optimization.interval numeric vector of length 2 specifying the min/max range (finite, min < max) of smoothing parameter (log-lambda) for optimization. Only applicable if \code{optimize = TRUE}.
 #' @param loess.ypc Deprecated; it will be removed in a future version, and
 #'   supplying it gives a warning. A prediction correction
 #'   (\code{predcorrect()}, before or after \code{binless()}) always uses the
@@ -101,7 +101,7 @@
 #' A reference correction (\code{refcorrect()}, \code{refcorrectCFB()}) cannot
 #' be used with \code{binless()}, which is an error.
 #'
-#' x and the DV must not be \code{NA}, and x must take at least three distinct
+#' x and the DV must be finite (not \code{NA} or \code{Inf}), and x must take at least three distinct
 #' values (in every stratum); with a prediction correction and censoring, among
 #' the uncensored observed values, as those are the ones fitted.
 
@@ -201,16 +201,17 @@ binless.tidyvpcobj <- function(o,
   }
 
   if (!is.numeric(optimization.interval) || length(optimization.interval) != 2 ||
-    anyNA(optimization.interval) || optimization.interval[1] >= optimization.interval[2]) {
+    !all(is.finite(optimization.interval)) ||
+    optimization.interval[1] >= optimization.interval[2]) {
     stop(
-      "`optimization.interval` must be two numbers, c(lower, upper), with lower < upper.",
+      "`optimization.interval` must be two finite numbers, c(lower, upper), with lower < upper.",
       call. = FALSE
     )
   }
   if (!is.null(lambda)) {
     lambda.values <- unlist(lambda, use.names = FALSE)
-    if (!is.numeric(lambda.values) || anyNA(lambda.values)) {
-      stop("`lambda` must be numeric, without missing values.", call. = FALSE)
+    if (!is.numeric(lambda.values) || !all(is.finite(lambda.values))) {
+      stop("`lambda` must be finite numbers (no NA, NaN or Inf).", call. = FALSE)
     }
   }
   if (!is.null(span)) {

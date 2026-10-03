@@ -138,6 +138,7 @@ binlessaugment <- function(o,
   llam.qpred <- NULL
   if (!isFALSE(method$optimize) && is.null(method$lambda)) {
     resp <- if (loess.ypc) obs$l.ypc else obs$y
+    .checkVaryingDV(resp, groups)
     llam <- lapply(stats::setNames(seq_along(qpred), qnames), function(q) {
       lapply(groups, function(i) {
         x <- obs$x[i]
@@ -282,6 +283,27 @@ binlessfit <- function(o,
       }
     }
   }
+  for (nm in c("obs", "sim")) {
+    d <- o[[nm]]
+    if (is.null(d)) {
+      next
+    }
+    for (v in c("x", "y")) {
+      n <- sum(is.infinite(d[[v]]))
+      if (n > 0) {
+        stop(
+          sprintf(
+            "binless() needs finite %s: %d %s %s value(s) are Inf or -Inf.",
+            if (v == "x") "x" else "DV",
+            n,
+            if (nm == "obs") "observed" else "simulated",
+            if (v == "x") "x" else "DV"
+          ),
+          call. = FALSE
+        )
+      }
+    }
+  }
   x <- o$obs$x
   if (!is.null(x)) {
     nx <- length(unique(x))
@@ -309,6 +331,31 @@ binlessfit <- function(o,
     }
   }
   invisible(o)
+}
+
+# The criterion for log-lambda is degenerate when the observed values to be
+# fitted do not vary: there is nothing to smooth, and no lambda to choose.
+.checkVaryingDV <- function(y, groups) {
+  const <- vapply(groups, function(i) {
+    length(unique(y[i][!is.na(y[i])])) < 2
+  }, logical(1))
+  if (any(const)) {
+    stop(
+      sprintf(
+        paste0(
+          "The observed DV is constant%s, so log-lambda cannot be chosen. ",
+          "Give `lambda` (with optimize = FALSE)."
+        ),
+        if (is.null(names(groups))) {
+          ""
+        } else {
+          paste0(" in stratum ", paste(names(groups)[const], collapse = ", "))
+        }
+      ),
+      call. = FALSE
+    )
+  }
+  invisible(NULL)
 }
 
 # With a prediction correction, the censored observed values are left out of

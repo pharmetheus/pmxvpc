@@ -26,11 +26,12 @@ vpcstats(o, ...)
 \code{"continuous"}(Default), \code{"categorical"}}
 
 \item{qpred}{Numeric vector of length 3 specifying quantile prediction
-interval, default is \strong{c(0.05, 0.5, 0.95)}. Only applicable for
+interval, default is \strong{c(0.05, 0.5, 0.95)}: three distinct values
+strictly between 0 and 1. Only applicable for
 \code{vpc.type = "continuous"}}
 
-\item{conf.level}{Numeric specifying confidence level, default is
-\strong{0.9}}
+\item{conf.level}{Numeric specifying confidence level, strictly between 0 and
+1, default is \strong{0.9}}
 
 \item{quantile.type}{Numeric indicating quantile type. See
 \code{\link[stats]{quantile}}. Ignored for continuous binless VPCs, which
