@@ -91,3 +91,18 @@ coef_fit <- function(b, x) {
   g <- b[1] + c(0, b[-1])
   g[match(x, sort(unique(x)))]
 }
+
+# Records every LP that pmxvpc solves with the simplex method (its number of
+# unknowns) while `code` runs.
+lp_sizes <- function(code) {
+  rec <- new.env()
+  rec$ncol <- integer()
+  suppressMessages(trace(
+    ".rqBr",
+    tracer = bquote(assign("ncol", c(.(rec)$ncol, ncol(X)), envir = .(rec))),
+    where = asNamespace("pmxvpc"), print = FALSE
+  ))
+  on.exit(suppressMessages(untrace(".rqBr", where = asNamespace("pmxvpc"))))
+  force(code)
+  rec$ncol
+}

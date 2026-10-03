@@ -16,24 +16,34 @@
 #    prefers such fits.
 #
 # .rqssExact() turns rqss()'s point into the exact solution and proves it
-# optimal (.lpVertex()): the p rows (p = number of distinct x) nearest to a
-# zero residual define a vertex b (a square linear system). b solves the LP
-# when the dual has a point that is feasible (each value within its bounds:
-# [tau - 1, tau] for a fidelity row, [-1/2, 1/2] for a penalty row) and
-# complementary to b (at its bound on every row with a non-zero residual); the
-# other rows fix those values and the p rows' values follow from a second
-# square system.
+# optimal. The proof is a point d of the dual LP (one value per row) that is
+# feasible (each value within its bounds: [tau - 1, tau] for a fidelity row,
+# [-1/2, 1/2] for a penalty row; X'd = 0) and complementary to the solution
+# b (at its bound on every row with a non-zero residual), checked in full
+# (.lpCertified()).
 #
-# When rqss() has stopped far from the solution, this certificate fails. The
-# LP is then solved with the slope allowed to change only at some x (the
-# kinks of rqss()'s point), a small LP solved exactly by the simplex method
-# (quantreg::rq.fit.br()); its solution is a vertex of the full LP, and a
-# penalty row whose dual value it violates is an x where a change of slope
-# lowers the objective: the (at most 10) most violated are added and the
-# small LP solved again, until the certificate holds (column generation).
-# As a last resort the full LP is solved with rq.fit.br() (dense, slow for
-# many distinct x), whose answer is used even if the certificate fails (on a
-# degenerate vertex).
+# First (.lpVertex()): the p rows (p = number of distinct x) nearest to a
+# zero residual at rqss()'s point define a vertex b (a square linear system);
+# the other rows fix their dual values and the p rows' values follow from a
+# second square system. This needs at most one row besides the p with a zero
+# residual at b.
+#
+# When rqss() has stopped far from the solution, or the solution is a
+# degenerate vertex (more rows than p with a zero residual, e.g. many records
+# at one value: BLQ records stored as 0 or as the LLOQ, coarse rounding),
+# that fails. The LP is then solved with the slope allowed to change only at
+# some x (the kinks of rqss()'s point), a small LP solved exactly by the
+# simplex method (quantreg::rq.fit.br()), which also gives a dual point of
+# the small LP. Its solution is a vertex of the full LP, and its dual point
+# extends to one of the full LP (the dual values of the other penalty rows
+# follow from X'd = 0). A penalty row whose value is then outside its bounds
+# is an x where a change of slope may lower the objective: the (at most 10)
+# most violated are added and the small LP solved again, until the extended
+# dual point proves the solution optimal (column generation).
+#
+# Column generation is bounded (rounds, size of the small LP). Should it end
+# without a proof, the full LP is solved with rq.fit.br() if it is small;
+# otherwise the best point at hand is used (never worse than rqss()'s).
 
 # The exact fit of the quantile smoothing spline of y on x (no missing values,
 # at least three distinct x) at every record, the number of records it
@@ -58,23 +68,12 @@
   lp$rownorm <- sqrt(Matrix::rowSums(lp$X^2))
   xu <- sort(unique(x))
 
-  v <- .lpVertex(lp, fit$coef)
-  if (is.null(v$b)) {
-    v <- .lpKinks(lp, xu, fit$coef)
-  }
-  b <- v$b
+  b <- .lpVertex(lp, fit$coef)$b
   if (is.null(b)) {
-    Xd <- as.matrix(lp$X)
-    Fm <- Xd[seq_len(lp$nr), , drop = FALSE]
-    Am <- Xd[lp$nr + seq_len(np), , drop = FALSE]
-    bbr <- .rqBr(
-      rbind(Fm, Am / 2, -Am / 2),
-      c(lp$Y[seq_len(lp$nr)], rep(0, 2 * np)),
-      tau
-    )
-    b <- .lpVertex(lp, bbr)$b
+    cg <- .lpKinks(lp, xu, fit$coef)
+    b <- cg$b
     if (is.null(b)) {
-      b <- bbr
+      b <- .lpLastResort(lp, xu, c(list(fit$coef), cg$cand))
     }
   }
 
@@ -92,14 +91,13 @@
 }
 
 # The vertex of the LP min sum(loss(Y - X b)) (loss hi * r for r > 0, lo * r
-# for r < 0, per row) nearest to the point b0: list(b, viol), b the vertex
-# if it is certified optimal by a dual point (see above), else NULL; viol the
-# rows whose dual value is outside its bounds, most violated first. A row
-# outside the p whose residual is zero too (a degenerate vertex, e.g. at tied
-# values) leaves its dual value free within its bounds; one such row is
-# allowed for.
+# for r < 0, per row) nearest to the point b0: list(b), b the vertex if it is
+# certified optimal by a dual point (see above), else NULL. A row outside the
+# p whose residual is zero too (a degenerate vertex, e.g. at tied values)
+# leaves its dual value free within its bounds; one such row is allowed for
+# (more go to column generation).
 .lpVertex <- function(lp, b0, tol = 1e-8) {
-  fail <- list(b = NULL, viol = integer())
+  fail <- list(b = NULL)
   X <- lp$X
   Y <- lp$Y
   p <- ncol(X)
@@ -135,17 +133,11 @@
   if (is.null(dB)) {
     return(fail)
   }
-  lob <- lp$lo[basis] - tol
-  hib <- lp$hi[basis] + tol
-  violations <- function(d) {
-    excess <- pmax(lob - d, d - hib)
-    out <- excess > 0
-    basis[out][order(-excess[out])]
-  }
   if (length(free) == 1) {
     # The basis duals are dB - k * t for the free row's dual t in [lo, hi]:
-    # is there a t that keeps them all within their bounds? If not, the
-    # violations are those with t at the bound of its residual's sign.
+    # is there a t that keeps them all within their bounds?
+    lob <- lp$lo[basis] - tol
+    hib <- lp$hi[basis] + tol
     k <- .solveOrNull(Matrix::t(XB), as.vector(X[free, ]))
     if (is.null(k)) {
       return(fail)
@@ -158,77 +150,186 @@
     dB <- dB - k * d[free]
   }
   d[basis] <- dB
-  viol <- violations(dB)
-  if (length(viol) > 0) {
-    return(list(b = NULL, viol = viol))
-  }
   # The dual point found must prove optimality in full (accurately: a
   # near-singular basis can give a dual solve that is far off).
-  list(b = if (.lpCertified(lp, b, d, tol)) b, viol = integer())
+  list(b = if (.lpCertified(lp, b, d, tol)) b)
 }
 
 # TRUE when the dual point d proves b optimal for the LP: d within its bounds,
 # X'd = 0 (relative to the size of its terms) and no duality gap (each row's
 # loss equals d * r, i.e. d is at the bound of the sign of every non-zero
-# residual r), to within tol.
+# residual r), to within tol; the gap also to within the rounding error of
+# the residuals (large where the penalty rows of close x have large entries).
 .lpCertified <- function(lp, b, d, tol = 1e-8) {
   if (any(d < lp$lo - tol | d > lp$hi + tol)) {
     return(FALSE)
   }
+  # (plus the rounding error of dual values of order 1, for a column whose
+  # terms are all near 0)
+  aX <- abs(lp$X)
   e <- abs(as.vector(Matrix::crossprod(lp$X, d)))
-  if (any(e > tol * as.vector(Matrix::crossprod(abs(lp$X), abs(d))))) {
+  if (any(e > tol * as.vector(Matrix::crossprod(aX, abs(d))) +
+    64 * .Machine$double.eps * Matrix::colSums(aX))) {
     return(FALSE)
   }
   r <- as.vector(lp$Y - lp$X %*% b)
+  rerr <- 64 * .Machine$double.eps * (abs(lp$Y) + as.vector(aX %*% abs(b)))
   loss <- pmax(lp$hi * r, lp$lo * r)
-  sum(loss - d * r) <= tol * sum(loss)
+  sum(loss - d * r) <= tol * sum(loss) + sum((lp$hi - lp$lo) * rerr)
 }
 
 # Column generation (see above), from the kinks of the point b0: at most 100,
 # those of the largest changes of slope among the penalty rows outside the p
 # rows nearest to a zero residual. Each round adds the `add` most violated
 # penalty rows: adding them all at once can make the small LP nearly as large
-# as the full one. Returns .lpVertex()'s list; b is NULL when no certified
-# solution was found in `maxit` rounds.
-.lpKinks <- function(lp, xu, b0, add = 10, maxit = 50) {
+# as the full one. Returns list(b, cand): b the certified solution, or NULL
+# when there is none after `maxit` rounds or once the small LP would have more
+# than `maxknots` unknowns (its simplex solution takes time of order rows *
+# unknowns^2); cand the last solution of the small LP (a list, empty if none).
+.lpKinks <- function(lp, xu, b0, add = 10, maxit = 50, maxknots = 400,
+                     tol = 1e-8) {
   nr <- lp$nr
   p <- ncol(lp$X)
   dist <- abs(as.vector(lp$Y - lp$X %*% b0)) / lp$rownorm
   pen <- setdiff(order(dist)[-seq_len(p)], seq_len(nr))
-  kinks <- utils::head(pen[order(-dist[pen])], 100) - nr
-  v <- list(b = NULL, viol = integer())
+  kinks <- sort(utils::head(pen[order(-dist[pen])], 100) - nr)
+  out <- list(b = NULL, cand = list())
   for (i in seq_len(maxit)) {
-    v <- .lpVertex(lp, .lpRestricted(lp, xu, kinks))
-    viol <- v$viol[v$viol > nr] - nr
-    if (!is.null(v$b) || length(viol) == 0) {
+    s <- .lpRestricted(lp, xu, kinks)
+    out$cand <- list(s$b)
+    d <- .lpDualExtend(lp, s$d)
+    if (is.null(d)) {
       break
     }
-    kinks <- sort(unique(c(kinks, utils::head(viol, add))))
+    excess <- pmax(lp$lo - d, d - lp$hi)
+    viol <- setdiff(which(excess > tol), nr + kinks)
+    viol <- viol[viol > nr]
+    if (length(viol) == 0) {
+      # The vertex recomputed in the full LP's own terms, when its basis
+      # gives a certificate (it is the more accurate), else this dual point.
+      out$b <- .lpVertex(lp, s$b, tol)$b
+      if (is.null(out$b) && .lpCertified(lp, s$b, d, tol)) {
+        out$b <- s$b
+      }
+      break
+    }
+    kinks <- sort(c(kinks, utils::head(viol[order(-excess[viol])], add) - nr))
+    if (length(kinks) + 2 > maxknots) {
+      break
+    }
   }
-  v
+  out
 }
 
 # The solution of the LP for a curve whose slope changes only at the interior
 # distinct x xu[kinks + 1] (penalty rows `kinks`), by rq.fit.br(), in rqss()'s
-# coefficients (the value at xu[1], then the differences from it). The
-# unknowns are the values of the curve at its knots (the ends and the kinks);
-# the curve at xu is their linear interpolation.
+# coefficients (the value at xu[1], then the differences from it): list(b, d),
+# d the dual point of the small LP as values for the rows of the full LP
+# (fidelity rows and penalty rows `kinks`; NA for the other penalty rows).
+# The unknowns of the small LP are the values of the curve at its knots (the
+# ends and the kinks); the curve at xu is their linear interpolation.
 .lpRestricted <- function(lp, xu, kinks) {
   p <- length(xu)
+  nr <- lp$nr
   knots <- sort(unique(c(1, kinks + 1, p)))
   Tm <- vapply(seq_along(knots), function(m) {
     stats::approx(xu[knots], as.numeric(seq_along(knots) == m), xout = xu)$y
   }, numeric(p))
   Bm <- rbind(Tm[1, ], sweep(Tm[-1, , drop = FALSE], 2, Tm[1, ]))
   XT <- as.matrix(lp$X %*% Bm)
-  Fm <- XT[seq_len(lp$nr), , drop = FALSE]
-  Am <- XT[lp$nr + kinks, , drop = FALSE]
-  theta <- .rqBr(
+  Fm <- XT[seq_len(nr), , drop = FALSE]
+  Am <- XT[nr + kinks, , drop = FALSE]
+  nk <- length(kinks)
+  s <- .rqBr(
     rbind(Fm, Am / 2, -Am / 2),
-    c(lp$Y[seq_len(lp$nr)], rep(0, 2 * length(kinks))),
+    c(lp$Y[seq_len(nr)], rep(0, 2 * nk)),
     lp$tau
   )
-  as.vector(Bm %*% theta)
+  # Each penalty row enters the small LP twice (+-1/2, so that its loss is
+  # |r| / 2); its dual value in the full LP is half the difference.
+  d <- rep(NA_real_, nrow(lp$X))
+  d[seq_len(nr)] <- s$dual[seq_len(nr)]
+  d[nr + kinks] <- (s$dual[nr + seq_len(nk)] - s$dual[nr + nk + seq_len(nk)]) / 2
+  theta <- .lpPolish(rbind(Fm, Am), c(lp$Y[seq_len(nr)], rep(0, nk)), s$coefficients)
+  list(b = as.vector(Bm %*% theta), d = d)
+}
+
+# The vertex theta of an LP with dense rows A and responses y, recomputed from
+# the rows with a zero residual: the simplex method's own arithmetic leaves it
+# off by up to ~1e-8 relative on badly conditioned rows. The rows nearest to a
+# zero residual are taken in that order, skipping any that depends on those
+# before it (pivoted QR), and the square system solved with one step of
+# iterative refinement. theta is returned unchanged when that fails or does
+# not lower the sum of absolute residuals of those rows.
+.lpPolish <- function(A, y, theta) {
+  m <- length(theta)
+  dist <- abs(y - as.vector(A %*% theta)) / sqrt(rowSums(A^2))
+  cand <- utils::head(order(dist), 2 * m)
+  q <- qr(t(A[cand, , drop = FALSE]))
+  if (q$rank < m) {
+    return(theta)
+  }
+  sel <- cand[q$pivot[seq_len(m)]]
+  As <- A[sel, , drop = FALSE]
+  th <- tryCatch(solve(As, y[sel]), error = function(e) NULL)
+  if (is.null(th)) {
+    return(theta)
+  }
+  dth <- tryCatch(solve(As, y[sel] - as.vector(As %*% th)), error = function(e) NULL)
+  if (!is.null(dth)) {
+    th <- th + dth
+  }
+  if (!all(is.finite(th)) ||
+    sum(abs(y[sel] - As %*% th)) > sum(abs(y[sel] - As %*% theta))) {
+    return(theta)
+  }
+  th
+}
+
+# The dual point d (NA for some penalty rows) completed so that X'd = 0: the
+# penalty rows have full rank, so the missing values are the least-squares
+# (here exact) solution of a sparse system. NULL if that fails.
+.lpDualExtend <- function(lp, d) {
+  miss <- which(is.na(d))
+  if (length(miss) == 0) {
+    return(d)
+  }
+  known <- which(!is.na(d))
+  rhs <- -as.vector(Matrix::crossprod(lp$X[known, , drop = FALSE], d[known]))
+  dm <- tryCatch(
+    as.vector(Matrix::qr.coef(
+      Matrix::qr(Matrix::t(lp$X[miss, , drop = FALSE])), rhs
+    )),
+    error = function(e) NULL,
+    warning = function(w) NULL
+  )
+  if (is.null(dm) || !all(is.finite(dm))) {
+    return(NULL)
+  }
+  d[miss] <- dm
+  d
+}
+
+# The last resort, when column generation ends without a proof (in practice
+# only on extremely badly conditioned LPs, e.g. x a few seconds apart in days
+# with a large lambda): the full LP (every interior x a possible kink) by
+# rq.fit.br() when it has at most `maxfull` unknowns, used if certified;
+# otherwise the best by objective of that solution and the points `cand` (a
+# list: rqss()'s point, the last solution of column generation).
+.lpLastResort <- function(lp, xu, cand, maxfull = 200, tol = 1e-8) {
+  p <- ncol(lp$X)
+  if (p <= maxfull) {
+    s <- .lpRestricted(lp, xu, seq_len(p - 2))
+    if (.lpCertified(lp, s$b, s$d, tol)) {
+      return(s$b)
+    }
+    cand <- c(cand, list(s$b))
+  }
+  obj <- vapply(cand, function(b) {
+    r <- as.vector(lp$Y - lp$X %*% b)
+    sum(pmax(lp$hi * r, lp$lo * r))
+  }, numeric(1))
+  cand[[which.min(obj)]]
 }
 
 # solve(A, b) for a sparse square A, or NULL when A is singular (an error or
@@ -242,18 +343,20 @@
   if (is.null(s) || !all(is.finite(s))) NULL else s
 }
 
-# quantreg::rq.fit.br() coefficients. Its warnings that the solution may be
-# non-unique, or that it ended early, are not passed on: the solution is
-# checked (.lpVertex()) or, as the last resort, used as it is.
+# quantreg::rq.fit.br(): list(coefficients, dual), dual the dual point with
+# values in [tau - 1, tau] (rq.fit.br() gives them shifted to [0, 1]). Its
+# warnings that the solution may be non-unique, or that it ended early, are
+# not passed on: the solution is checked (.lpCertified()).
 .rqBr <- function(X, y, tau) {
-  withCallingHandlers(
-    rq.fit.br(X, y, tau = tau)$coefficients,
+  s <- withCallingHandlers(
+    rq.fit.br(X, y, tau = tau),
     warning = function(w) {
       if (grepl("nonunique|Premature end", conditionMessage(w))) {
         invokeRestart("muffleWarning")
       }
     }
   )
+  list(coefficients = s$coefficients, dual = s$dual - (1 - tau))
 }
 
 # Evaluates expr without SparseM's warning "singularity problem", which its

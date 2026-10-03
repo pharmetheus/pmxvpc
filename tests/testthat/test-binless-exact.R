@@ -181,3 +181,52 @@ test_that("a point that is not the solution is never certified as optimal", {
     }
   }
 })
+
+# Many records at one value (BLQ records stored as 0 or as the LLOQ, coarse
+# rounding) make the solution a degenerate vertex of the LP: more rows than
+# unknowns have a zero residual.
+tied_data <- function(n = 200, seed = 11) {
+  set.seed(seed)
+  x <- runif(n, 0.1, 24)
+  y <- 100 * exp(-0.2 * x) * exp(rnorm(n, 0, 0.3))
+  list(
+    x = x,
+    y = list(blq0 = ifelse(y < 5, 0, y), blqL = pmax(y, 5), round = round(y))
+  )
+}
+
+test_that("fits with many records at one value are exact without solving the full LP", {
+  d <- tied_data()
+  x <- d$x
+  p <- length(unique(x))
+  for (k in list(
+    list("blq0", 0.05, 2), list("blq0", 0.5, 6.5), list("blqL", 0.05, 6.5),
+    list("round", 0.5, 2)
+  )) {
+    y <- d$y[[k[[1]]]]
+    tau <- k[[2]]
+    llam <- k[[3]]
+    lab <- paste(k, collapse = " ")
+    ref <- exact_rqss(x, y, llam, tau)
+    sizes <- lp_sizes(fit <- pmxvpc:::.rqssFitted(x, y, llam, tau))
+    expect_lte(
+      rqss_objective(x, y, fit, llam, tau), ref$objective * (1 + 1e-9),
+      label = paste("objective,", lab)
+    )
+    # The full LP has one unknown per distinct x; it is never needed here.
+    expect_lt(max(0L, sizes), p, label = paste("largest LP solved,", lab))
+  }
+})
+
+test_that("a fit where the full LP's design is numerically singular gives no error", {
+  # Near-duplicate x and a large lambda: solving the full LP with the
+  # simplex method stops with "Singular design matrix".
+  z <- readRDS(test_path("fixtures", "exact-singular.rds"))
+  fit <- NULL
+  expect_no_error(fit <- pmxvpc:::.rqssFitted(z$x, z$y, z$llam, z$tau))
+  ref <- exact_rqss(z$x, z$y, z$llam, z$tau)
+  expect_lte(
+    rqss_objective(z$x, z$y, fit, z$llam, z$tau),
+    ref$objective * (1 + 1e-9)
+  )
+})
