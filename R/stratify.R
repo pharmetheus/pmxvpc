@@ -124,12 +124,47 @@ stratify.tidyvpcobj <- function(o, formula, data = o$data, ...) {
   o <- .own(o, "obs")
   o$obs[, names(strat) := strat]
 
-  strat.split <- split(o$obs, strat)
-
-  strat.split <- strat.split[lapply(strat.split, NROW) > 0]
+  groups <- .stratGroups(strat)
+  strat.split <- lapply(groups, function(i) o$obs[i])
 
   update(o,
     strat = strat, strat.split = strat.split, strat.formula = formula,
     strat.layout = layout
   )
+}
+
+# The stratum labels of the rows `rows` of the stratification variables
+# `strat`: the levels joined by "." (as split() names them), and each level
+# prefixed by its variable and "_" ("GENDER_F.STUDY_Study A").
+.stratLabels <- function(strat, rows) {
+  lev <- lapply(strat, function(v) as.character(v[rows]))
+  list(
+    plain = do.call(paste, c(unname(lev), sep = ".")),
+    prefixed = do.call(
+      paste,
+      c(Map(function(nm, l) paste0(nm, "_", l), names(lev), lev), sep = ".")
+    )
+  )
+}
+
+# The rows of each stratum (every combination of the levels of the
+# stratification variables that occurs), in the order of
+# split(rows, interaction(strat)): the first variable varies fastest. Rows
+# are grouped on the variables themselves, not on their joined names, which
+# can coincide for different strata (A = 1, B = 5.5 and A = 1.5, B = 5 both
+# join to "1.5.5"). The groups are named by their levels joined by "."; when
+# those names are not unique, by the levels prefixed by their variable.
+.stratGroups <- function(strat) {
+  n <- nrow(strat)
+  id <- rep(0, n)
+  mult <- 1
+  for (v in strat) {
+    f <- as.factor(v)
+    id <- id + (as.integer(f) - 1) * mult
+    mult <- mult * nlevels(f)
+  }
+  groups <- unname(split(seq_len(n), id))
+  lab <- .stratLabels(strat, vapply(groups, function(i) i[1], integer(1)))
+  names(groups) <- if (anyDuplicated(lab$plain)) lab$prefixed else lab$plain
+  groups
 }

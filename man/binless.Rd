@@ -44,6 +44,10 @@ stratum: its levels joined by \code{"."} as in
 \code{names(o$strat.split)} (\code{"F"}, or \code{"F.Study A"} for two
 stratification variables), or with each level prefixed by its variable
 and \code{"_"} (\code{"GENDER_F"}, \code{"GENDER_F.STUDY_Study A"}).
+Where two strata would get the same joined name (\code{A = 1, B = 5.5}
+and \code{A = 1.5, B = 5} both join to \code{"1.5.5"}), only the
+prefixed names are accepted, and \code{names(o$strat.split)} are the
+prefixed names.
 Columns are matched to strata by name, and every stratum needs one.
 See below examples. Only applicable to continuous VPC.}
 

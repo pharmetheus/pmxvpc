@@ -311,14 +311,14 @@ binlessfit <- function(o,
 }
 
 # The observation rows of each stratum, in the order and with the names of
-# split(o$obs, o$strat) without empty strata (names(o$strat.split)); a single
-# group of all rows without stratification.
+# o$strat.split (.stratGroups()); a single group of all rows without
+# stratification.
 .binlessGroups <- function(o) {
   n <- nrow(o$obs)
   if (is.null(o$strat)) {
     return(list(seq_len(n)))
   }
-  split(seq_len(n), o$strat, drop = TRUE)
+  .stratGroups(o$strat)
 }
 
 # The AIC-type criterion (SIC) of the quantile smoothing spline that binless()
@@ -503,12 +503,12 @@ binlessfit <- function(o,
 
   # The accepted column names of each stratum.
   first <- vapply(groups, function(i) i[1], integer(1))
-  lev <- as.data.frame(lapply(strat, as.character))[first, , drop = FALSE]
-  prefixed <- do.call(
-    paste,
-    c(Map(function(v, l) paste0(v, "_", l), names(lev), lev), sep = ".")
+  lab <- .stratLabels(strat, first)
+  # a joined name that two strata share names neither of them
+  plain <- ifelse(
+    lab$plain %in% lab$plain[duplicated(lab$plain)], NA_character_, lab$plain
   )
-  keys <- Map(c, names(groups), prefixed)
+  keys <- Map(function(a, b) c(a, b)[!is.na(c(a, b))], plain, lab$prefixed)
 
   cols <- names(userllam)
   col_of <- vapply(keys, function(k) {
