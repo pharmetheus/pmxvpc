@@ -440,24 +440,92 @@ binlessfit <- function(o,
   .searchGrid(f, interval, by = 0.05)
 }
 
-# LOESS span search over [0.1, 0.9], grid step 0.01, minimising AICc.
-.searchSpan <- function(x, pred) {
-  ok <- !is.na(pred)
-  d <- data.frame(x = x[ok], pred = pred[ok])
-  .searchGrid(
-    function(span) {
-      suppressWarnings(.aicc.loess(loess(pred ~ x, data = d, span = span)))
-    },
-    interval = c(0.1, 0.9),
-    by = 0.01
+# TRUE when the AICc of a LOESS fit is not defined: its trace is not a number
+# or n - trace - 2 <= 0.
+.aiccUndefined <- function(fit) {
+  !is.finite(fit$trace.hat) || fit$n - fit$trace.hat - 2 <= 0
+}
+
+# The AICc of the LOESS fit of pred on x at `span`, Inf where it is not
+# defined: loess() fails (span too small for the data), or n - trace - 2 <= 0
+# (the fit has used up the data: the denominator of the AICc is not positive,
+# and the fit interpolates, so the prediction correction would be none).
+.loessAicc <- function(x, pred, span) {
+  fit <- tryCatch(
+    suppressWarnings(loess(pred ~ x, data = data.frame(x = x, pred = pred), span = span)),
+    error = function(e) NULL
   )
+  if (is.null(fit) || .aiccUndefined(fit)) {
+    return(Inf)
+  }
+  a <- .aicc.loess(fit)
+  if (is.finite(a)) a else Inf
+}
+
+# LOESS span search over [0.1, 0.9], grid step 0.01, minimising AICc
+# (Hurvich, Simonoff & Tsai 1998) over the spans where it is defined; the
+# others score Inf. An error, naming the stratum (`name`), when none is.
+.searchSpan <- function(x, pred, name = NULL) {
+  ok <- !is.na(pred)
+  x <- x[ok]
+  pred <- pred[ok]
+  f <- function(span) .loessAicc(x, pred, span)
+  # (optimize() warns about the Inf of an undefined span)
+  best <- suppressWarnings(.searchGrid(f, interval = c(0.1, 0.9), by = 0.01))
+  if (!is.finite(f(best))) {
+    stop(
+      sprintf(
+        "No LOESS span between 0.1 and 0.9 can be fitted to the %d PRED values of %s (too few records, or too few distinct x): the prediction correction needs more data there.",
+        length(x),
+        if (is.null(name) || is.na(name)) "the data" else paste("stratum", name)
+      ),
+      call. = FALSE
+    )
+  }
+  best
+}
+
+# A span given by the user is used as it is; but where it cannot be fitted,
+# that is an error naming the stratum, and where the fit interpolates PRED
+# (AICc undefined) the correction is practically none, which is warned about.
+.checkUserSpan <- function(x, pred, span, name = NULL) {
+  where <- if (is.null(name) || is.na(name)) "the data" else paste("stratum", name)
+  ok <- !is.na(pred)
+  fit <- tryCatch(
+    suppressWarnings(loess(pred ~ x, data = data.frame(x = x[ok], pred = pred[ok]), span = span)),
+    error = function(e) {
+      stop(
+        sprintf(
+          "A LOESS fit of PRED with span = %s is not possible in %s (%d values): use a larger `span`.",
+          format(span), where, sum(ok)
+        ),
+        call. = FALSE
+      )
+    }
+  )
+  if (.aiccUndefined(fit)) {
+    warning(
+      sprintf(
+        "span = %s makes the LOESS fit of PRED interpolate the %d values of %s: the prediction correction there is (nearly) none. Use a larger `span`.",
+        format(span), fit$n, where
+      ),
+      call. = FALSE
+    )
+  }
+  invisible(span)
 }
 
 # The LOESS span per group: the user's span (one value, or one per stratum
 # in the order of names(o$strat.split)), else searched.
 .binlessSpan <- function(span, groups, x, pred) {
   if (is.null(span)) {
-    return(lapply(groups, function(i) .searchSpan(x[i], pred[i])))
+    return(stats::setNames(
+      lapply(seq_along(groups), function(k) {
+        i <- groups[[k]]
+        .searchSpan(x[i], pred[i], name = names(groups)[k])
+      }),
+      names(groups)
+    ))
   }
   span <- unlist(span)
   if (length(span) == 1) {
@@ -472,6 +540,9 @@ binlessfit <- function(o,
       ),
       call. = FALSE
     )
+  }
+  for (k in seq_along(groups)) {
+    .checkUserSpan(x[groups[[k]]], pred[groups[[k]]], span[[k]], names(groups)[k])
   }
   stats::setNames(as.list(span), names(groups))
 }

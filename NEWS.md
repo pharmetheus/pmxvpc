@@ -44,6 +44,11 @@ percentiles at or below the LLOQ are not reported.
 - `binless()` no longer merges strata whose names collide when joined with
   `"."` (`A = 1, B = 5.5` and `A = 1.5, B = 5` were fitted as one). Their
   `names(strat.split)` are then prefixed by the variable (`"A_1.B_5.5"`).
+- The LOESS span of a binless prediction correction is searched only among
+  spans where the AICc is defined. Before, a small stratum (about 30 records
+  or fewer) could get a span at which the fit interpolates PRED, and then no
+  correction at all, silently. A stratum too small for any span is an error
+  that names it.
 
 ### Prediction correction
 
