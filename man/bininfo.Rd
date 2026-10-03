@@ -35,6 +35,18 @@ A `data.table` containing the following columns:
   right-most bin it is the maximum x-value).
   \item \code{xcenter}: the value halfway between `xleft` and `xright`.
 }
+The rows are in the order of the bins: by the value of the bin when the bins
+are labelled by numbers (as when binning on a variable such as the nominal
+time, or with `"pam"` and `"centers"`), otherwise by the median x-value.
+
+Bins on a variable can overlap in x (the actual times around a nominal time
+vary), and then there is no gap between a bin and the next to put the
+boundary in. If any bins overlap, `xleft` and `xright` are instead the value
+halfway between the median x-values of neighbouring bins (and, as before,
+the smallest and the largest x-value at the two ends), so that the bins
+follow each other without gaps or overlaps; `xcenter` is still halfway
+between them. `vpcplot()` uses `xleft` and `xright` for the boxes of a binned
+VPC and for the boundaries that it marks.
 In addition, if statification was performed, the stratification columns will
 be included as well.
 }

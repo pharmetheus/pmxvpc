@@ -105,6 +105,10 @@ percentiles at or below the LLOQ are not reported.
   size.
 - `vpcstats()` sorts the requested percentiles, so `only.median` and
   `only.outer.pcnl` pick the right ones.
+- `bininfo()` puts bins on a variable (e.g. `bin = NTIME`) in the order of the
+  variable, not of their smallest x, and where they overlap in x it places
+  `xleft` and `xright` halfway between the median x of neighbouring bins. The
+  boxes and boundaries of a binned VPC on a variable change accordingly.
 
 ### Reference-corrected VPCs
 
