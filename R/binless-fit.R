@@ -129,6 +129,7 @@ binlessaugment <- function(o,
     span <- .binlessSpan(method$span, groups, obs$x, o$pred)
     o <- .applyLoessCorrection(o, groups, span)
     obs <- o$obs
+    .checkUncensoredX(obs$x, obs$l.ypc, groups)
     if (is.null(o$strat)) {
       span <- span[[1]]
     }
@@ -308,6 +309,37 @@ binlessfit <- function(o,
     }
   }
   invisible(o)
+}
+
+# With a prediction correction, the censored observed values are left out of
+# the fits (and so are those without a corrected value): the observed curve
+# of a stratum needs at least three distinct x among the values that remain.
+.checkUncensoredX <- function(x, y, groups) {
+  nx <- vapply(groups, function(i) {
+    length(unique(x[i][!is.na(y[i])]))
+  }, integer(1))
+  if (any(nx < 3)) {
+    stop(
+      sprintf(
+        paste0(
+          "binless() needs x to take at least three distinct values among the ",
+          "uncensored observed values (and with a prediction corrected value) ",
+          "in every stratum, but x takes %s. Too many values are censored or ",
+          "have no corrected value; use a lower LLOQ or fewer strata, or binning()."
+        ),
+        paste(
+          if (is.null(names(nx))) {
+            nx
+          } else {
+            sprintf("%d in stratum %s", nx[nx < 3], names(nx)[nx < 3])
+          },
+          collapse = ", "
+        )
+      ),
+      call. = FALSE
+    )
+  }
+  invisible(NULL)
 }
 
 # The observation rows of each stratum, in the order and with the names of

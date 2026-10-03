@@ -133,7 +133,8 @@ A reference correction (\code{refcorrect()}, \code{refcorrectCFB()}) cannot
 be used with \code{binless()}, which is an error.
 
 x and the DV must not be \code{NA}, and x must take at least three distinct
-values (in every stratum).
+values (in every stratum); with a prediction correction and censoring, among
+the uncensored observed values, as those are the ones fitted.
 }
 \examples{
 \donttest{
