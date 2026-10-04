@@ -149,6 +149,11 @@ bin_by_classInt <- function(style, nbins = NULL) {
     nbins <- .check_nbins(nbins)
   }
   function(x, ...) {
+    # A single x value (e.g. a stratum sampled at one time) is one bin;
+    # classIntervals() stops on it (tidyvpc #51).
+    if (length(unique(x)) < 2) {
+      return(cut_at(rep(x[1], 2))(x))
+    }
     args <- list(var = x, style = style)
     if (!is.null(nbins)) {
       nbins <- .resolve_nbins(nbins, ...)

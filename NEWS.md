@@ -6,6 +6,13 @@
   test that failed before the fix, and CI now checks every change. Several
   fixes change numbers in VPCs you have already made: read **Changes that
   affect results** before regenerating a figure you have shipped.
+- **The tidyvpc fixes are in.** pmxvpc includes the bug fixes made in tidyvpc
+  since pmxvpc was branched from it in 2021: npde (tidyvpc #16, #59), a
+  division by zero in `predcorrect()` (#31), simulated data that are not whole
+  replicates (#35), `predcorrect()` before or after `binning()` with automatic
+  LOESS correction in `binless()` (#43), and classInt binning of a stratum with
+  a single x value (#51). Binless VPCs with ALQ censoring and no prediction
+  correction (#49) are planned for a later release; `binless()` warns.
 - **The package is fully documented,** with a quick start, a walkthrough and
   three deep dives, and runnable examples for every exported function (see
   **Full documentation**).
@@ -197,6 +204,9 @@ percentiles at or below the LLOQ are not reported.
 - `simulated()` stops with 1 replicate and warns with fewer than 20, as PsN
   requires.
 - `binning()` requires `nbins` of at least 2, as PsN does.
+- A classInt binning method (`"jenks"`, `"kmeans"`, ...) on a stratum whose x
+  has a single value gives that stratum one bin. It stopped with "single
+  unique value" (tidyvpc #51).
 - `binning()` warns when `nbins` is given to a method that ignores it
   (`"dpih"`, `"fixed"`, `"centers"`, `"breaks"`). It was ignored silently.
 - `binless()` requires x to take at least three distinct values in every
