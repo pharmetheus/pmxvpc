@@ -1,71 +1,41 @@
 # pmxvpc (development version)
 
-1.2.0 is a repair release. Every known bug in pmxvpc has been fixed, each with
-a test that failed before the fix, and CI now checks every change. Several
-fixes change numbers in VPCs you have already made: read **Changes that
-affect results** before regenerating a figure you have shipped.
+1.2.0 is a repair and documentation release. The headline changes are:
+
+- **The bugs are fixed.** Every known bug in pmxvpc has been fixed, each with a
+  test that failed before the fix, and CI now checks every change. Several
+  fixes change numbers in VPCs you have already made: read **Changes that
+  affect results** before regenerating a figure you have shipped.
+- **The package is fully documented,** with a quick start, a walkthrough and
+  three deep dives, and runnable examples for every exported function (see
+  **Full documentation**).
 
 Where pmxvpc and PsN differed, pmxvpc now follows PsN: how bins are formed,
 how censored values are treated under prediction correction, and that
 percentiles at or below the LLOQ are not reported.
 
+## Full documentation
+
+- **Five vignettes**, also on the internal pkgdown site:
+  - [1. Quick start](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part1-quick-start.html):
+    a VPC and a prediction-corrected VPC in a few steps.
+  - [2. Walkthrough](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part2-walkthrough.html):
+    every step, with binning, stratification, censoring, prediction
+    correction, categorical VPCs, plotting and npde.
+  - Deep dives:
+    [binning methods](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part3-deep-dive-binning.html),
+    [binless VPCs](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part3-deep-dive-binless.html)
+    and
+    [reference-corrected VPCs](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part3-deep-dive-rcVPC.html).
+- **Runnable examples everywhere.** Every exported function has examples that
+  run on bundled data, including `refcorrect()` and `refcorrectCFB()` with the
+  new synthetic data sets `rc_obs`, `rc_sim`, `rc_ref`, `rc_sim_pred` and
+  `rc_ref_pred`.
+- **References:** the pcVPC (Bergstrand et al. 2011), rcVPC (Ibrahim et al.
+  2025) and binless VPC (Jamsen et al. 2018) methods are cited where they are
+  used.
+
 ## Changes that affect results
-
-### Binless VPCs
-
-- `binless()` chooses its smoothing (lambda per percentile and stratum, the
-  LOESS span) by a grid search. The
-  choice is now the minimum of the criterion and the same on every machine.
-  **Every binless VPC with the default `optimize = TRUE` changes.**
-- The default search interval for log-lambda is relative to the range of x,
-  `log(range) + c(-3, 4)` per stratum, so x in hours, minutes or days gives
-  the same VPC (the old `c(0, 7)` gave curves up to 82% of their range
-  apart). On x in hours over a day it is about the old interval, and the
-  bundled default VPC is close to 1.1's. Below it the SIC can prefer far more
-  flexible curves, above all for the outer percentiles (bundled q0.95: at
-  -4.1, a curve of 75 parameters): a warning names each percentile and
-  stratum chosen at an end of the interval. The outer percentiles will be
-  revisited. A `lambda` or `optimization.interval` you give is in the units
-  of x, as before.
-- Curves with more than n / 2 effective parameters (n records) are never
-  chosen. The criterion falls without limit as a curve approaches the data,
-  and with x in minutes it chose curves equal to the data.
-- The criterion counts a curve's parameters as its kinks + 2. The same as
-  before on ordinary data; it no longer depends on the unit of the DV (DV in
-  molar units changed curves by up to 31%) or counts every BLQ record stored
-  as 0 that the curve passes through.
-- Each binless percentile curve is the exact solution of its quantile
-  smoothing spline. quantreg's solver could stop early ("tiny diagonals"
-  warnings), up to 14% off at a point, and biased the lambda search.
-  **Binless VPCs change, also with a fixed `lambda`**, and take about 1.25
-  times as long (2.2 times with 2000 observations).
-- `binless()` after `predcorrect()`, in either order, always applies the LOESS
-  prediction correction. Before, without `loess.ypc = TRUE`, the result was
-  uncorrected but labelled prediction corrected.
-- With prediction correction and censoring, censored values are left out of
-  the fits, as in `binning()` and PsN. Each fitted curve runs from the first to
-  the last x of its uncensored values, without gaps at censored records, and
-  is `NA` beyond, where it has no data. The simulated interval at an x is taken
-  over the replicates whose curve reaches it, and is `NA` where fewer than 20
-  do (all of them, with fewer than 20 replicates).
-- A binless simulated interval at an x shared by several records counts each
-  replicate once. It counted each record.
-- `pctblq` of a binless VPC is the percentage below the LLOQ at x, from 0 to
-  100 as for `binning()`: a binomial GAM of the BLQ indicator, for the
-  observed data and for each replicate. It was a cumulative
-  fraction over the sorted x (0 to 1, and sometimes negative).
-- Where the LLOQ varies within an x, `binless()` reports no percentile at or
-  below the highest LLOQ there, as `binning()` does. It used the median LLOQ.
-- Stratified binless VPCs with BLQ compare each simulated value with its own
-  record's LLOQ.
-- `binless()` no longer merges strata whose names collide when joined with
-  `"."` (`A = 1, B = 5.5` and `A = 1.5, B = 5` were fitted as one). Their
-  `names(strat.split)` are then prefixed by the variable (`"A_1.B_5.5"`).
-- The LOESS span of a binless prediction correction is searched only among
-  spans where the AICc is defined. Before, a small stratum (about 30 records
-  or fewer) could get a span at which the fit interpolates PRED, and then no
-  correction at all, silently. A stratum too small for any span is an error
-  that names it.
 
 ### Prediction correction
 
@@ -126,16 +96,64 @@ percentiles at or below the LLOQ are not reported.
   its own observation, and decorrelates as the npde package does. Every `ewres`
   and `npde` value changes.
 
+### Binless VPCs
+
+- `binless()` chooses its smoothing (lambda per percentile and stratum, the
+  LOESS span) by a grid search. The
+  choice is now the minimum of the criterion and the same on every machine.
+  **Every binless VPC with the default `optimize = TRUE` changes.**
+- The default search interval for log-lambda is relative to the range of x,
+  `log(range) + c(-3, 4)` per stratum, so x in hours, minutes or days gives
+  the same VPC (the old `c(0, 7)` gave curves up to 82% of their range
+  apart). On x in hours over a day it is about the old interval, and the
+  bundled default VPC is close to 1.1's. Below it the SIC can prefer far more
+  flexible curves, above all for the outer percentiles (bundled q0.95: at
+  -4.1, a curve of 75 parameters): a warning names each percentile and
+  stratum chosen at an end of the interval. The outer percentiles will be
+  revisited. A `lambda` or `optimization.interval` you give is in the units
+  of x, as before.
+- Curves with more than n / 2 effective parameters (n records) are never
+  chosen. The criterion falls without limit as a curve approaches the data,
+  and with x in minutes it chose curves equal to the data.
+- The criterion counts a curve's parameters as its kinks + 2. The same as
+  before on ordinary data; it no longer depends on the unit of the DV (DV in
+  molar units changed curves by up to 31%) or counts every BLQ record stored
+  as 0 that the curve passes through.
+- Each binless percentile curve is the exact solution of its quantile
+  smoothing spline. quantreg's solver could stop early ("tiny diagonals"
+  warnings), up to 14% off at a point, and biased the lambda search.
+  **Binless VPCs change, also with a fixed `lambda`**, and take about 1.25
+  times as long (2.2 times with 2000 observations).
+- `binless()` after `predcorrect()`, in either order, always applies the LOESS
+  prediction correction. Before, without `loess.ypc = TRUE`, the result was
+  uncorrected but labelled prediction corrected.
+- With prediction correction and censoring, censored values are left out of
+  the fits, as in `binning()` and PsN. Each fitted curve runs from the first to
+  the last x of its uncensored values, without gaps at censored records, and
+  is `NA` beyond, where it has no data. The simulated interval at an x is taken
+  over the replicates whose curve reaches it, and is `NA` where fewer than 20
+  do (all of them, with fewer than 20 replicates).
+- A binless simulated interval at an x shared by several records counts each
+  replicate once. It counted each record.
+- `pctblq` of a binless VPC is the percentage below the LLOQ at x, from 0 to
+  100 as for `binning()`: a binomial GAM of the BLQ indicator, for the
+  observed data and for each replicate. It was a cumulative
+  fraction over the sorted x (0 to 1, and sometimes negative).
+- Where the LLOQ varies within an x, `binless()` reports no percentile at or
+  below the highest LLOQ there, as `binning()` does. It used the median LLOQ.
+- Stratified binless VPCs with BLQ compare each simulated value with its own
+  record's LLOQ.
+- `binless()` no longer merges strata whose names collide when joined with
+  `"."` (`A = 1, B = 5.5` and `A = 1.5, B = 5` were fitted as one). Their
+  `names(strat.split)` are then prefixed by the variable (`"A_1.B_5.5"`).
+- The LOESS span of a binless prediction correction is searched only among
+  spans where the AICc is defined. Before, a small stratum (about 30 records
+  or fewer) could get a span at which the fit interpolates PRED, and then no
+  correction at all, silently. A stratum too small for any span is an error
+  that names it.
+
 ## Other notable additions
 
-- **Full documentation.** Three vignettes:
-  [Quick start](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part1-quick-start.html),
-  [Walkthrough](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part2-walkthrough.html)
-  and
-  [Deep dive: reference-corrected VPCs](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part3-deep-dive-rcVPC.html).
-  Every exported function has examples that run on bundled data, including
-  `refcorrect()` and `refcorrectCFB()` with the new synthetic data sets
-  `rc_obs`, `rc_sim`, `rc_ref`, `rc_sim_pred` and `rc_ref_pred`.
 - **A smaller package:** about 23 MB installed instead of 1.1 GB. The example
   data are thinned to 50 replicates and no longer need Git LFS.
 - **Categorical VPCs:** `vpcstats(levels =)` declares the categories and their
@@ -165,9 +183,6 @@ percentiles at or below the LLOQ are not reported.
 - `vpcplot()` draws a VPC with a percentile band that is empty (heavy
   censoring), also in one stratum only. It failed with "'gpar' element 'fill'
   must not be length 0".
-- The documentation says what `binless()` does: it chooses log-lambda by the
-  SIC (not the AIC) on the observed data and applies it to every replicate, and
-  it cites Jamsen et al. (2018), with how `pmxvpc` differs in censoring.
 
 ## Changes to existing behaviour
 
