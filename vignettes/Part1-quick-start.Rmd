@@ -67,8 +67,14 @@ binless, censored and categorical VPCs, and plotting options.
 # 1. Prepare the data
 
 `obs_data` holds the observed data and `sim_data` 100 simulated replicates of
-the same design. Both are `data.table`s. They contain these columns, among
-others:
+the same design. Here they are `data.table`s; data frames work as well.
+
+In an analysis, the observed data come from the analysis data set (with the
+records that the model's `IGNORE` and `ACCEPT` options leave out removed), or
+from a table file of the NONMEM run. The simulated data come from the table
+file of the simulation run. Only the columns the VPC uses are needed, so the
+simulation table can be kept small. The bundled data contain these columns,
+among others:
 
 * `TIME`, the x-variable, and `NTIME`, the nominal time that the observations
   are binned on.
@@ -77,9 +83,12 @@ others:
   replicate).
 * `REP`, the replicate number (in `sim_data`).
 
-Remove the rows without a dependent variable (`MDV == 1`). Both data sets must
-keep their row order: the observed data by subject and time, the simulated data
-by replicate, subject and time. For a pcVPC the observed data need `PRED` too.
+Remove the rows without a dependent variable (`MDV == 1`). The simulated data
+are the replicates stacked one after the other, and each replicate must have
+the rows of the observed data in the same order: the simulated values are
+matched to the observed records by position. Which order that is does not
+matter for a VPC (sorting by subject and time is usual), and the subject
+identifiers need not be unique. For a pcVPC the observed data need `PRED` too.
 The first replicate of the simulated data has the observed design, so its
 `PRED` can be copied.
 
@@ -95,7 +104,9 @@ obs$PRED <- sim[REP == 1, PRED]
 Name the x-variable and the dependent variable in `observed()` and the
 simulated dependent variable in `simulated()`. The variable names are not
 quoted. `binning(bin = NTIME)` puts all observations with the same nominal time
-in one bin. `vpcstats()` then computes the 5th, 50th and 95th percentiles.
+in one bin. `NTIME` must be a column of the observed data; the simulated data
+do not need it, because each simulated value goes to the bin of its observed
+record. `vpcstats()` then computes the 5th, 50th and 95th percentiles.
 
 ```{r vpc}
 vpc <- observed(obs, x = TIME, yobs = DV) %>%
