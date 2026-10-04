@@ -97,8 +97,8 @@ following.
 | --- | --- | --- |
 | a variable or an expression, e.g. `NTIME` | one bin per value | |
 | `"ntile"` | about the same number of observations in each | `nbins` |
-| `"eqcut"` | the same, cut at quantiles | `nbins` |
-| `"pam"` | clusters around medoids | `nbins` |
+| `"eqcut"` | about the same number of observations in each, cut at quantiles of x | `nbins` |
+| `"pam"` | clusters of nearby x values, each around a medoid (see below) | `nbins` |
 | `"kmeans"`, `"hclust"`, `"bclust"`, `"jenks"`, `"fisher"` | clusters of nearby x values | `nbins` (optional) |
 | `"equal"`, `"quantile"`, `"pretty"`, `"sd"`, `"dpih"` | intervals by a rule | `nbins` (optional) |
 | `"fixed"` | your own limits, through `classInt` | `fixedBreaks` |
@@ -160,7 +160,13 @@ sampling times are in clusters of different tightness that no nominal time
 describes.
 
 * `"pam"` (partitioning around medoids, from the `cluster` package) is the
-  clustering method of `pmxvpc` itself. It is deterministic.
+  clustering method of `pmxvpc` itself. A medoid is an observed x value that
+  stands for its cluster: the one with the smallest total distance to the
+  other x values in the cluster. `"pam"` finds `nbins` medoids and puts each
+  observation in the bin of the nearest one, so a bin collects the x values
+  around a typical sampling time. Unlike the centres of `"kmeans"`, the
+  medoids are always times at which there are observations. It is
+  deterministic.
 * `"kmeans"` is similar to the `auto` binning of PsN. Its result depends on the
   random starting centres, so call `set.seed()` first to repeat a VPC.
   `iter.max` and the other arguments of `kmeans()` can be given to `binning()`.
