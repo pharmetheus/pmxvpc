@@ -5,14 +5,10 @@
 - **The bugs are fixed.** Every known bug in pmxvpc has been fixed, each with a
   test that failed before the fix, and CI now checks every change. Several
   fixes change numbers in VPCs you have already made: read **Changes that
-  affect results** before regenerating a figure you have shipped.
-- **The tidyvpc fixes are in.** pmxvpc includes the bug fixes made in tidyvpc
-  since pmxvpc was branched from it in 2021: npde (tidyvpc #16, #59), a
-  division by zero in `predcorrect()` (#31), simulated data that are not whole
-  replicates (#35), `predcorrect()` before or after `binning()` with automatic
-  LOESS correction in `binless()` (#43), and classInt binning of a stratum with
-  a single x value (#51). Binless VPCs with ALQ censoring and no prediction
-  correction (#49) are planned for a later release; `binless()` warns.
+  affect results** before regenerating a figure you have shipped. Also the bugs
+  fixed in tidyvpc since pmxvpc was branched from it in 2021 have been fixed
+  (except #49: binless VPCs with ALQ censoring and no prediction correction,
+  which are planned for a later release).
 - **The package is fully documented,** with a quick start, a walkthrough and
   three deep dives, and runnable examples for every exported function (see
   **Full documentation**).
