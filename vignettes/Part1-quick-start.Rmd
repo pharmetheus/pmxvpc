@@ -52,14 +52,14 @@ A VPC is built by passing one object through a chain of functions with the pipe
 5. `vpcplot()` draws the result.
 
 The [Walkthrough](Part2-walkthrough.html) covers each step in full: stratified,
-binless, censored and categorical VPCs, and plotting options.
+censored and categorical VPCs, and plotting options.
 
 ## Which vignette do I want?
 
 | If you want to... | Read |
 | --- | --- |
 | get a VPC out of a model quickly | this vignette |
-| stratify, censor, use binless methods or make a categorical VPC | [2. Walkthrough](Part2-walkthrough.html) |
+| stratify, censor or make a categorical VPC | [2. Walkthrough](Part2-walkthrough.html) |
 | choose or compare binning methods | [3. Deep dive: binning methods](Part3-deep-dive-binning.html) |
 | fit percentiles without bins (sparse or scattered sampling times) | [3. Deep dive: binless VPCs](Part3-deep-dive-binless.html) |
 | correct for a reference or a baseline (rcVPC) | [3. Deep dive: reference-corrected VPCs](Part3-deep-dive-rcVPC.html) |
@@ -165,7 +165,8 @@ If the model was fitted to log-transformed concentrations, add `log = TRUE` to
 # Next steps
 
 * The [Walkthrough](Part2-walkthrough.html) shows how to stratify, handle
-  values below the limit of quantification, use binless VPCs and make
-  categorical VPCs.
+  values below the limit of quantification and make categorical VPCs.
+* The deep dives cover the [binning methods](Part3-deep-dive-binning.html) and
+  [binless VPCs](Part3-deep-dive-binless.html), for data without bins.
 * The [reference-corrected VPC](Part3-deep-dive-rcVPC.html) vignette covers
   VPCs for models with a reference or baseline.

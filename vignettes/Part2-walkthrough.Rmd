@@ -39,10 +39,11 @@ set.seed(1014)
 
 This walkthrough covers visual predictive checks (VPCs) with `pmxvpc` from the
 data to the plot. It extends the [Quick start](Part1-quick-start.html) with
-binning methods, binless VPCs, stratification, censoring, prediction
-correction, categorical VPCs, plotting options and the normalised prediction
-distribution errors (npde). Reference-corrected VPCs have their own vignette:
-[3. Deep dive: reference-corrected VPCs](Part3-deep-dive-rcVPC.html).
+binning, stratification, censoring, prediction correction, categorical VPCs,
+plotting options and the normalised prediction distribution errors (npde).
+The deep dives go further: [binning methods](Part3-deep-dive-binning.html),
+[binless VPCs](Part3-deep-dive-binless.html), for data without bins, and
+[reference-corrected VPCs](Part3-deep-dive-rcVPC.html).
 
 `pmxvpc` is based on the `tidyvpc` package. The functions take the VPC object
 as their first argument, with the exception of `observed()`, which starts the
@@ -57,7 +58,7 @@ The functions are used in this order:
 | 2 | `simulated()` | simulated data (required) |
 | 3 | `censoring()` | values below or above the limits of quantification (optional) |
 | 4 | `stratify()` | stratification variables (optional) |
-| 5 | `binning()` or `binless()` | how to group on the x-variable (required) |
+| 5 | `binning()` | how to group on the x-variable (required; or `binless()`, see its deep dive) |
 | 6 | `predcorrect()` | prediction correction (optional; before or after step 5) |
 | 7 | `vpcstats()` | the statistics (required) |
 | 8 | `vpcplot()` | the plot |
@@ -69,10 +70,13 @@ The model-based computations use `data.table`, and the plots use `ggplot2`.
 ## Continuous data
 
 `obs_data` holds observed concentrations and `sim_data` 100 simulated
-replicates of the same design. Both are `data.table`s, and both are bundled
-with `pmxvpc`. Real data are usually read from NONMEM tables (an `xptab` for
-the observations and a `vpctab` or `simtab` for the simulations); the VPC
-functions only need data frames with the columns below.
+replicates of the same design, both bundled with `pmxvpc`. Here they are
+`data.table`s; data frames work as well. In an analysis, the observed data come
+from the analysis data set (with the records that the model's `IGNORE` and
+`ACCEPT` options leave out removed), or from a table file of the NONMEM run
+(an `xptab`). The simulated data come from the table file of the simulation run
+(a `vpctab` or `simtab`). Only the columns the VPC uses are needed, so the
+simulation table can be kept small.
 
 ```{r data-head}
 head(obs_data)
@@ -88,11 +92,13 @@ The columns used here are:
 * `REP`, the replicate number (in `sim_data`).
 * `MDV`, which is 1 for the dosing records.
 
-The VPC functions need the data in a fixed order. The observed data are ordered by
-subject and x; the simulated data by replicate, subject and x, and each replicate
-has exactly the rows of the observed data. A DV must not be missing in either
-data set. `check_order()` compares the two orders and returns the number of
-replicates.
+The simulated data are the replicates stacked one after the other, and each
+replicate must have the rows of the observed data in the same order: the
+simulated values are matched to the observed records by position. Which order
+that is does not matter for a VPC (sorting by subject and time is usual), and
+the subject identifiers need not be unique. A DV must not be missing in either
+data set. `check_order()` checks that every replicate has the observed rows in
+the same order and returns the number of replicates.
 
 ```{r data-prep}
 obs <- obs_data[MDV == 0]
@@ -101,8 +107,11 @@ sim <- sim_data[MDV == 0]
 check_order(obs[, .(ID, TIME)], sim[, .(ID, TIME)])
 ```
 
-For prediction correction the observed data need the prediction, too. The first
-replicate of the simulation has the observed design, so its `PRED` can be copied.
+For prediction correction `predcorrect()` reads the population prediction from
+the observed data. A NONMEM table of the observed data usually has `PRED`
+already. The bundled `obs_data` does not, so here it is copied from the first
+replicate of the simulation, which has the observed design and the same `PRED`
+in every replicate.
 
 ```{r data-pred}
 obs$PRED <- sim[REP == 1, PRED]
@@ -110,9 +119,9 @@ obs$PRED <- sim[REP == 1, PRED]
 
 Two further requirements:
 
-* `simulated()` needs at least 20 replicates and warns below 20. The percentiles
-  of the simulated statistics are not meaningful from fewer, and PsN also asks for
-  at least 20.
+* `simulated()` warns with fewer than 20 replicates and stops with one. The
+  percentiles of the simulated statistics are not meaningful from fewer than 20,
+  and PsN also asks for at least 20.
 * If the DV in the model is log transformed, give `logDV = TRUE` to `observed()`
   and `log = TRUE` to `predcorrect()`.
 
@@ -214,9 +223,14 @@ ggplot(obs, aes(x = TIME, y = DV)) +
   theme_bw()
 ```
 
-`binning(xbin = )` chooses which of these columns is the x value of the bin in
-the plot (the median, `"xmedian"`, by default). `bininfo()` works on an object
-before or after `vpcstats()`.
+Each bin is drawn at one point on the x-axis: the observed and simulated
+percentiles of the bin are plotted at that x. By default it is the median x of
+the observations in the bin, the `xmedian` column of `bininfo()`. The `xbin`
+argument of `binning()` chooses another: the name of another column of
+`bininfo()` (for example `binning(bin = NTIME, xbin = "xmean")` for the mean),
+a function of the x values of a bin, or a variable such as `NTIME` to plot each
+bin at its nominal time. `bininfo()` works on an object before or after
+`vpcstats()`.
 
 Every method, its arguments and how to choose are in
 [3. Deep dive: binning methods](Part3-deep-dive-binning.html).
@@ -247,6 +261,10 @@ vpc <- observed(obs, x = TIME, yobs = DV) %>%
 vpcplot(vpc)
 ```
 
+For data whose sampling times do not form bins, `binless()` replaces
+`binning()` and fits the percentiles as smooth curves; see
+[3. Deep dive: binless VPCs](Part3-deep-dive-binless.html).
+
 ## `vpcstats()`
 
 `vpcstats()` ends the chain and calculates what the plot needs. By default it
@@ -254,7 +272,6 @@ returns the 5th, 50th and 95th percentiles of the observed data and the 90%
 interval of the same percentiles over the simulated replicates.
 
 * `qpred` changes the percentiles: a vector of three, in increasing order.
-  The binless method uses it too.
 * `conf.level` sets the level of the interval (default 0.9).
 * `quantile.type` sets the quantile algorithm of `stats::quantile()` for the
   simulated percentiles.
@@ -439,157 +456,6 @@ vpc <- observed(obs, x = TIME, yobs = DV) %>%
 vpcplot(vpc, ylab = "Prediction corrected DV")
 ```
 
-## `binless()`
-
-`binless()` replaces `binning()`. It fits the percentiles as smooth functions of
-the x-variable by additive quantile regression, so it needs no bins. For a
-categorical outcome it fits a binomial GAM for each category.
-
-The method is that of Jamsen KM, Patel K, Nieforth K, Kirkpatrick CMJ (2018), "A
-regression approach to visual predictive checks for population pharmacometric
-models", *CPT Pharmacometrics Syst Pharmacol* 7(10):678-686. `pmxvpc` differs
-in its handling of censored data: BLQ values are not imputed. With a
-prediction correction they are left out of the fits, without one the values in
-the data are fitted and the percentiles at or below the LLOQ are not reported.
-The BLQ curve (`pctblq`) is a smoothed local percentage over x, not a
-cumulative one.
-
-The percentiles are those of `qpred` in `vpcstats()`; `binless()` has no
-`qpred` argument. The smoothing of each percentile is set by the log-lambda
-values:
-
-* By default (`optimize = TRUE`) they are chosen by the Schwarz information
-  criterion (SIC, which `quantreg` reports as `AIC(fit, k = -1)`) over the
-  `optimization.interval`. The choice is made on the observed data and applied
-  to every simulated replicate (Jamsen et al. 2018, step 3), and it is
-  reproducible: the same data give the same smoothing on every machine. The
-  default interval is `log(range of x) + c(-3, 4)`, so the choice does not
-  depend on the unit of x, and curves that pass through most of the data are
-  never chosen. A warning names any percentile whose choice is at an end of
-  the interval.
-* With `optimize = FALSE`, give `lambda`: a vector of three, for the lower, the
-  middle and the upper percentile. A larger value gives a smoother curve.
-  Log-lambda is in the units of x: in minutes rather than hours, the same
-  smoothing takes a value larger by `log(60)`.
-
-The [binless deep dive](Part3-deep-dive-binless.html) covers the smoothing,
-the warning, strata, prediction correction and censoring in full.
-
-The optimisation takes some time. This is a binless VPC with the defaults:
-
-```{r binless-default, warning = TRUE}
-vpc <- observed(obs, x = TIME, yobs = DV) %>%
-  simulated(sim, ysim = DV) %>%
-  binless() %>%
-  vpcstats()
-
-vpcplot(vpc)
-```
-
-The warning says that for the 95th percentile the SIC would choose less
-smoothing than the interval allows: it is lowest near log-lambda -4.1, for a
-curve that bends with the noise of the data. For the outer percentiles the SIC
-often prefers such curves; how they are smoothed will be revisited in a later
-version. Look at the curve. If it follows the data, keep it, or give `lambda`
-to fix it. To let the SIC go further, widen the interval, for example
-`binless(optimization.interval = log(diff(range(obs$TIME))) + c(-10, 4))`, and
-judge whether the curve follows the data or the noise.
-
-With a `lambda` of your own, it is fast.
-
-```{r binless-lambda}
-vpc <- observed(obs, x = TIME, yobs = DV) %>%
-  simulated(sim, ysim = DV) %>%
-  binless(optimize = FALSE, lambda = c(1, 3, 2)) %>%
-  vpcstats(qpred = c(0.1, 0.5, 0.9))
-
-vpcplot(vpc)
-```
-
-### Prediction correction and censoring with `binless()`
-
-After `predcorrect()`, `binless()` uses a LOESS fit of the prediction over the
-x-variable instead of the bin median, and the correction is the same
-`DV * lpred / pred` as for bins. `predcorrect()` can come before or after
-`binless()`, and the LOESS correction is always the one used, except with
-`span` (below): then `predcorrect()` must come first. (The `loess.ypc`
-argument of `binless()` is deprecated: it is not needed, and gives a warning.)
-
-The span of the LOESS fit is chosen automatically, by AICc, unless it is given
-with `span` (between 0 and 1: a larger value gives a smoother fit).
-
-```{r binless-pc}
-vpc <- observed(obs, x = TIME, yobs = DV) %>%
-  simulated(sim, ysim = DV) %>%
-  predcorrect(pred = PRED) %>%
-  binless(optimize = FALSE, lambda = c(0.95, 3, 1.2), span = 0.6) %>%
-  vpcstats()
-
-vpcplot(vpc, ylab = "Prediction corrected DV")
-```
-
-With `censoring()`, the censored values are left out of the fits of a
-prediction corrected VPC, and each fitted curve ends where its uncensored
-values end: beyond, it has no data and is `NA`. The simulated interval at an x
-is taken over the replicates whose curve reaches it (at least 20 of them).
-Where only one or two uncensored observations remain, typically at the high
-end of x, a percentile curve rests on them and can fall outside the data: read
-the ends of the curves with the data in view. Without `predcorrect()`, binless
-ignores a declared ULOQ (and says so in a warning); with it, the values above
-the ULOQ are left out too.
-
-```{r binless-censoring}
-vpc <- observed(obs, x = TIME, yobs = DV) %>%
-  simulated(sim, ysim = DV) %>%
-  censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
-  predcorrect(pred = PRED) %>%
-  binless(optimize = FALSE, lambda = c(0.95, 3, 1.2), span = 0.6) %>%
-  vpcstats()
-
-vpcplot(vpc, ylab = "Prediction corrected DV")
-```
-
-The percentage below the limit at each x is in `vpc$pctblq`, observed (`y`)
-and simulated (`lo`, `md`, `hi`), as for bins. Each curve, the observed one
-and that of every replicate, is a binomial GAM of the BLQ indicator over x,
-with its smoothing chosen by marginal likelihood.
-
-```{r binless-pctblq}
-ggplot(vpc$pctblq, aes(x = x)) +
-  geom_ribbon(aes(ymin = lo, ymax = hi), fill = "red", alpha = 0.2) +
-  geom_line(aes(y = md), colour = "red") +
-  geom_line(aes(y = y)) +
-  labs(x = "TIME", y = "% BLQ")
-```
-
-### Smoothing by stratum
-
-With `stratify()`, a vector `lambda` of length three applies to all strata. To
-give each stratum its own values, use a data frame with one column per stratum
-and one row per percentile. The columns are named after the stratum: with one
-variable the level (`"F"`) or the variable and level (`"GENDER_F"`); with two
-variables, the levels joined by a dot. Every stratum needs a column. `span`
-takes one value for all strata or one per stratum. Here the prediction falls
-steeply for the males, so a small span is needed for the LOESS fit to follow it.
-
-```{r binless-strata}
-user_lambda <- data.frame(GENDER_F = c(2, 4, 2), GENDER_M = c(1.9, 3, 2.25))
-
-vpc <- observed(obs, x = TIME, yobs = DV) %>%
-  simulated(sim, ysim = DV) %>%
-  stratify(~GENDER) %>%
-  predcorrect(pred = PRED) %>%
-  binless(optimize = FALSE, lambda = user_lambda, span = c(0.3, 0.3)) %>%
-  vpcstats()
-
-vpcplot(vpc, ylab = "Prediction corrected DV")
-```
-
-Several stratification variables work with `optimize = FALSE` and a single
-`lambda`, as well as with `optimize = TRUE`. The optimisation runs per
-percentile and stratum, so a binless VPC with many strata and `optimize = TRUE`
-takes a minute or more.
-
 # Categorical VPCs
 
 A categorical VPC compares the proportion of observations in each category with
@@ -659,48 +525,6 @@ vpc <- observed(obs_cat, x = agemonths, yobs = zlencat) %>%
   stratify(~Country_ID_code) %>%
   binning(bin = "pam", nbins = 6) %>%
   vpcstats(vpc.type = "categorical")
-
-vpcplot(vpc, facet = TRUE, xlab = "Age (months)")
-```
-
-## Binless categorical VPCs
-
-`binless()` fits a GAM with the binomial family to each category. By default
-(`optimize = TRUE`) the smoothing parameter of each category (and stratum) is
-chosen by AIC, and `optimization.interval` widens the search range.
-
-```{r cat-binless}
-vpc <- observed(obs_cat, x = agemonths, yobs = zlencat) %>%
-  simulated(sim_cat, ysim = DV) %>%
-  binless() %>%
-  vpcstats(vpc.type = "categorical", quantile.type = 6)
-
-vpcplot(vpc, facet = TRUE, legend.position = "bottom", xlab = "Age (months)")
-```
-
-With `optimize = FALSE`, give `sp`: a list with one smoothing parameter per
-category, in ascending order of the category. With stratification there is
-one element per combination of stratum and category, in ascending order, the
-category varying fastest. With more than one stratification variable, the
-variable named first varies slowest. The names of the list are not used; only
-its order matters.
-
-```{r cat-sp}
-unique_levels <- sort(unique(obs_cat$zlencat))
-unique_strata <- sort(unique(obs_cat$Country_ID_code))
-
-# Country 1: categories 0, 1, 2; country 2: ...; country 3: ...
-user_sp <- as.list(rep(c(100, 3, 4), times = length(unique_strata)))
-names(user_sp) <- paste0(
-  "Country", rep(unique_strata, each = length(unique_levels)),
-  "_prop", rep(unique_levels, times = length(unique_strata))
-)
-
-vpc <- observed(obs_cat, x = agemonths, yobs = zlencat) %>%
-  simulated(sim_cat, ysim = DV) %>%
-  stratify(~Country_ID_code) %>%
-  binless(optimize = FALSE, sp = user_sp) %>%
-  vpcstats(vpc.type = "categorical", quantile.type = 6)
 
 vpcplot(vpc, facet = TRUE, xlab = "Age (months)")
 ```

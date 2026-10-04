@@ -63,8 +63,8 @@ pharmacometric models", *CPT Pharmacometrics Syst Pharmacol* 7(10):678-686.
 
 This vignette describes what is fitted, how the smoothing is chosen and what to
 do when it is not right, and how binless VPCs handle strata, prediction
-correction and censoring. The [Walkthrough](Part2-walkthrough.html#binless)
-shows `binless()` in a VPC from start to end.
+correction and censoring. The [Walkthrough](Part2-walkthrough.html) describes
+the other steps of a VPC.
 
 The examples use the bundled data. `obs_data` holds the observed data, 550
 observations in 50 subjects, and `sim_data` 100 simulated replicates of the
@@ -587,19 +587,44 @@ to the indicator of each category over x, for the observed data and each
 replicate, with a smooth `s(x, k = 3)`. The
 smoothing parameter `sp` of each category (and stratum) is chosen by AIC over
 `optimization.interval` (by default `c(0, 7)`), or given as a list with `sp`
-and `optimize = FALSE`. The Part 2
-[walkthrough](Part2-walkthrough.html#binless-categorical-vpcs) describes the
-order of `sp`.
+and `optimize = FALSE`. The data are those of the categorical VPC of the
+[Walkthrough](Part2-walkthrough.html): a three-category outcome (`zlencat`)
+against age in months.
 
 ```{r categorical}
-obs_cat <- obs_cat_data[order(PID_code, agemonths)]
-
-vpc.cat <- observed(obs_cat, x = agemonths, yobs = zlencat) %>%
+vpc.cat <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
   simulated(sim_cat_data, ysim = DV) %>%
   binless() %>%
   vpcstats(vpc.type = "categorical", quantile.type = 6)
 
 vpcplot(vpc.cat, facet = TRUE, legend.position = "bottom", xlab = "Age (months)")
+```
+
+With `optimize = FALSE`, give `sp`: a list with one smoothing parameter per
+category, in ascending order of the category. With stratification there is
+one element per combination of stratum and category, in ascending order, the
+category varying fastest. With more than one stratification variable, the
+variable named first varies slowest. The names of the list are not used; only
+its order matters.
+
+```{r categorical-sp}
+unique_levels <- sort(unique(obs_cat_data$zlencat))
+unique_strata <- sort(unique(obs_cat_data$Country_ID_code))
+
+# Country 1: categories 0, 1, 2; country 2: ...; country 3: ...
+user_sp <- as.list(rep(c(100, 3, 4), times = length(unique_strata)))
+names(user_sp) <- paste0(
+  "Country", rep(unique_strata, each = length(unique_levels)),
+  "_prop", rep(unique_levels, times = length(unique_strata))
+)
+
+vpc.cat.sp <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
+  simulated(sim_cat_data, ysim = DV) %>%
+  stratify(~Country_ID_code) %>%
+  binless(optimize = FALSE, sp = user_sp) %>%
+  vpcstats(vpc.type = "categorical", quantile.type = 6)
+
+vpcplot(vpc.cat.sp, facet = TRUE, xlab = "Age (months)")
 ```
 
 Prediction correction, censoring and the search over lambda of this vignette
