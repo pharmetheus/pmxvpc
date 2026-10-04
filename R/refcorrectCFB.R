@@ -56,6 +56,10 @@
 #' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
 #' @return Updates \code{tidyvpcobj} with required information to performing Reference correction which include \code{cor} logical indicating whether
 #'   corrected VPC is to be performed.
+#' @references Ibrahim MMA, Jonsson EN, Bergstrand M (2025). The
+#'   Reference-Corrected Visual Predictive Check: A More Intuitive Diagnostic
+#'   for Non-Linear Mixed Effects Models. \emph{The AAPS Journal} 27(4):86.
+#'   \doi{10.1208/s12248-025-01065-2}
 #' @examples
 #' require(magrittr)
 #'

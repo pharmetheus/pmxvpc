@@ -52,6 +52,10 @@ step further: it scales every observation to a *reference* design, such as one
 dose, route or study, so that the whole data set is plotted as if it had come
 from the reference. It also rescales the variability, so that the spread of the
 simulated data matches that of the data simulated for the reference design.
+The method is described in Ibrahim MMA, Jonsson EN, Bergstrand M (2025), "The
+Reference-Corrected Visual Predictive Check: A More Intuitive Diagnostic for
+Non-Linear Mixed Effects Models", *The AAPS Journal* 27(4):86,
+[doi:10.1208/s12248-025-01065-2](https://doi.org/10.1208/s12248-025-01065-2).
 
 This vignette covers the two functions that do this:
 
@@ -70,7 +74,7 @@ between `simulated()` and `binning()`:
 2. `refcorrect()` or `refcorrectCFB()` reads the simulated reference data and
    corrects the observed and simulated values.
 3. `censoring()` and `stratify()`, if needed.
-4. `binning()` or `binless()`.
+4. `binning()`. (A reference correction cannot be used with `binless()`.)
 5. `vpcstats()` calculates the statistics and `vpcplot()` plots them.
 
 # What the correction does

@@ -115,6 +115,12 @@ vpc <- observed(rc_obs, x = TIME, yobs = DV) \%>\%
 vpcplot(vpc, logy = TRUE, xlab = "Time (h)", ylab = "Concentration (mg/L)")
 
 }
+\references{
+Ibrahim MMA, Jonsson EN, Bergstrand M (2025). The
+  Reference-Corrected Visual Predictive Check: A More Intuitive Diagnostic
+  for Non-Linear Mixed Effects Models. \emph{The AAPS Journal} 27(4):86.
+  \doi{10.1208/s12248-025-01065-2}
+}
 \seealso{
 \code{\link{observed}} \code{\link{simulated}} \code{\link{censoring}} \code{\link{binning}} \code{\link{vpcstats}}
 }
