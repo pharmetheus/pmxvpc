@@ -21,6 +21,10 @@
 #' @return Updates \code{tidyvpcobj} with required information to performing prediction correction which include \code{predcor} logical indicating whether
 #'   prediction corrected VPC is to be performed, \code{predcor.log} logical indicating whether the DV is on a log-scale, and the \code{pred} prediction
 #'   column from the original data.
+#' @references Bergstrand M, Hooker AC, Wallin JE, Karlsson MO (2011).
+#'   Prediction-Corrected Visual Predictive Checks for Diagnosing Nonlinear
+#'   Mixed-Effects Models. \emph{The AAPS Journal} 13(2):143-151.
+#'   \doi{10.1208/s12248-011-9255-z}
 #' @examples
 #' require(magrittr)
 #'

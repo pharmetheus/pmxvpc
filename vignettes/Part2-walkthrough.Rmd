@@ -45,6 +45,9 @@ The deep dives go further: [binning methods](Part3-deep-dive-binning.html),
 [binless VPCs](Part3-deep-dive-binless.html), for data without bins, and
 [reference-corrected VPCs](Part3-deep-dive-rcVPC.html).
 
+The prediction corrected VPC (pcVPC) used below is described in
+Bergstrand M, Hooker AC, Wallin JE, Karlsson MO (2011), "Prediction-Corrected Visual Predictive Checks for Diagnosing Nonlinear Mixed-Effects Models", *The AAPS Journal* 13(2):143-151, [doi:10.1208/s12248-011-9255-z](https://doi.org/10.1208/s12248-011-9255-z).
+
 `pmxvpc` is based on the `tidyvpc` package. The functions take the VPC object
 as their first argument, with the exception of `observed()`, which starts the
 chain and takes the observed data. The result of each step is piped
@@ -408,7 +411,8 @@ ggplot(vpc$pctblq, aes(x = xbin)) +
 prediction variable in the observed data. Both the observed and the simulated
 values are scaled by the ratio of the median prediction of the bin and their own
 prediction, so that the variability that comes from differences in the
-predictions, for example in dose or covariates, is removed.
+predictions, for example in dose or covariates, is removed. The method is that
+of Bergstrand M, Hooker AC, Wallin JE, Karlsson MO (2011), "Prediction-Corrected Visual Predictive Checks for Diagnosing Nonlinear Mixed-Effects Models", *The AAPS Journal* 13(2):143-151, [doi:10.1208/s12248-011-9255-z](https://doi.org/10.1208/s12248-011-9255-z).
 
 * It can come before or after `binning()`. In both cases the median prediction
   of each bin (and stratum) is used.

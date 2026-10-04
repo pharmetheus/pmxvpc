@@ -69,6 +69,12 @@ vpc <- observed(obs_data, x = TIME, yobs = DV) \%>\%
 }
 
 }
+\references{
+Bergstrand M, Hooker AC, Wallin JE, Karlsson MO (2011).
+  Prediction-Corrected Visual Predictive Checks for Diagnosing Nonlinear
+  Mixed-Effects Models. \emph{The AAPS Journal} 13(2):143-151.
+  \doi{10.1208/s12248-011-9255-z}
+}
 \seealso{
 \code{\link{observed}} \code{\link{simulated}} \code{\link{censoring}} \code{\link{stratify}} \code{\link{binning}} \code{\link{binless}} \code{\link{vpcstats}}
 }
