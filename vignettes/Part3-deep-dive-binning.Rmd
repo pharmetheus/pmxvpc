@@ -405,10 +405,11 @@ Values above the last break are in the last bin: the bin `(10,15.8]` above.
 Make the first break the smallest x to avoid the extra bin at the start.
 
 Further, `binning()` stops at an argument that the method cannot take, such as
-`nbin = 6` (misspelt), instead of ignoring it.
+`nbinz = 6` (misspelt), instead of ignoring it. (An abbreviation such as
+`nbin = 6` is not an error: R matches it to `nbins`.)
 
 ```{r rule-args, error = TRUE}
-vpc_binned(bin = "ntile", nbin = 6)
+vpc_binned(bin = "ntile", nbinz = 6)
 ```
 
 # Stratified binning
