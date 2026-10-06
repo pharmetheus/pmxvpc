@@ -1,4 +1,4 @@
-#' Apply custom strata-specific or global bin centers to a pmxvpc object
+#' Apply custom strata-specific or global bin edges to a pmxvpc object
 #'
 #' @param vpc_obj The VPC object (post-stratify, if applicable)
 #' @param bins The output list from PMXbins::auto_binner, or a summary_stats dataframe
@@ -15,22 +15,23 @@ applyPMXbins <- function(vpc_obj, bins, strat_col = NULL) {
     stop("The 'bins' argument must be a PMXbins list output or a dataframe.")
   }
   
-  # 2. Validate the midpoint column exists
-  if (!("bin_midpoint" %in% names(bin_df))) {
-    stop("Column 'bin_midpoint' not found in the bin data.")
+  # 2. Validate the new edge columns exist
+  if (!all(c("bin_lower", "bin_upper") %in% names(bin_df))) {
+    stop("Columns 'bin_lower' and 'bin_upper' not found in the bin data. Ensure you are using the updated PMXbins.")
   }
   
   # 3. Branch: Unstratified vs Stratified Binning
   if (is.null(strat_col)) {
     
     # --- UNSTRATIFIED (Population Level) ---
-    current_centers <- unique(bin_df$bin_midpoint)
+    # Combine lower and upper edges, keep unique values, and sort them
+    current_breaks <- sort(unique(c(bin_df$bin_lower, bin_df$bin_upper)))
     
     # Inject the global binning layer into the VPC object
     vpc_obj <- vpc_obj %>%
       pmxvpc::binning(
-        bin = "centers", 
-        centers = current_centers
+        bin = "breaks", 
+        breaks = current_breaks
       )
     
   } else {
@@ -44,8 +45,9 @@ applyPMXbins <- function(vpc_obj, bins, strat_col = NULL) {
     
     for (stratum_val in unique_strata) {
       
-      # Extract unique midpoints for this specific stratum
-      current_centers <- unique(bin_df$bin_midpoint[bin_df[[strat_col]] == stratum_val])
+      # Extract edges for this specific stratum
+      strat_bins <- bin_df[bin_df[[strat_col]] == stratum_val, ]
+      current_breaks <- sort(unique(c(strat_bins$bin_lower, strat_bins$bin_upper)))
       
       # Build the stratum list dynamically (e.g., list(DOSENF = "20 mg"))
       strat_list <- list()
@@ -55,9 +57,10 @@ applyPMXbins <- function(vpc_obj, bins, strat_col = NULL) {
       vpc_obj <- vpc_obj %>%
         pmxvpc::binning(
           stratum = strat_list, 
-          bin = "centers", 
-          centers = current_centers, 
+          bin = "breaks", 
+          breaks = current_breaks, 
           by.strata = TRUE
+          # Note: Add right = FALSE here as well if supported.
         )
     }
   }
