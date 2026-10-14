@@ -144,7 +144,7 @@ test_that("applyPMXbins catches bad inputs and missing columns", {
   bad_df_2 <- data.frame(bin_lower = 1:5, bin_upper = 2:6, OTHER_COL = "A")
   expect_error(
     applyPMXbins(vpc, bins = bad_df_2, strat_col = "DOSE"), 
-    regexp = "Stratification column 'DOSE' not found"
+    regexp = "Stratification column\\(s\\) 'DOSE' not found"
   )
   
   # 3. Completely invalid object type
@@ -155,63 +155,57 @@ test_that("applyPMXbins catches bad inputs and missing columns", {
 })
 
 
-test_that("applyPMXbins applies correct edges and VPC bins match PMXbins exactly", {
-  # Skip if pmxvpc isn't available in the current testing environment
-  skip_if_not_installed("pmxvpc")
-  
-  # 1. Setup: Generate a test dataset and add a ROW_ID to track PMXbins sorting
-  df_pk <- PMXbins::generate_test_data(n_subjects = 50, type = "clinical") %>%
-    dplyr::filter(STUDY == "PHASE_I_SINGLE") %>%
-    dplyr::mutate(ROW_ID = dplyr::row_number()) # Inject tracking ID
-  
-  # 2. Run PMXbins auto_binner 
-  pmx_res <- PMXbins::auto_binner(
-    df = df_pk,
-    stratify_by = "STUDY",
-    method = "quantile",
-    min_bins = 4,
-    isolate_zero = TRUE,
-    verbose = FALSE
-  )
-  
-  # 3. Initialize the pmxvpc object 
-  vpc_base <- pmxvpc::observed(df_pk, x = TIME, y = DV) %>%
-    pmxvpc::stratify(~ STUDY)
-  
-  # 4. Apply the exact PMXbins edges to the VPC object
-  vpc_binned <- applyPMXbins(vpc_base, pmx_res, strat_col = "STUDY")
-  
-  # 5. Extract and ALIGN the data
-  # PMXbins shuffles T<=0 rows to the top, so we sort it back to the original order.
-  pmx_data <- pmx_res$binned_data %>% dplyr::arrange(ROW_ID)
-  pmx_bins <- as.character(pmx_data$BIN)
-  
-  # pmxvpc keeps the original row order, so we can extract it directly!
-  vpc_bins <- as.character(vpc_binned$obs$bin)
-  
-  # 6. Align the string labels between the two packages
-  if ("Baseline" %in% pmx_bins) {
-    # pmxvpc natively outputs the mathematical interval (e.g., "[-Inf,0)") for T<=0.
-    # PMXbins explicitly uses "Baseline". We standardize pmxvpc:
-    vpc_bins[df_pk$TIME <= 0] <- "Baseline"
-    
-    # Because pmxvpc processes all edges at once, the Baseline '0' edge causes 
-    # cut() to label the first positive bin as "[0, X)" instead of "[-Inf, X)".
-    # Mathematically they hold the exact same data. We align the labels for the test:
-    pmx_bins <- gsub("\\[-Inf,", "[0,", pmx_bins)
-  }
-  
-  # 7. Verify they match exactly!
-  expect_equal(
-    vpc_bins, 
-    pmx_bins,
-    info = "The bin assignments do not exactly match. Check closure rules (right = FALSE)."
-  )
-  
-  # 8. Verify Baseline Logic
-  baseline_check_pmx <- pmx_bins[df_pk$TIME <= 0]
-  baseline_check_vpc <- vpc_bins[df_pk$TIME <= 0]
-  
-  expect_true(all(baseline_check_vpc == "Baseline"), 
-              info = "pmxvpc did not isolate Baseline (T<=0) points correctly.")
+# Same bins in pmxvpc and PMXbins, regardless of labels
+same_partition <- function(a, b) {
+  a <- as.character(a)
+  b <- as.character(b)
+  nrow(unique(data.frame(a, b))) == length(unique(a)) &&
+    length(unique(a)) == length(unique(b))
+}
+
+test_that("applyPMXbins reproduces stratified PMXbins bins without strat_col", {
+  skip_if_not_installed("PMXbins")
+
+  df_pk <- PMXbins::generate_test_data(n_subjects = 60, type = "clinical")
+  pmx_res <- PMXbins::auto_binner(df_pk, stratify_by = "STUDY", method = "psn",
+                                  n_bins = 6, isolate_zero = TRUE)
+
+  vpc <- observed(df_pk, x = TIME, y = DV) %>%
+    stratify(~ STUDY) %>%
+    applyPMXbins(pmx_res)
+
+  pmx_bins <- PMXbins::apply_bins(df_pk, pmx_res)
+  # Pooled edges would split bins of one stratum at another's edges
+  expect_true(same_partition(paste(pmx_bins$STUDY, pmx_bins$BIN),
+                             paste(vpc$strat$STUDY, vpc$obs$bin)))
+})
+
+test_that("applyPMXbins uses right-closed bins and keeps time 0 in Baseline", {
+  obs_df <- data.frame(ID = 1:6, TIME = c(0, 0, 1, 2, 3, 4), DV = 1:6)
+  vpc <- observed(obs_df, x = TIME, y = DV)
+  edges <- data.frame(bin_lower = c(-Inf, 0, 2), bin_upper = c(0, 2, Inf))
+
+  bins <- as.character(applyPMXbins(vpc, edges)$obs$bin)
+  expect_equal(length(unique(bins)), 3)
+  expect_equal(bins[1], bins[2])        # time 0 is Baseline
+  expect_false(bins[3] == bins[1])
+  expect_equal(bins[3], bins[4])        # time 2 closes (0, 2]
+  expect_false(bins[5] == bins[4])
+})
+
+test_that("applyPMXbins stops when stratification differs from the VPC", {
+  obs_df <- data.frame(ID = 1:4, TIME = c(1, 2, 3, 4), DV = 1:4, FORM = c("A", "A", "B", "B"))
+  edges <- data.frame(FORM = c("A", "A", "B"), bin_lower = c(0, 1.5, 0), bin_upper = c(1.5, Inf, Inf))
+  bins <- list(bin_edges = edges, settings = list(stratify_by = "FORM"))
+
+  vpc <- observed(obs_df, x = TIME, y = DV)
+  expect_error(applyPMXbins(vpc, bins), regexp = "stratified by FORM but the VPC is not stratified")
+
+  vpc_c <- observed(obs_df, x = TIME, y = DV) %>% stratify(~ FORM)
+  expect_error(applyPMXbins(vpc_c, bins[["bin_edges"]][1:2, ], strat_col = "FORM"),
+               regexp = "No bin edges for VPC stratum/strata: B")
+
+  binned <- applyPMXbins(vpc_c, bins)
+  expect_equal(length(unique(binned$obs$bin[obs_df$FORM == "A"])), 2)
+  expect_equal(length(unique(binned$obs$bin[obs_df$FORM == "B"])), 1)
 })
