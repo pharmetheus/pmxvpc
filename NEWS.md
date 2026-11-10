@@ -87,6 +87,14 @@ percentiles at or below the LLOQ are not reported.
 
 ### Reference-corrected VPCs
 
+- `refcorrectCFB()` now accepts `ypred` (and `xpred` when `IDV_refcorr = TRUE`)
+  to read predictions directly from columns in `simdata` and `refdata`. Separate
+  `PRED_simdata` and `PRED_refdata` data sets are no longer required (runs 2a and
+  3a are eliminated from the vignette case study, saving 6.5 MB of extdata).
+  Supplying `PRED_simdata` and `PRED_refdata` continues to be supported for
+  backward compatibility.
+- `refcorrect()` with `IDV_refcorr = TRUE` now also accepts `xpred` to read the
+  independent variable prediction directly from `simdata` and `refdata`.
 - Without `IDV_refcorr`, the simulated x of `refcorrect()` and
   `refcorrectCFB()` is the observed x of its record; it was the reference x.
   Binned VPCs are unchanged.

@@ -49,6 +49,6 @@ file.copy(file.path(src, "rcVPC", "FactorsColors.csv"), file.path(dst, "rcVPC"),
   overwrite = TRUE
 )
 thin_csv("rcVPC/xptab1.csv", header_lines = 2)
-for (f in c("vpctab2", "vpctab2a", "vpctab3", "vpctab3a")) {
+for (f in c("vpctab2", "vpctab3")) {
   thin_csv(file.path("rcVPC", paste0(f, ".csv")), n = nrep * rows_per_rep)
 }

@@ -165,3 +165,48 @@ test_that("the rc_* data work with IDV_refcorr (concentration as x)", {
   expect_equal(nrow(vpc$stats), 15)
   expect_false(anyNA(vpc$stats))
 })
+
+test_that("refcorrectCFB() with ypred matches legacy PRED_simdata", {
+  vpc_legacy <- observed(rc_obs, x = TIME, yobs = CFB) %>%
+    simulated(rc_sim, ysim = CFB) %>%
+    refcorrectCFB(
+      lb = -100, yref = CFB, xref = TIME, refdata = rc_ref,
+      PRED_simdata = rc_sim_pred, PRED_refdata = rc_ref_pred
+    ) %>%
+    binning(bin = TIME) %>%
+    vpcstats(qpred = c(0.1, 0.5, 0.9))
+
+  vpc_ypred <- observed(rc_obs, x = TIME, yobs = CFB) %>%
+    simulated(rc_sim, ysim = CFB) %>%
+    refcorrectCFB(
+      lb = -100, yref = CFB, ypred = PRED_CFB, refdata = rc_ref
+    ) %>%
+    binning(bin = TIME) %>%
+    vpcstats(qpred = c(0.1, 0.5, 0.9))
+
+  expect_equal(as.data.frame(vpc_ypred$stats), as.data.frame(vpc_legacy$stats))
+})
+
+test_that("refcorrectCFB() with IDV_refcorr and ypred/xpred matches legacy PRED_simdata", {
+  vpc_legacy <- observed(rc_obs, x = DV, yobs = CFB) %>%
+    simulated(rc_sim, ysim = CFB) %>%
+    refcorrectCFB(
+      lb = -100, yref = CFB, xref = DV, refdata = rc_ref,
+      PRED_simdata = rc_sim_pred, PRED_refdata = rc_ref_pred,
+      IDV_refcorr = TRUE
+    ) %>%
+    binning(bin = "ntile", nbins = 5) %>%
+    vpcstats(qpred = c(0.1, 0.5, 0.9))
+
+  vpc_xpred <- observed(rc_obs, x = DV, yobs = CFB) %>%
+    simulated(rc_sim, ysim = CFB) %>%
+    refcorrectCFB(
+      lb = -100, yref = CFB, ypred = PRED_CFB,
+      xref = DV, xpred = PRED, refdata = rc_ref,
+      IDV_refcorr = TRUE
+    ) %>%
+    binning(bin = "ntile", nbins = 5) %>%
+    vpcstats(qpred = c(0.1, 0.5, 0.9))
+
+  expect_equal(as.data.frame(vpc_xpred$stats), as.data.frame(vpc_legacy$stats))
+})

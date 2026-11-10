@@ -84,7 +84,7 @@ for (r in seq_len(nrep)) {
   sim[[r]] <- cols(
     cbind(REP = r, design[c("REF", "ID", "TIME", "DOSE")]),
     DV = round_sig(s$DV), PRED = round_sig(pred$PRED),
-    CFB = round_sig(s$CFB)
+    CFB = round_sig(s$CFB), PRED_CFB = round_sig(pred$CFB)
   )
   # The same random numbers, the reference dose
   .Random.seed <- state
@@ -92,7 +92,7 @@ for (r in seq_len(nrep)) {
   ref[[r]] <- cols(
     cbind(REP = r, ref_design[c("REF", "ID", "TIME", "DOSE")]),
     DV = round_sig(s$DV), PRED = round_sig(pred_ref$PRED),
-    CFB = round_sig(s$CFB)
+    CFB = round_sig(s$CFB), PRED_CFB = round_sig(pred_ref$CFB)
   )
 }
 rc_sim <- do.call(rbind, sim)

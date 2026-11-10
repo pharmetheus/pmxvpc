@@ -108,9 +108,9 @@ too, as shown in the exposure-response example further down.
 
 ## The REP and REF columns
 
-The pairing needs two columns in the simulated data, the simulated reference
-data and, for `refcorrectCFB()` or `IDV_refcorr = TRUE`, the prediction data
-sets (`PRED_simdata`, `PRED_refdata`):
+The pairing needs two columns in the simulated data and the simulated reference
+data (as well as any prediction data sets `PRED_simdata`, `PRED_refdata` if
+supplied):
 
 * `REP` is the replicate number of the simulation. The replicates must follow
   the order of the simulated data given to `simulated()`; the numbering need
@@ -163,9 +163,7 @@ have been in that design.
 The files are read with `pmxdata`, as in the report template: the observed
 data from the NONMEM table of the estimation run (run 1), the simulated data
 from the simulation run (run 2) and the simulated reference data from the
-simulation of the reference design (run 3). Runs 2a and 3a are the prediction
-sets for the change from baseline: the same records as runs 2 and 3, with the
-predicted change from baseline in `CDV`.
+simulation of the reference design (run 3).
 
 ```{r read-data}
 modDevDir <- system.file("extdata", "rcVPC", package = "pmxvpc")
@@ -204,8 +202,6 @@ read_sim <- function(runno) {
 }
 sdata <- read_sim(2)
 refdata <- read_sim(3)
-PRED_sdata <- read_sim("2a")
-PRED_refdata <- read_sim("3a")
 
 # TYPE 1 is the plasma concentration (PK), TYPE 2 the body weight (PD).
 PK_odata <- filter(odata, TYPE == 1)
@@ -214,8 +210,6 @@ PK_refdata <- filter(refdata, TYPE == 1)
 PD_odata <- filter(odata, TYPE == 2)
 PD_sdata <- filter(sdata, TYPE == 2)
 PD_refdata <- filter(refdata, TYPE == 2)
-PD_PRED_sdata <- filter(PRED_sdata, TYPE == 2)
-PD_PRED_refdata <- filter(PRED_refdata, TYPE == 2)
 
 c(
   observations = nrow(PK_odata),
@@ -309,28 +303,41 @@ relative to the baseline (-1 is a 100% decrease), so `lb = -1`. The arguments
 are:
 
 * `lb`, the lower bound.
-* `yref`, the unquoted name of the change-from-baseline variable. It must have
-  the same name in the simulated, reference and prediction data sets.
+* `yref`, the unquoted name of the change-from-baseline variable.
+* `ypred`, the unquoted name of the population prediction of the change from
+  baseline in the simulated and reference data.
 * `refdata`, the simulated reference data.
-* `PRED_simdata`, the simulated data with the *prediction* of the change from
-  baseline in the variable `yref`.
-* `PRED_refdata`, the simulated reference data with the prediction of the
-  change from baseline in the variable `yref`.
 * `xref`, the independent variable, used only with `IDV_refcorr = TRUE`.
+* `xpred`, the population prediction of the independent variable, used only with
+  `IDV_refcorr = TRUE`.
+
+(For legacy workflows where population predictions were generated in separate
+NONMEM runs with ETAs set to 0, `PRED_simdata` and `PRED_refdata` can still be
+supplied instead of `ypred`.)
 
 It is called before `binning()`. In this data set the change from baseline of
-the body weight is `CDV` (and `CODV` in the observed data), and the prediction
-sets are runs 2a and 3a.
+the body weight is `CDV` (and `CODV` in the observed data). The population
+prediction of body weight is in `PRED`, from which the predicted relative
+change from baseline `PRED_CDV` is calculated directly:
 
 ```{r rcvpc-cfb}
+PD_sdata <- PD_sdata %>%
+  group_by(REP, ID) %>%
+  mutate(PRED_CDV = (PRED - PRED[TIME == 0][1]) / PRED[TIME == 0][1]) %>%
+  ungroup()
+
+PD_refdata <- PD_refdata %>%
+  group_by(REP, ID) %>%
+  mutate(PRED_CDV = (PRED - PRED[TIME == 0][1]) / PRED[TIME == 0][1]) %>%
+  ungroup()
+
 rcVPC_cfb <- observed(PD_odata, x = TIME / 168, yobs = CODV) %>%
   simulated(PD_sdata, ysim = CDV) %>%
   refcorrectCFB(
     lb = -1,
     yref = CDV,
-    refdata = PD_refdata,
-    PRED_simdata = PD_PRED_sdata,
-    PRED_refdata = PD_PRED_refdata
+    ypred = PRED_CDV,
+    refdata = PD_refdata
   ) %>%
   binning(bin = TIME) %>%
   vpcstats(qpred = c(0.1, 0.5, 0.9))
@@ -377,10 +384,11 @@ of 0 are removed from the object, so that `censoring()`, `stratify()` and
 variable, on the same scale, as `xref`.
 
 The example below uses the small example data of the help pages (`rc_obs`,
-`rc_sim`, `rc_ref`, `rc_sim_pred`, `rc_ref_pred`). The concentration `DV` is the
-independent variable and the change from baseline `CFB`, in per cent, the
-dependent variable. The result is the response against the exposure that the
-subjects would have had at the reference dose of 200 mg.
+`rc_sim`, `rc_ref`). The concentration `DV` is the independent variable (with
+population prediction `PRED`) and the change from baseline `CFB`, in per cent,
+the dependent variable (with population prediction `PRED_CFB`). The result is the
+response against the exposure that the subjects would have had at the reference
+dose of 200 mg.
 
 ```{r exposure-response, fig.height = 4}
 erVPC <- observed(rc_obs, x = DV, yobs = CFB) %>%
@@ -388,10 +396,10 @@ erVPC <- observed(rc_obs, x = DV, yobs = CFB) %>%
   refcorrectCFB(
     lb = -100,
     yref = CFB,
+    ypred = PRED_CFB,
     xref = DV,
+    xpred = PRED,
     refdata = rc_ref,
-    PRED_simdata = rc_sim_pred,
-    PRED_refdata = rc_ref_pred,
     IDV_refcorr = TRUE
   ) %>%
   binning(bin = "ntile", nbins = 5) %>%

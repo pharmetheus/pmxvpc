@@ -5,7 +5,7 @@
 \alias{rc_ref}
 \title{Example simulated reference data for reference-corrected VPCs.}
 \format{
-A data.frame with 6300 rows and 8 variables, as
+A data.frame with 6300 rows and 9 variables, as
   \code{\link{rc_sim}}; \code{DOSE} is 200 throughout.
 }
 \usage{

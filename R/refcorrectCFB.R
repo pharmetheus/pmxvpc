@@ -6,8 +6,8 @@
 #'
 #' \strong{The REP and REF columns.} Each simulated record is paired with the
 #' record of the simulated reference data (\code{refdata}) that has the same
-#' \code{REP} and \code{REF} values, so \code{simdata}, \code{refdata},
-#' \code{PRED_simdata} and \code{PRED_refdata} must all contain these two
+#' \code{REP} and \code{REF} values, so \code{simdata} and \code{refdata}
+#' (and \code{PRED_simdata} and \code{PRED_refdata} when used) must all contain these two
 #' columns:
 #' \itemize{
 #'   \item \code{REP}: the replicate number of the simulation. The replicates
@@ -45,14 +45,23 @@
 #' @param xref independent variable (used if \code{IDV_refcorr = TRUE})
 #' @param refdata the simulated reference data; must contain the columns \code{REP} and \code{REF}
 #'   (see Details)
+#' @param ypred variable name for the change from baseline population prediction in
+#'   \code{simdata} and \code{refdata}. If supplied, \code{PRED_simdata} and
+#'   \code{PRED_refdata} are not required.
 #' @param obsdata Deprecated and unused. A warning is given if it is supplied.
 #' @param simdata simulated data, with the columns \code{REP} and \code{REF}
 #'   (see Details); by default the simulated data stored in \code{o}
 #' @param PRED_refdata change from baseline prediction for the simulated reference data
-#' @param PRED_simdata  change from baseline prediction for the simulated data
+#'   (legacy; not required if \code{ypred} is supplied)
+#' @param PRED_simdata change from baseline prediction for the simulated data
+#'   (legacy; not required if \code{ypred} is supplied)
 #' @param log has no effect: \code{refcorrectCFB()} works on the normal scale
 #'   only. The value (by default taken from \code{o}) is stored as \code{cor.log}.
 #' @param IDV_refcorr flag if the Independent variable should be reference corrected as well
+#' @param xpred variable name for the prediction of the independent variable in
+#'   \code{simdata} and \code{refdata} (used if \code{IDV_refcorr = TRUE}). If
+#'   supplied, \code{PRED_simdata} and \code{PRED_refdata} are not required for
+#'   the independent variable.
 #' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
 #' @return Updates \code{tidyvpcobj} with required information to performing Reference correction which include \code{cor} logical indicating whether
 #'   corrected VPC is to be performed.
@@ -63,18 +72,15 @@
 #' @examples
 #' require(magrittr)
 #'
-#' # rc_obs, rc_sim, rc_ref, rc_sim_pred and rc_ref_pred are synthetic. CFB is
-#' # a change from baseline (per cent); rc_sim_pred and rc_ref_pred hold its
-#' # population prediction in the column CFB.
+#' # rc_obs, rc_sim and rc_ref are synthetic. CFB is a change from baseline (per
+#' # cent); PRED_CFB holds its population prediction.
 #' vpc <- observed(rc_obs, x = TIME, yobs = CFB) %>%
 #'   simulated(rc_sim, ysim = CFB) %>%
 #'   refcorrectCFB(
 #'     lb = -100,
 #'     yref = CFB,
-#'     xref = TIME,
-#'     refdata = rc_ref,
-#'     PRED_simdata = rc_sim_pred,
-#'     PRED_refdata = rc_ref_pred
+#'     ypred = PRED_CFB,
+#'     refdata = rc_ref
 #'   ) %>%
 #'   binning(bin = TIME) %>%
 #'   vpcstats(qpred = c(0.1, 0.5, 0.9))
@@ -95,12 +101,14 @@ refcorrectCFB.tidyvpcobj <- function(o,
                                      yref,
                                      xref,
                                      refdata,
+                                     ypred = NULL,
                                      obsdata = NULL,
                                      simdata = o$simdata,
                                      PRED_simdata = NULL,
                                      PRED_refdata = NULL,
                                      lb = -1,
                                      IDV_refcorr = FALSE,
+                                     xpred = NULL,
                                      log = o$lnDV,
                                      ...) {
   rlang::check_dots_empty()
@@ -116,7 +124,17 @@ refcorrectCFB.tidyvpcobj <- function(o,
   }
 
   CFB <- rlang::enquo(yref)
+  PRED <- rlang::enquo(ypred)
+  XPRED <- rlang::enquo(xpred)
+  has_ypred <- !rlang::quo_is_null(PRED)
+  has_xpred <- !rlang::quo_is_null(XPRED)
   nrep <- max(o$sim$repl)
+
+  require_pred <- if (has_ypred) {
+    if (IDV_refcorr && !has_xpred && is.null(PRED_simdata)) TRUE else FALSE
+  } else {
+    TRUE
+  }
 
   .rc_check_input(
     "refcorrectCFB",
@@ -125,18 +143,36 @@ refcorrectCFB.tidyvpcobj <- function(o,
     refdata = refdata,
     PRED_simdata = PRED_simdata,
     PRED_refdata = PRED_refdata,
-    require_pred = TRUE
+    require_pred = require_pred
   )
 
   if (IDV_refcorr) {
     IDV <- rlang::enquo(xref)
-    merged_data <- .rcc_merge_idv(
-      o, nrep, simdata, refdata, PRED_simdata, PRED_refdata, CFB, IDV
-    )
+    if (has_ypred) {
+      if (has_xpred) {
+        merged_data <- .rcc_merge_idv_ypred(
+          o, nrep, simdata, refdata, CFB, PRED, IDV, XPRED
+        )
+      } else {
+        merged_data <- .rcc_merge_idv_ypred_sim(
+          o, nrep, simdata, refdata, PRED_simdata, PRED_refdata, CFB, PRED, IDV
+        )
+      }
+    } else {
+      merged_data <- .rcc_merge_idv(
+        o, nrep, simdata, refdata, PRED_simdata, PRED_refdata, CFB, IDV
+      )
+    }
   } else {
-    merged_data <- .rcc_merge(
-      o, nrep, simdata, refdata, PRED_simdata, PRED_refdata, CFB
-    )
+    if (has_ypred) {
+      merged_data <- .rcc_merge_ypred(
+        o, nrep, simdata, refdata, CFB, PRED
+      )
+    } else {
+      merged_data <- .rcc_merge(
+        o, nrep, simdata, refdata, PRED_simdata, PRED_refdata, CFB
+      )
+    }
   }
 
   .rc_warn_nonpositive(
@@ -157,6 +193,111 @@ refcorrectCFB.tidyvpcobj <- function(o,
 }
 
 # ---- refcorrectCFB(): the pieces specific to it ------------------------------
+
+# Merges simdata and refdata using ypred column directly from each
+.rcc_merge_ypred <- function(o, nrep, simdata, refdata, CFB, PRED) {
+  obsCFB <- rep(o$obs$y, nrep)
+
+  sim1 <- simdata %>%
+    dplyr::mutate(
+      obs_DV = obsCFB,
+      sim_DV = o$sim$y,
+      sim_PRED = !!PRED,
+      NREF = REP * 1E8 + REF,
+      .row = dplyr::row_number(),
+      .repl = o$sim$repl
+    )
+
+  sim2 <- refdata %>%
+    dplyr::mutate(
+      NREF = REP * 1E8 + REF,
+      ref_PRED = !!PRED,
+      ref_DV = !!CFB
+    ) %>%
+    dplyr::select(NREF, ref_PRED, ref_DV)
+
+  .rc_merge("refcorrectCFB", sim1, sim2, names = "refdata")
+}
+
+# Merges simdata and refdata with IDV_refcorr using ypred and xpred columns
+.rcc_merge_idv_ypred <- function(o, nrep, simdata, refdata, CFB, PRED, IDV, XPRED) {
+  obsCFB <- rep(o$obs$y, nrep)
+  obsIDV <- rep(o$obs$x, nrep)
+
+  sim1 <- simdata %>%
+    dplyr::mutate(
+      obs_DV = obsCFB,
+      sim_DV = o$sim$y,
+      obs_IDV = obsIDV,
+      sim_IDV = !!IDV,
+      sim_PRED = !!PRED,
+      IDV_PRED = !!XPRED,
+      NREF = REP * 1E8 + REF,
+      .row = dplyr::row_number(),
+      .repl = o$sim$repl
+    )
+
+  sim2 <- refdata %>%
+    dplyr::mutate(
+      NREF = REP * 1E8 + REF,
+      ref_IDV = !!IDV,
+      ref_DV = !!CFB,
+      ref_PRED = !!PRED,
+      ref_IDV_PRED = !!XPRED
+    ) %>%
+    dplyr::select(NREF, ref_IDV, ref_DV, ref_PRED, ref_IDV_PRED)
+
+  .rc_merge("refcorrectCFB", sim1, sim2, names = "refdata") %>%
+    .rc_ridv_ipred()
+}
+
+# Merges simdata and refdata with IDV_refcorr using ypred and PRED data sets for IDV
+.rcc_merge_idv_ypred_sim <- function(o, nrep, simdata, refdata, PRED_simdata,
+                                     PRED_refdata, CFB, PRED, IDV) {
+  obsCFB <- rep(o$obs$y, nrep)
+  obsIDV <- rep(o$obs$x, nrep)
+
+  sim1 <- simdata %>%
+    dplyr::mutate(
+      obs_DV = obsCFB,
+      sim_DV = o$sim$y,
+      obs_IDV = obsIDV,
+      sim_IDV = !!IDV,
+      sim_PRED = !!PRED,
+      NREF = REP * 1E8 + REF,
+      .row = dplyr::row_number(),
+      .repl = o$sim$repl
+    )
+
+  sim2 <- PRED_simdata %>%
+    dplyr::mutate(
+      NREF = REP * 1E8 + REF,
+      IDV_PRED = !!IDV
+    ) %>%
+    dplyr::select(NREF, IDV_PRED)
+
+  sim3 <- refdata %>%
+    dplyr::mutate(
+      NREF = REP * 1E8 + REF,
+      ref_IDV = !!IDV,
+      ref_DV = !!CFB,
+      ref_PRED = !!PRED
+    ) %>%
+    dplyr::select(NREF, ref_IDV, ref_DV, ref_PRED)
+
+  sim4 <- PRED_refdata %>%
+    dplyr::mutate(
+      NREF = REP * 1E8 + REF,
+      ref_IDV_PRED = !!IDV
+    ) %>%
+    dplyr::select(NREF, ref_IDV_PRED)
+
+  .rc_merge(
+    "refcorrectCFB", sim1, sim2, sim3, sim4,
+    names = c("PRED_simdata", "refdata", "PRED_refdata")
+  ) %>%
+    .rc_ridv_ipred()
+}
 
 # Merges the observed and simulated data with the reference data and the
 # predictions, without correcting the independent variable.

@@ -12,12 +12,14 @@ refcorrectCFB(o, ...)
   yref,
   xref,
   refdata,
+  ypred = NULL,
   obsdata = NULL,
   simdata = o$simdata,
   PRED_simdata = NULL,
   PRED_refdata = NULL,
   lb = -1,
   IDV_refcorr = FALSE,
+  xpred = NULL,
   log = o$lnDV,
   ...
 )
@@ -34,18 +36,29 @@ refcorrectCFB(o, ...)
 \item{refdata}{the simulated reference data; must contain the columns \code{REP} and \code{REF}
 (see Details)}
 
+\item{ypred}{variable name for the change from baseline population prediction in
+\code{simdata} and \code{refdata}. If supplied, \code{PRED_simdata} and
+\code{PRED_refdata} are not required.}
+
 \item{obsdata}{Deprecated and unused. A warning is given if it is supplied.}
 
 \item{simdata}{simulated data, with the columns \code{REP} and \code{REF}
 (see Details); by default the simulated data stored in \code{o}}
 
-\item{PRED_simdata}{change from baseline prediction for the simulated data}
+\item{PRED_simdata}{change from baseline prediction for the simulated data
+(legacy; not required if \code{ypred} is supplied)}
 
-\item{PRED_refdata}{change from baseline prediction for the simulated reference data}
+\item{PRED_refdata}{change from baseline prediction for the simulated reference data
+(legacy; not required if \code{ypred} is supplied)}
 
 \item{lb}{lower bound for the change from baseline, e.g., -100.}
 
 \item{IDV_refcorr}{flag if the Independent variable should be reference corrected as well}
+
+\item{xpred}{variable name for the prediction of the independent variable in
+\code{simdata} and \code{refdata} (used if \code{IDV_refcorr = TRUE}). If
+supplied, \code{PRED_simdata} and \code{PRED_refdata} are not required for
+the independent variable.}
 
 \item{log}{has no effect: \code{refcorrectCFB()} works on the normal scale
 only. The value (by default taken from \code{o}) is stored as \code{cor.log}.}
@@ -65,8 +78,8 @@ It works on the normal scale only: the correction uses the lower bound
 
 \strong{The REP and REF columns.} Each simulated record is paired with the
 record of the simulated reference data (\code{refdata}) that has the same
-\code{REP} and \code{REF} values, so \code{simdata}, \code{refdata},
-\code{PRED_simdata} and \code{PRED_refdata} must all contain these two
+\code{REP} and \code{REF} values, so \code{simdata} and \code{refdata}
+(and \code{PRED_simdata} and \code{PRED_refdata} when used) must all contain these two
 columns:
 \itemize{
   \item \code{REP}: the replicate number of the simulation. The replicates
@@ -101,18 +114,15 @@ log-transformed; it gives \code{NA} for all the records with the same
 \examples{
 require(magrittr)
 
-# rc_obs, rc_sim, rc_ref, rc_sim_pred and rc_ref_pred are synthetic. CFB is
-# a change from baseline (per cent); rc_sim_pred and rc_ref_pred hold its
-# population prediction in the column CFB.
+# rc_obs, rc_sim and rc_ref are synthetic. CFB is a change from baseline (per
+# cent); PRED_CFB holds its population prediction.
 vpc <- observed(rc_obs, x = TIME, yobs = CFB) \%>\%
   simulated(rc_sim, ysim = CFB) \%>\%
   refcorrectCFB(
     lb = -100,
     yref = CFB,
-    xref = TIME,
-    refdata = rc_ref,
-    PRED_simdata = rc_sim_pred,
-    PRED_refdata = rc_ref_pred
+    ypred = PRED_CFB,
+    refdata = rc_ref
   ) \%>\%
   binning(bin = TIME) \%>\%
   vpcstats(qpred = c(0.1, 0.5, 0.9))

@@ -90,7 +90,7 @@
 #' 25 replicates of the study design of \code{\link{rc_obs}}, simulated with
 #' the model that the design is simulated from.
 #'
-#' @format A data.frame with 6300 rows and 8 variables:
+#' @format A data.frame with 6300 rows and 9 variables:
 #' \describe{
 #'   \item{REP}{Replicate number}
 #'   \item{REF}{Identifier of the observation within a replicate, as in
@@ -101,6 +101,7 @@
 #'   \item{DV}{Simulated concentration (mg/L)}
 #'   \item{PRED}{Population prediction of the concentration (mg/L)}
 #'   \item{CFB}{Simulated change from baseline of the response (per cent)}
+#'   \item{PRED_CFB}{Population prediction of the change from baseline (per cent)}
 #' }
 "rc_sim"
 
@@ -110,7 +111,7 @@
 #' subject given the reference dose of 200 mg. Rows with the same \code{REP} and
 #' \code{REF} in \code{rc_sim} and \code{rc_ref} describe the same observation.
 #'
-#' @format A data.frame with 6300 rows and 8 variables, as
+#' @format A data.frame with 6300 rows and 9 variables, as
 #'   \code{\link{rc_sim}}; \code{DOSE} is 200 throughout.
 "rc_ref"
 
