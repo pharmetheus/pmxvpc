@@ -1,11 +1,19 @@
 Package: pmxvpc
 Type: Package
 Title: Proprietary Pharmetheus AB R package for the generation of VPC plots in PMX reports
-Version: 1.1.0
+Version: 1.2.0
 Maintainer: Pharmetheus AB <info@pharmetheus.com> 
-Authors@R:c(
+Authors@R: c(
       person("Pharmetheus AB", email = "info@pharmetheus.com", role = c("cre","cph")),
-      person("James", "Craig", role = "ctb", 
+      person("Olivier", "Barriere", role = "ctb",
+           comment = "Author of original tidyvpc package"),
+      person("Benjamin", "Rich", role = "ctb",
+           comment = "Author of original tidyvpc package"),
+      person("James", "Craig", role = "ctb",
+           comment = "Author of original tidyvpc package"),
+      person("Samer", "Mouksassi", role = "ctb",
+           comment = "Author of original tidyvpc package"),
+      person("Kris", "Jamsen", role = "ctb",
            comment = "Author of original tidyvpc package"),
       person("Certara USA, Inc.", role = "cph", 
            comment = "Copyright holder of original tidyvpc code")
@@ -14,7 +22,7 @@ Description: Proprietary R package developed by Pharmetheus AB for pharmacometri
              reporting, or related workflows. This package contains confidential information.
              Distribution and use are restricted to authorized recipients under a 
              valid written agreement with Pharmetheus AB. This package augments and extends the core 
-             VPC calculation engine derived from 'tidyvpc' (v1.1.0, August 2021) 
+             VPC calculation engine derived from 'tidyvpc' (development version 1.2.0, commit ffb44c8, June 2021) 
              to support prediction and reference corrections.
              Not open source.
 License: Proprietary + file LICENSE.md
@@ -26,31 +34,32 @@ Depends:
 Imports:
     data.table (>= 1.9.8), 
     magrittr,
-    withr,
     dplyr,
-    tidyr,
-    stringr,
     quantreg (>= 5.51),
+    Matrix,
     rlang (>= 0.3.0), 
     methods,
     mgcv,
     classInt,
     ggplot2,
     stats,
-    PhRame,
-    fastDummies
+    utils,
+    PhRame
 Suggests:
     cluster,
+    cowplot,
+    e1071,
     KernSmooth,
     knitr,
-    shiny,
-    remotes,
     vpc,
     pmxdata,
     ggpubr,
     rmarkdown,
-    testthat (>= 2.1.0)
+    testthat (>= 3.1.5),
+    withr,
+    PMXbins
 LazyData: true
 Encoding: UTF-8
 VignetteBuilder: knitr
-RoxygenNote: 7.2.1
+Config/testthat/edition: 3
+RoxygenNote: 7.2.3

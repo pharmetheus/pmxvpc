@@ -1,0 +1,92 @@
+# Regression tests for prediction correction.
+#
+# These tests pin the CURRENT output of predcorrect() combined with binning()
+# and binless(), on the normal and the log scale. They are NOT checked for
+# correctness. A later fix that changes a pinned value must update the snapshot
+# deliberately and say why in the commit.
+#
+# binless() never optimises its smoothing parameters here: the optimiser has
+# been seen to choose different values on different machines, so lambda and
+# span are always given explicitly.
+
+testthat::local_edition(3)
+
+# Observed data plus the first few simulated replicates. The simulated rows are
+# stacked replicate by replicate, each in the order of the observed rows, which
+# is what simulated() expects.
+pc_data <- function() {
+  obs <- data.table::copy(pmxvpc::obs_data[MDV == 0])
+  sim <- data.table::copy(pmxvpc::sim_data[MDV == 0 & REP <= 20])
+  # PRED is identical within each NTIME bin in the bundled data, so the bin
+  # median and mean would coincide. Perturb it deterministically so that the
+  # choice of the median is actually pinned.
+  obs$PRED <- sim[REP == 1, PRED] * (1 + 0.1 * sin(seq_len(nrow(obs))))
+  list(obs = obs, sim = sim)
+}
+
+# Explicit smoothing parameters for binless(): lambda is on the log scale and
+# has one value per quantile (5%, 50%, 95%); span is for the LOESS of PRED.
+pc_lambda <- c(2, 3, 2)
+pc_span <- 0.6
+
+test_that("current output: predcorrect + binning, normal scale", {
+  d <- pc_data()
+  vpc <- observed(d$obs, x = TIME, yobs = DV)
+  vpc <- simulated(vpc, d$sim, ysim = DV)
+  vpc <- binning(vpc, bin = NTIME)
+  vpc <- predcorrect(vpc, pred = PRED)
+  vpc <- suppressWarnings(vpcstats(vpc))
+
+  expect_snapshot_value(
+    as.data.frame(vpc$stats),
+    style = "json2", tolerance = 1e-6
+  )
+})
+
+test_that("current output: predcorrect + binning, log scale", {
+  d <- pc_data()
+  vpc <- observed(d$obs, x = TIME, yobs = DV)
+  vpc <- simulated(vpc, d$sim, ysim = DV)
+  vpc <- binning(vpc, bin = NTIME)
+  vpc <- predcorrect(vpc, pred = PRED, log = TRUE)
+  vpc <- suppressWarnings(vpcstats(vpc))
+
+  expect_snapshot_value(
+    as.data.frame(vpc$stats),
+    style = "json2", tolerance = 1e-6
+  )
+})
+
+test_that("current output: predcorrect + binless, normal scale", {
+  d <- pc_data()
+  vpc <- observed(d$obs, x = TIME, yobs = DV)
+  vpc <- simulated(vpc, d$sim, ysim = DV)
+  vpc <- predcorrect(vpc, pred = PRED)
+  vpc <- binless(
+    vpc,
+    optimize = FALSE, lambda = pc_lambda, span = pc_span
+  )
+  vpc <- suppressWarnings(vpcstats(vpc))
+
+  expect_snapshot_value(
+    as.data.frame(vpc$stats),
+    style = "json2", tolerance = binless_tol()
+  )
+})
+
+test_that("current output: predcorrect + binless, log scale", {
+  d <- pc_data()
+  vpc <- observed(d$obs, x = TIME, yobs = DV)
+  vpc <- simulated(vpc, d$sim, ysim = DV)
+  vpc <- predcorrect(vpc, pred = PRED, log = TRUE)
+  vpc <- binless(
+    vpc,
+    optimize = FALSE, lambda = pc_lambda, span = pc_span
+  )
+  vpc <- suppressWarnings(vpcstats(vpc))
+
+  expect_snapshot_value(
+    as.data.frame(vpc$stats),
+    style = "json2", tolerance = binless_tol()
+  )
+})

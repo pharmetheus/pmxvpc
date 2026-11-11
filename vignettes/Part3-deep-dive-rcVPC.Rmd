@@ -1,0 +1,428 @@
+---
+title: "3. Deep dive: reference-corrected VPCs"
+author: "Moustafa M.A. Ibrahim, E. Niclas Jonsson, Martin Bergstrand"
+output:
+  rmarkdown::html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 2
+    theme: default
+vignette: >
+  %\VignetteIndexEntry{3. Deep dive: reference-corrected VPCs}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+# The case study is read with pmxdata and combined with ggpubr; without them
+# the chunks are not run.
+have_deps <- requireNamespace("pmxdata", quietly = TRUE) &&
+  requireNamespace("ggpubr", quietly = TRUE)
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  warning = FALSE,
+  message = FALSE,
+  fig.width = 8,
+  fig.height = 4.5,
+  out.width = "100%",
+  eval = have_deps
+)
+# ggpubr arranges plots through cowplot, which by default measures text on a
+# null PDF device; with other fonts on the PNG device the legend titles are
+# then cut off.
+if (have_deps) cowplot::set_null_device("png")
+```
+
+```{r setup}
+suppressPackageStartupMessages({
+  library(pmxvpc)
+  library(dplyr)
+  library(ggplot2)
+})
+theme_set(theme_bw(base_size = 13))
+```
+
+# Introduction
+
+A prediction-corrected VPC (pcVPC, `predcorrect()`) removes the variation in
+the predictions between observations by scaling each observation with the
+median population prediction of its bin. A reference-corrected VPC (rcVPC) goes
+one step further: it scales every observation to a *reference* design and
+subject characteristic, such as one dose and one set of covariates, so that the
+whole data set is plotted normalized for that reference. It also rescales the
+variability, so that the spread of the simulated data matches that of the data
+simulated for the reference design.
+The method is described in Ibrahim MMA, Jonsson EN, Bergstrand M (2025), "The
+Reference-Corrected Visual Predictive Check: A More Intuitive Diagnostic for
+Non-Linear Mixed Effects Models", *The AAPS Journal* 27(4):86,
+[doi:10.1208/s12248-025-01065-2](https://doi.org/10.1208/s12248-025-01065-2).
+
+This vignette covers the two functions that do this:
+
+* `refcorrect()` for a dependent variable on the normal or the logarithmic
+  scale, such as a concentration.
+* `refcorrectCFB()` for a change from baseline, on the normal scale only,
+  with a lower bound.
+
+It assumes that you know the basic workflow (`observed()`, `simulated()`,
+`binning()`, `vpcstats()`, `vpcplot()`), which is described in
+`vignette("Part1-quick-start", package = "pmxvpc")` and
+`vignette("Part2-walkthrough", package = "pmxvpc")`. The correction is applied
+between `simulated()` and `binning()`:
+
+1. `observed()` and `simulated()` read the observed and simulated data.
+2. `refcorrect()` or `refcorrectCFB()` reads the simulated reference data and
+   corrects the observed and simulated values.
+3. `censoring()` and `stratify()`, if needed.
+4. `binning()`. (A reference correction cannot be used with `binless()`.)
+5. `vpcstats()` calculates the statistics and `vpcplot()` plots them.
+
+# What the correction does
+
+For each simulated record, `refcorrect()` finds the record of the simulated
+reference data with the same replicate (`REP`) and the same observation
+(`REF`). With $y$ the simulated value, $p$ its population prediction, and
+$y_{ref}$ and $p_{ref}$ the simulated value and the prediction of the reference
+record, it does two steps.
+
+1. **Prediction correction.** The value is moved to the reference prediction:
+   $y_{pc} = y \cdot p_{ref} / p$ on the normal scale, and
+   $y_{pc} = y + (p_{ref} - p)$ on the logarithmic scale. The observed values
+   are corrected in the same way, with the prediction of the same record in the
+   first replicate.
+2. **Variability correction.** For each `REF`, the standard deviations across
+   the replicates of $\log y_{pc}$ and of $\log y_{ref}$ are compared (on the
+   logarithmic scale the values are already logarithms), and the distance
+   between the corrected value and the reference prediction is scaled by their
+   ratio: $\log y_{rc} = \log p_{ref} + (\log y_{pc} - \log p_{ref}) \cdot
+   SD(\log y_{ref}) / SD(\log y_{pc})$.
+
+`refcorrectCFB()` does the same for a change from baseline $c$ with lower bound
+$lb$, on the values $c - lb$ (the prediction correction is
+$c_{pc} = lb + (c - lb)(p_{ref} - lb)/(p - lb)$, and the logarithms in the
+variability correction are of $c - lb$).
+
+The corrected values replace the simulated and observed values in everything
+that follows.
+
+## The REP and REF columns
+
+The pairing needs two columns in the simulated data and the simulated reference
+data (as well as any prediction data sets `PRED_simdata`, `PRED_refdata` if
+supplied):
+
+* `REP` is the replicate number of the simulation. The replicates must follow
+  the order of the simulated data given to `simulated()`; the numbering need
+  not start at 1.
+* `REF` identifies the observation within a replicate. It is the same in every
+  replicate and in the simulated and the reference data: a record in the
+  simulated data and the record in the reference data that describe the same
+  observation (same subject and time, simulated with the reference settings)
+  have the same `REF`. It can be the row number of the observed record. The
+  variability correction is calculated per `REF`, across the replicates.
+
+A missing column, a `REP`/`REF` combination missing from a reference data set,
+or a different number of rows in `simdata` and in the simulated data given to
+`simulated()` is an error.
+
+The example data of the help pages, `rc_sim` and `rc_ref`, show the
+structure. They hold 25 replicates of a design with three doses (`rc_sim`) and
+the same replicates with every subject given 200 mg (`rc_ref`):
+
+```{r structure, eval = TRUE}
+head(rc_sim, 3)
+head(rc_ref, 3)
+```
+
+Other requirements are the same as for any VPC: no missing dependent variable
+(subset on the missing-DV flag first), the observed data ordered by `REF`,
+subject and time, and the simulated data ordered by `REP`, `REF`, subject and
+time.
+
+# Case study
+
+The data of this vignette are synthetic simulations from a PK-PD model, 50
+replicates of them.
+
+| | |
+|:--|:----------------------------------------------------|
+| **Model** | PK: one compartment, first-order absorption, proportional error. PD: turnover model for body weight, proportional error. Exposure-response: concentration through an $E_{max}$ model on $K_{in}$. |
+| **Doses** | 100, 200, 400, 600 and 800 mg subcutaneously, once weekly |
+| **Parameters** | PK: CL = 0.025 L/h, V = 10 L, $K_a$ = 0.2 1/h, with $\eta$ of 0.15, 0.15 and 0.3. PD: baseline weight 100 kg, $HK_{out}$ = 20, $E_{max}$ = -0.25, $EC_{50}$ = 40, with $\eta$ of 0.015, 0.1 and 0.3. |
+| **Covariates** | Allometric scaling of CL and V; baseline weight by study (85 and 110 kg) |
+| **Population** | Study 1: 5 subjects at each of the five doses, PK only. Study 2: 20 subjects at 600 mg, PK and PD. |
+| **Sampling** | Study 1: 6 weeks of treatment and 4 weeks of follow-up. Study 2: 16 weeks of treatment and 2 weeks of follow-up. |
+
+The reference is the design of study 2: 600 mg once weekly (`AMT = 600`,
+`ADDL = 15`). The profiles of all the subjects are corrected to what they would
+have been in that design.
+
+## Reading the data
+
+The files are read with `pmxdata`, as in the report template: the observed
+data from the NONMEM table of the estimation run (run 1), the simulated data
+from the simulation run (run 2) and the simulated reference data from the
+simulation of the reference design (run 3).
+
+```{r read-data}
+modDevDir <- system.file("extdata", "rcVPC", package = "pmxvpc")
+factorsFile <- file.path(modDevDir, "FactorsColors.csv")
+Cnames <- c(
+  "REP", "REF", "STUDY", "ID", "TIME", "TYPE", "DOSE", "AMT",
+  "ADDL", "II", "MDV", "DV", "PRED", "WTE", "CP", "CSS", "CDV"
+)
+
+# Observed data
+gofData <- pmxdata::gof_data(
+  skip = 0,
+  runno = 1,
+  modDevDir = modDevDir,
+  fileType = "xptab",
+  asCsv = TRUE,
+  factorFilename = factorsFile
+)
+odata <- pmxdata::plot_data(gofData, addFactors = TRUE)
+
+# Simulated data of a run
+read_sim <- function(runno) {
+  simObj <- pmxdata::sim_obj(
+    runno = runno,
+    modDevDir = modDevDir,
+    fileType = "vpctab",
+    asCsv = TRUE,
+    factorFilename = factorsFile
+  )
+  pmxdata::sim_data(simObj,
+    header = FALSE,
+    headerNames = Cnames,
+    addFactors = TRUE
+  ) %>%
+    mutate(CP = ifelse(is.na(CP), 0, CP))
+}
+sdata <- read_sim(2)
+refdata <- read_sim(3)
+
+# TYPE 1 is the plasma concentration (PK), TYPE 2 the body weight (PD).
+PK_odata <- filter(odata, TYPE == 1)
+PK_sdata <- filter(sdata, TYPE == 1)
+PK_refdata <- filter(refdata, TYPE == 1)
+PD_odata <- filter(odata, TYPE == 2)
+PD_sdata <- filter(sdata, TYPE == 2)
+PD_refdata <- filter(refdata, TYPE == 2)
+
+c(
+  observations = nrow(PK_odata),
+  replicates = length(unique(PK_sdata$REP))
+)
+```
+
+# `refcorrect()`: concentrations
+
+`refcorrect()` takes the simulated reference data (`refdata`), the dependent
+variable of the reference data (`yref`) and the prediction (`ypred`). It is
+called before `binning()`.
+
+```{r rcvpc-pk}
+rcVPC <- observed(PK_odata, x = TIME / 168, yobs = DV) %>%
+  simulated(PK_sdata, ysim = DV) %>%
+  refcorrect(
+    refdata = PK_refdata,
+    yref = DV,
+    ypred = PRED
+  ) %>%
+  binning(bin = TIME) %>%
+  vpcstats(qpred = c(0.1, 0.5, 0.9))
+```
+
+`vpcplot()` returns a `ggplot` object, so it can be changed in the usual way.
+The solid and dashed lines are the median, 10th and 90th percentiles of the
+reference-corrected observations; the shaded areas are the 90% confidence
+intervals of the same percentiles of the reference-corrected simulations.
+
+```{r plot-pk, fig.height = 5}
+vpcplot(rcVPC,
+  smooth = TRUE,
+  logy = TRUE,
+  ylab = "Reference-corrected plasma concentration (mg/L)",
+  xlab = "Time (weeks)"
+)
+```
+
+## Comparing the VPC, the pcVPC and the rcVPC
+
+The three plots below use the same data. In the pcVPC the observations are
+corrected to the median prediction of their bin, which mixes doses and studies
+in each bin. In the rcVPC they are all corrected to the prediction for the
+reference design, so the y-axis is the concentration at 600 mg once weekly for
+16 weeks.
+
+```{r compare-pk, fig.height = 10}
+VPC <- observed(PK_odata, x = TIME / 168, yobs = DV) %>%
+  simulated(PK_sdata, ysim = DV) %>%
+  binning(bin = TIME) %>%
+  vpcstats(qpred = c(0.1, 0.5, 0.9))
+
+pcVPC <- observed(PK_odata, x = TIME / 168, yobs = DV) %>%
+  simulated(PK_sdata, ysim = DV) %>%
+  binning(bin = TIME) %>%
+  predcorrect(pred = PRED) %>%
+  vpcstats(qpred = c(0.1, 0.5, 0.9))
+
+p1 <- vpcplot(VPC,
+  smooth = TRUE,
+  logy = TRUE,
+  ylab = "Plasma concentration (mg/L)",
+  xlab = ""
+)
+p2 <- vpcplot(pcVPC,
+  smooth = TRUE,
+  logy = TRUE,
+  ylab = "Prediction-corrected \nplasma concentration",
+  xlab = "",
+  legend.position = ""
+)
+p3 <- vpcplot(rcVPC,
+  smooth = TRUE,
+  logy = TRUE,
+  ylab = "Reference-corrected \nplasma concentration (mg/L)",
+  xlab = "Time (weeks)",
+  legend.position = ""
+)
+
+ggpubr::ggarrange(p1, p2, p3, nrow = 3, heights = c(1.3, 1, 1))
+```
+
+# `refcorrectCFB()`: change from baseline
+
+`refcorrectCFB()` corrects a change from baseline, which can be zero or
+negative and so cannot be handled by the logarithmic correction of
+`refcorrect()`. It works on the normal scale only and takes a lower bound `lb`
+for the change from baseline. In this data set the change from baseline is
+relative to the baseline (-1 is a 100% decrease), so `lb = -1`. The arguments
+are:
+
+* `lb`, the lower bound.
+* `yref`, the unquoted name of the change-from-baseline variable.
+* `ypred`, the unquoted name of the population prediction of the change from
+  baseline in the simulated and reference data.
+* `refdata`, the simulated reference data.
+
+The population predictions can instead be given as separate data sets,
+`PRED_simdata` and `PRED_refdata`, for example from simulations with all random
+effects set to 0 (see `?refcorrectCFB`).
+
+It is called before `binning()`. In this data set the change from baseline of
+the body weight is `CDV` (and `CODV` in the observed data). Its population
+prediction, `PRED_CDV`, is calculated from the population prediction of the body
+weight, `PRED`, relative to the prediction at time 0:
+
+```{r rcvpc-cfb}
+PD_sdata <- PD_sdata %>%
+  group_by(REP, ID) %>%
+  mutate(PRED_CDV = (PRED - PRED[TIME == 0][1]) / PRED[TIME == 0][1]) %>%
+  ungroup()
+
+PD_refdata <- PD_refdata %>%
+  group_by(REP, ID) %>%
+  mutate(PRED_CDV = (PRED - PRED[TIME == 0][1]) / PRED[TIME == 0][1]) %>%
+  ungroup()
+
+rcVPC_cfb <- observed(PD_odata, x = TIME / 168, yobs = CODV) %>%
+  simulated(PD_sdata, ysim = CDV) %>%
+  refcorrectCFB(
+    lb = -1,
+    yref = CDV,
+    ypred = PRED_CDV,
+    refdata = PD_refdata
+  ) %>%
+  binning(bin = TIME) %>%
+  vpcstats(qpred = c(0.1, 0.5, 0.9))
+```
+
+The y-axis is the change from baseline weight of a subject in study 2 at 600 mg
+once weekly for 16 weeks.
+
+```{r plot-cfb, fig.height = 5}
+vpcplot(rcVPC_cfb,
+  ylab = "Reference-corrected \nchange from baseline weight",
+  xlab = "Time (weeks)",
+  smooth = TRUE
+)
+```
+
+# Exposure-response: moving the observations in time
+
+A response plotted against time says little about the exposure-response
+relationship when the effect builds up slowly. Early observations have had less
+time to respond, and subjects treated for a shorter time never reach the full
+effect. The reference data can move every observation to the same time, such as
+the end of a full treatment, so that each corrected observation is the response
+that the subject would have had at that time. Plotted against an individual
+steady-state exposure, the rcVPC then shows the exposure-response relationship
+itself, as in Figure 2 of Ibrahim et al. (2025).
+
+The example uses `er_obs`, `er_sim` and `er_ref`, synthetic data from a
+sequential PK/PD analysis:
+
+* 80 subjects receive 100, 200, 400 or 800 mg once weekly, for 6 or for 16
+  weeks.
+* The change from baseline (`CFB`, in per cent) is an $E_{max}$ function of an
+  effect-compartment concentration, so the effect builds up over several weeks.
+* In `er_ref`, every observation is moved to the end of a 16-week treatment, at
+  the dose of the subject.
+* `CTROUGH` is the steady-state trough concentration of the subject, calculated
+  from the individual PK parameters. The simulated records take the `x` of the
+  observed record they belong to.
+
+```{r exposure-response, eval = TRUE, fig.height = 5}
+erVPC <- observed(er_obs, x = CTROUGH, yobs = CFB) %>%
+  simulated(er_sim, ysim = CFB) %>%
+  refcorrectCFB(
+    lb = -100,
+    yref = CFB,
+    ypred = PRED_CFB,
+    refdata = er_ref
+  ) %>%
+  binning(bin = "ntile", nbins = 6) %>%
+  vpcstats(qpred = c(0.1, 0.5, 0.9))
+
+vpcplot(erVPC,
+  smooth = TRUE,
+  xlab = "Steady-state trough concentration (mg/L)",
+  ylab = "Change from baseline after\n16 weekly doses (%)"
+)
+```
+
+The y-axis is the change from baseline at the end of a 16-week treatment. The
+observed percentiles flatten at high exposure, and the simulated ones follow
+them, as they should for a model with an $E_{max}$ relationship.
+
+# Creating a reference data set
+
+The reference data are a simulation of the observed design with the settings
+of the reference changed. They must have the same records as the observed data,
+in the same order, so that `REF` pairs each simulated record with its reference
+record, and only the settings that define the reference differ. The simulation
+uses the same model and the same number of replicates as the simulation of the
+study design.
+
+Three kinds of settings can define the reference:
+
+* **Dose and regimen** (`AMT`, `ADDL`, `II`). In the case study the reference is
+  study 2 at 600 mg once weekly: the dose records of every subject are set to
+  `AMT = 600` and `ADDL = 15`, and `STUDY = 2`.
+* **Covariates**, such as body weight or sex, which define a reference subject.
+* **Time.** The observations are moved to another time, such as the end of
+  treatment, as in the exposure-response example. This is needed for an
+  exposure-response rcVPC of an effect that builds up over time. The reference
+  simulation must then use the individual PK parameters of every subject, so
+  that the exposure at the new time is that of the subject. In a sequential
+  PK/PD analysis they are already in the data. After a simultaneous fit, add the
+  empirical Bayes estimates of the PK parameters to the input data of the
+  reference simulation.
+
+The reference settings change the values on the y-axis, not what the rcVPC can
+show about the model. Choose them so that the y-axis answers the question the
+plot is for, for example "the concentration of a subject in study 2 at 600 mg
+once weekly".

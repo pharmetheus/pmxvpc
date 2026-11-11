@@ -13,26 +13,38 @@ vpcstats(o, ...)
   qpred = c(0.05, 0.5, 0.95),
   conf.level = 0.9,
   quantile.type = 7,
+  levels = NULL,
   ...
 )
 }
 \arguments{
 \item{o}{tidyvpc object}
 
-\item{...}{Other arguments to include}
+\item{...}{Not used; must be empty. An unknown or misspelt named argument is an error.}
 
 \item{vpc.type}{Character specifying type of VPC e.g.
 \code{"continuous"}(Default), \code{"categorical"}}
 
 \item{qpred}{Numeric vector of length 3 specifying quantile prediction
-interval, default is \strong{c(0.05, 0.5, 0.95)}. Only applicable for
+interval, default is \strong{c(0.05, 0.5, 0.95)}: three distinct values
+strictly between 0 and 1. Only applicable for
 \code{vpc.type = "continuous"}}
 
-\item{conf.level}{Numeric specifying confidence level, default is
-\strong{0.9}}
+\item{conf.level}{Numeric specifying confidence level, strictly between 0 and
+1, default is \strong{0.9}}
 
 \item{quantile.type}{Numeric indicating quantile type. See
-\code{\link[stats]{quantile}}}
+\code{\link[stats]{quantile}}. Ignored for continuous binless VPCs, which
+do not compute sample quantiles of the simulated statistics.}
+
+\item{levels}{Only for \code{vpc.type = "categorical"}. Optional vector
+declaring the categories of the dependent variable. The declared values fix
+the set and the order of the categories in the statistics (and so in the
+plot); data values that are not among them are an error. By default the
+categories are all distinct values found in the observed and simulated data
+together, in ascending order. A category that does not occur in the
+observed data gets observed proportion 0, and one that does not occur in the
+simulated data gets simulated proportions 0.}
 }
 \value{
 Updates \code{tidyvpcobj} with \code{stats} \code{data.table} object
@@ -53,6 +65,23 @@ Compute VPC statistics
 }
 \details{
 Compute predictional interval statistics for VPC
+}
+\examples{
+require(magrittr)
+
+obs <- obs_data[MDV == 0]
+sim <- sim_data[MDV == 0]
+
+vpc <- observed(obs, x = TIME, yobs = DV) \%>\%
+  simulated(sim, ysim = DV) \%>\%
+  binning(bin = NTIME) \%>\%
+  vpcstats()
+
+# One row per bin and percentile
+head(vpc$stats)
+
+# Other percentiles and confidence level
+vpc <- vpcstats(vpc, qpred = c(0.1, 0.5, 0.9), conf.level = 0.95)
 }
 \seealso{
 \code{\link{observed}} \code{\link{simulated}}

@@ -1,0 +1,645 @@
+---
+title: "3. Deep dive: binless VPCs"
+output:
+  rmarkdown::html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 2
+    theme: default
+vignette: >
+  %\VignetteIndexEntry{3. Deep dive: binless VPCs}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  warning = FALSE,
+  message = FALSE,
+  fig.width = 10,
+  fig.height = 6.5,
+  out.width = "100%"
+)
+options(datatable.print.nrows = 20)
+```
+
+```{r setup}
+suppressPackageStartupMessages({
+  library(pmxvpc)
+  library(magrittr)
+  library(data.table)
+  library(ggplot2)
+})
+theme_set(theme_bw(base_size = 12))
+```
+
+# Introduction
+
+A binless VPC draws each percentile of the observed data as a smooth curve over
+the x-variable, usually time, and compares it with the same curve fitted to
+each simulated replicate. There are no bins to choose, so nothing depends on
+where the limits fall.
+
+Use it instead of binning when the sampling times are sparse or scattered:
+every subject has its own times, there are no nominal times to bin on, or the
+design is so uneven that any set of bins puts few observations in some and
+many in others. When the design has nominal sampling times, binning on them is
+the simpler choice (see the [binning methods](Part3-deep-dive-binning.html)).
+
+The method is that of Jamsen KM, Patel K, Nieforth K, Kirkpatrick CMJ (2018),
+"A regression approach to visual predictive checks for population
+pharmacometric models", *CPT Pharmacometrics Syst Pharmacol* 7(10):678-686.
+`pmxvpc` follows it, with these differences:
+
+* Values below the limit of quantification are not imputed. With a prediction
+  correction they are left out of the fits; without one, the values in the
+  data are fitted and the percentiles at or below the LLOQ are not reported.
+* The percentage below the LLOQ is a smoothed local percentage over x (a
+  binomial GAM), not a cumulative one.
+* The smoothing of each curve is chosen by a grid search, so that the same
+  data give the same VPC on every machine.
+
+This vignette describes what is fitted, how the smoothing is chosen and what to
+do when it is not right, and how binless VPCs handle strata, prediction
+correction and censoring. The [Walkthrough](Part2-walkthrough.html) describes
+the other steps of a VPC.
+
+The examples use the bundled data. `obs_data` holds the observed data, 550
+observations in 50 subjects, and `sim_data` 100 simulated replicates of the
+same design.
+
+```{r data}
+obs <- obs_data[MDV == 0]
+sim <- sim_data[MDV == 0]
+obs$PRED <- sim[REP == 1, PRED]
+
+obs[, .(n = .N, subjects = uniqueN(ID), distinct.times = uniqueN(TIME), min = min(TIME), max = max(TIME))]
+```
+
+Every observation has its own time. Several examples use only the first 20
+replicates, to save time (`sim20`); they say so.
+
+```{r sim20}
+sim20 <- sim[REP <= 20]
+```
+
+# What is fitted
+
+For each percentile in `qpred` of `vpcstats()` (the 5th, 50th and 95th by
+default), `binless()` fits a quantile smoothing spline (`quantreg::rqss()`)
+to the observed data and to each simulated replicate. A quantile smoothing
+spline is a piecewise linear curve whose kinks are the places where the curve
+bends. The solution is exact: the solver of `rqss()` can stop near the
+solution, and `binless()` takes it to the exact one, or to the simplex solution
+(`quantreg::rq.fit.br()`) when that fails.
+
+The observed curve is that of the observed data. For each percentile, the
+simulated lower limit, median and upper limit at each x are the quantiles
+(by default 5%, 50% and 95%, `conf.level = 0.9`) of the replicate curves at that
+x. They are the `lo`, `md` and `hi` of `vpc$stats`, and `y` is the observed
+curve. This is a binless VPC with the defaults. It takes some time, and the
+warning is explained below.
+
+```{r default, warning = TRUE}
+t.default <- system.time({
+  vpc <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(sim, ysim = DV) %>%
+    binless() %>%
+    vpcstats()
+})
+
+vpcplot(vpc, show.points = TRUE)
+```
+
+`vpc$stats` has one row per percentile and distinct x, not one per bin. The
+smoothing parameter of each percentile, as log-lambda, is in `vpc$llam.qpred`.
+
+```{r default-stats}
+head(vpc$stats)
+vpc$llam.qpred
+```
+
+# The smoothing
+
+## Lambda
+
+The smoothing of a curve is set by its lambda, which multiplies the change of
+slope of the curve in the penalty that the spline minimises. Large lambda gives
+a straight line, small lambda a curve that follows the data. `binless()` works
+with log-lambda. This is the observed percentile curve with a few values of
+log-lambda, the same for the three percentiles, and 20 replicates.
+
+```{r lambda-grid}
+llams <- c(-4, -1, 1, 3)
+
+grid <- rbindlist(lapply(llams, function(l) {
+  v <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(sim20, ysim = DV) %>%
+    binless(optimize = FALSE, lambda = rep(l, 3)) %>%
+    vpcstats()
+  cbind(v$stats, llam = factor(l, levels = llams, labels = paste("log-lambda =", llams)))
+}))
+
+ggplot(grid, aes(x)) +
+  geom_point(data = obs, aes(TIME, DV), size = 0.6, alpha = 0.3) +
+  geom_ribbon(aes(ymin = lo, ymax = hi, group = qname), fill = "steelblue", alpha = 0.25) +
+  geom_line(aes(y = md, group = qname), colour = "steelblue", linetype = "dashed") +
+  geom_line(aes(y = y, group = qname)) +
+  facet_wrap(~llam) +
+  labs(x = "TIME", y = "DV")
+```
+
+The black lines are the observed percentiles and the blue bands and dashed
+lines the simulated ones. At -4 the curves bend with every observation. At 3
+the curves are close to straight lines and cannot follow the rise and the
+fall. The replicates are smoothed the same way as the observed data, so
+the observed curve and the bands are comparable at every setting. A VPC at
+either extreme is less informative, because a misfit in the shape of the
+profile is smoothed away at one end or buried in noise at the other.
+
+Lambda is in the units of x. The same smoothing needs a log-lambda larger by
+`log(60)` for x in minutes than for x in hours. This checks it on the observed
+curve (20 replicates):
+
+```{r lambda-units}
+fit_stats <- function(time.scale, llam) {
+  o <- copy(obs)[, TIME := TIME * time.scale]
+  observed(o, x = TIME, yobs = DV) %>%
+    simulated(copy(sim20)[, TIME := TIME * time.scale], ysim = DV) %>%
+    binless(optimize = FALSE, lambda = rep(llam, 3)) %>%
+    vpcstats()
+}
+
+hours <- fit_stats(1, 1)$stats
+minutes <- fit_stats(60, 1 + log(60))$stats
+all.equal(hours$y, minutes$y, tolerance = 1e-6)
+all.equal(hours$md, minutes$md, tolerance = 1e-6)
+```
+
+## How lambda is chosen
+
+By default (`optimize = TRUE`) `binless()` chooses log-lambda for each
+percentile, and each stratum, by minimising the Schwarz information criterion
+(SIC) of the fitted curve on the observed data. The SIC rewards a curve that is
+close to the data (low check loss) and penalises its flexibility, the
+effective number of parameters, which for a quantile smoothing spline is the
+number of kinks + 2. The choice made on the observed data is applied to every
+replicate (step 3 of Jamsen et al. 2018), so the observed and the simulated
+curves are smoothed the same way.
+
+The search follows these rules.
+
+* **A grid, not an optimiser.** The SIC is a step function of log-lambda, and a
+  local search stops at different places on different machines. `binless()`
+  evaluates the SIC on a grid of step 0.05 and takes the smallest log-lambda at
+  the minimum. The same data give the same VPC everywhere.
+* **Curves close to the data are not candidates.** The SIC falls without limit as
+  a curve passes through more of the observations. A fit with an effective
+  number of parameters above half the number of observations is never chosen.
+* **The interval is relative to the range of x.** The default interval for
+  log-lambda is `log(range of x) + c(-3, 4)`, for each stratum. As lambda is in
+  the units of x, this gives the same search for x in hours, minutes or days.
+  For these data it is
+
+```{r interval}
+log(diff(range(obs$TIME))) + c(-3, 4)
+```
+
+  about the `c(0, 7)` of earlier versions for x in hours over a day.
+
+`optimization.interval` sets another interval, in log-lambda and so in the
+units of x.
+
+## The warning at an end of the search
+
+The default fit above gave a warning that the SIC is smallest at an end of the
+search: the 95th percentile at the lower end. It means that the SIC would
+prefer a curve that is more flexible than the interval allows, and the search
+stops at the smoothest curve it may choose. This happens often for the 5th and
+95th percentiles (in 15 simulated and bundled data sets, for more than half of
+them) and sometimes for the median. There is no
+warning at the upper end when the curve there is already a straight line, nor
+at the lower end when it is as close to the data as any curve can be.
+
+The warning does not say that the fit is wrong; it says that the criterion
+wants more flexibility. What the SIC prefers beyond the end tends to follow
+noise. To judge, look at the curve. This is the SIC's choice on a wider
+interval, `log(range) + c(-10, 4)`. The search is on the observed data only, so
+the replicates do not matter, and 20 are enough to see what it chooses.
+
+```{r widen, warning = TRUE}
+r <- diff(range(obs$TIME))
+
+vpc.wide <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim20, ysim = DV) %>%
+  binless(optimization.interval = log(r) + c(-10, 4)) %>%
+  vpcstats()
+
+rbind(default = vpc$llam.qpred, widened = vpc.wide$llam.qpred)
+```
+
+Only the 95th percentile moves, from the end of the default interval to a
+value 4 units lower, and with no warning, as it is now inside the interval. The
+two observed curves, over the observations:
+
+```{r widen-plot}
+q95 <- rbind(
+  cbind(vpc$stats[qname == "q0.95"], curve = "default interval"),
+  cbind(vpc.wide$stats[qname == "q0.95"], curve = "widened interval")
+)
+
+ggplot(q95, aes(x, y, colour = curve)) +
+  geom_point(data = obs, aes(TIME, DV), size = 0.6, alpha = 0.3, colour = "grey30", inherit.aes = FALSE) +
+  geom_line() +
+  labs(x = "TIME", y = "DV", colour = "Observed 95th percentile")
+```
+
+The curve of the widened interval jumps from one observation to the next, and
+back, while that of the default interval follows the profile of the data. Here
+the extra flexibility follows noise, and the default curve is the one to keep.
+
+What to do with the warning, in the order to try:
+
+1. **Look at the curve.** Plot the curves with a few lambdas, as above.
+2. **Keep the default** when the curve at the end of the interval describes the
+   data. The warning stays, and is a reminder that the criterion would go
+   further.
+3. **Set `lambda`** (below) to the value that you judge right. Nothing is
+   searched, so there is no warning, and it is faster.
+4. **Widen `optimization.interval`**, and judge the curve that the SIC then
+   chooses, as above. If it follows the data keep it; if it follows the noise,
+   set `lambda`.
+
+How the outer percentiles are chosen is to be revisited in a later version.
+
+## Setting lambda yourself
+
+With `optimize = FALSE`, `lambda` is a vector of three, for the lower, the
+middle and the upper percentile of `qpred`, in ascending order. With a `lambda`
+given, nothing is searched, and `binless()` fits the observed data and the
+replicates only.
+
+```{r lambda-vector}
+t.fixed <- system.time({
+  vpc.fixed <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(sim, ysim = DV) %>%
+    binless(optimize = FALSE, lambda = c(1.2, 3, 0)) %>%
+    vpcstats()
+})
+
+vpcplot(vpc.fixed, show.points = TRUE)
+```
+
+`lambda` goes with `optimize = FALSE`, and `binless(optimize = FALSE)` without
+`lambda` is an error. With `optimize = TRUE` a `lambda` that is given is used
+as it is, and nothing is searched.
+
+# Stratification
+
+`stratify()` gives each stratum its own curves, and its own smoothing: with
+`optimize = TRUE`, one log-lambda per percentile and stratum, each searched
+over the interval of the stratum's own range of x. The result in
+`vpc$llam.qpred` is then a list per percentile with one value per stratum, so
+the search takes as many times as there are strata (below).
+
+With `optimize = FALSE`, `lambda` is either one vector of three, used for all
+strata, or a `data.frame` with one row per percentile and one column per
+stratum. A column is named as the stratum, as in `names(strat.split)` of the
+object after `stratify()`:
+
+```{r strata-names}
+o <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim20, ysim = DV) %>%
+  stratify(~GENDER)
+
+names(o$strat.split)
+```
+
+The level (`"F"`), or the variable and the level (`"GENDER_F"`), is accepted.
+With two stratification variables the levels are joined by a dot (`"F.Study
+A"`), or each level is prefixed by its variable (`"GENDER_F.STUDY_Study A"`).
+When two different strata would get the same joined name (`A = 1, B = 5.5` and
+`A = 1.5, B = 5` both give `"1.5.5"`), only the prefixed names are accepted.
+Columns are matched to strata by name, and every stratum needs one.
+
+```{r strata}
+user_lambda <- data.frame(GENDER_F = c(1.5, 3, 0), GENDER_M = c(1, 3, 0.5))
+
+vpc.strat <- o %>%
+  binless(optimize = FALSE, lambda = user_lambda) %>%
+  vpcstats()
+
+vpcplot(vpc.strat, show.points = TRUE)
+```
+
+# Prediction correction
+
+`predcorrect()` corrects each observed and simulated value with the prediction
+of the model, so that observations from different subjects can be compared when
+the predictions differ. A binned VPC uses the median prediction of the bin. A
+binless VPC has no bins and uses a LOESS fit of PRED over x:
+`DV * lpred / pred`, with `lpred` the LOESS fit and `pred` the PRED of the
+record (`DV + lpred - pred` on the log scale). On the normal scale, a record
+with `pred <= 0` gets a missing corrected value, and a warning says how many.
+
+The span of the LOESS fit is chosen by a grid search too: step 0.01 over 0.1
+to 0.9, by the corrected Akaike information criterion (AICc), among the spans
+for which the AICc is defined, that is, where the fit uses fewer than n - 2
+degrees of freedom (n the number of PRED values of the stratum). Beyond that
+the LOESS fit interpolates PRED, and the correction is none. A stratum with too
+few records or distinct x for any span is an error that names it. As with
+lambda, the choice is made on the observed data and applied to every replicate.
+The span that was used is in `vpc$span`.
+
+```{r pc-span}
+vpc.pc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim20, ysim = DV) %>%
+  predcorrect(pred = PRED) %>%
+  binless(optimize = FALSE, lambda = c(1, 3, 0)) %>%
+  vpcstats()
+
+vpc.pc$span
+
+vpcplot(vpc.pc, show.points = TRUE, ylab = "Prediction corrected DV")
+```
+
+With stratification, each stratum gets its own span:
+
+```{r pc-span-strata}
+vpc.pc.strat <- o %>%
+  predcorrect(pred = PRED) %>%
+  binless(optimize = FALSE, lambda = user_lambda) %>%
+  vpcstats()
+
+unlist(vpc.pc.strat$span)
+```
+
+To set the span, give `span`, between 0 and 1 (larger is smoother), one value
+for all strata or one per stratum in the order of `names(strat.split)`.
+`predcorrect()` must then come **before** `binless()`: `binless(span = )` on a
+VPC without a prediction correction is an error. Without `span`,
+`predcorrect()` can come before or after `binless()`. A `span` that cannot be
+fitted is an error naming the stratum, and one at which the fit interpolates
+PRED gives a warning.
+
+```{r pc-set-span}
+vpc.pc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim20, ysim = DV) %>%
+  predcorrect(pred = PRED) %>%
+  binless(optimize = FALSE, lambda = c(1, 3, 0), span = 0.3) %>%
+  vpcstats()
+
+vpc.pc$span
+```
+
+The prediction correction of a binless VPC is always the LOESS one. (The
+`loess.ypc` argument of `binless()` is deprecated: it is not needed, and gives
+a warning.) A reference correction (`refcorrect()`, `refcorrectCFB()`) cannot
+be used with `binless()`.
+
+# Censoring
+
+`censoring()` declares the values below (and above) the limits of
+quantification, as in a binned VPC. The examples use a single LLOQ of 10, high
+enough for the effect on the curves to show; 9% of the observations are below
+it, half of the observations after 10 hours.
+
+```{r lloq}
+obs[, LLOQ := 10]
+
+obs[, .(below.LLOQ = sum(DV < LLOQ), of = .N), by = .(after.10h = TIME > 10)]
+```
+
+## Without prediction correction
+
+Without a prediction correction the values in the data are fitted as they are,
+whatever they are for the censored records (the LLOQ, or a placeholder in the
+data), and the curves are blanked afterwards: no percentile, observed or
+simulated, is reported at or below the highest LLOQ at that x, as in PsN and in
+a binned VPC.
+
+```{r censoring}
+vpc.cens <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
+  binless(optimize = FALSE, lambda = c(1, 3, 0)) %>%
+  vpcstats()
+
+vpcplot(vpc.cens, show.points = TRUE)
+
+vpc.cens$stats[, .(
+  curve.ends.at = max(x[!is.na(y)]), last.x = max(x)
+), by = qname]
+```
+
+The 5th percentile curve stops where it reaches the LLOQ, at about 5 hours,
+and the median at about 14. The 95th percentile is above the LLOQ throughout.
+Below the limit the data say little about the percentile, so none is shown.
+
+## With prediction correction
+
+With a prediction correction, the censored values are left out of the fits,
+the observed and the simulated ones (a simulated value is censored when it is
+below the LLOQ of its record), as in `binning()` and PsN. Each fitted curve
+then runs from the first to the last x of the values that it was fitted to;
+before and after, it has no data and is missing. The percentiles of the
+replicates at an x are taken over the replicates whose curve reaches that x, and
+they are missing where fewer than 20 replicates do (all of them, when there are
+fewer than 20 replicates).
+
+```{r censoring-pc}
+vpc.cens.pc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
+  predcorrect(pred = PRED) %>%
+  binless(optimize = FALSE, lambda = c(1, 3, 0), span = 0.6) %>%
+  vpcstats()
+
+vpcplot(vpc.cens.pc, show.points = TRUE, ylab = "Prediction corrected DV")
+
+vpc.cens.pc$stats[, .(
+  curve.ends.at = max(x[!is.na(y)]), last.x = max(x)
+), by = qname]
+```
+
+Every curve ends at the same x, that of the last uncensored observation:
+
+```{r last-uncensored}
+obs[DV >= LLOQ, max(TIME)]
+```
+
+**Thin support.** Near the end of the curve few uncensored values remain. In
+these data 13 of the 25 observations after 12 hours are above the limit:
+
+```{r thin}
+obs[TIME > 12, .(uncensored = sum(DV >= LLOQ), of = .N)]
+```
+
+The curves rest on those values and continue straight through them. The
+observed 5th percentile here goes below zero, and the simulated interval at the
+end rests on the replicates that stay above the LLOQ longest, which tend to be
+those with high values: it is the interval of a selection, not of a typical
+replicate, and lies higher.
+
+```{r thin-values}
+vpc.cens.pc$stats[qname == "q0.05", min(y, na.rm = TRUE)]
+```
+
+There is no cut-off rule. The number of uncensored records at each x is not
+shown in the plot, so read the ends of the curves with the data in view.
+
+## The curve of values below the LLOQ
+
+With censoring, `vpc$pctblq` holds the percentage of values below the LLOQ as
+a function of x, from 0 to 100, as `binning()` reports it per bin: the observed
+percentage (`y`), and the median and the interval over the replicates (`md`,
+`lo`, `hi`). Each curve, the observed one and that of every replicate, is a
+binomial GAM (`mgcv::gam()`) of the indicator of a value below the LLOQ over x.
+The GAM has a cubic regression spline of up to 10 knots, with its smoothing
+parameter chosen by marginal likelihood for that curve, so `optimize` does not
+matter. The observed and the simulated curves are made the same way, so that
+the observed curve behaves like one more replicate when the model is right.
+
+```{r pctblq}
+ggplot(vpc.cens$pctblq, aes(x)) +
+  geom_ribbon(aes(ymin = lo, ymax = hi), fill = "red", alpha = 0.2) +
+  geom_line(aes(y = md), colour = "red") +
+  geom_line(aes(y = y)) +
+  labs(x = "TIME", y = "% BLQ")
+```
+
+A binless VPC has no curve for the percentage above the ULOQ, and no
+`pctalq`.
+
+## The ULOQ
+
+Without a prediction correction, `binless()` has no rule for the ULOQ, as it has
+for the LLOQ: the values above a declared ULOQ are fitted as they are, and a
+warning says so. With a prediction correction they are left out of the fits,
+like the values below the LLOQ.
+
+```{r uloq, warning = TRUE}
+invisible(
+  observed(obs, x = TIME, yobs = DV) %>%
+    simulated(sim20, ysim = DV) %>%
+    censoring(uloq = 150) %>%
+    binless(optimize = FALSE, lambda = c(1, 3, 0)) %>%
+    vpcstats()
+)
+```
+
+# Binless and binning
+
+The same data, binned on the nominal times and binless:
+
+```{r vs-binning}
+vpc.bin <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  binning(bin = NTIME) %>%
+  vpcstats()
+
+ylim <- coord_cartesian(ylim = c(0, 260))
+vpcplot(vpc.bin, show.points = TRUE) + ylim + ggtitle("Binning on NTIME")
+vpcplot(vpc, show.points = TRUE) + ylim + ggtitle("Binless, default")
+```
+
+Both show the same picture: a peak after about two hours and a slow fall, with
+the observed percentiles inside the simulated bands. The binned VPC shows each
+percentile at one point per bin, at the median time of the observations in it,
+and joins them. It averages over the times of the observations in a bin. The
+binless VPC draws the percentile at every observed time and shows the shape in
+between. The price is the smoothing: the binless curve depends on lambda,
+the binned one on the bins. Where the two disagree, look at the smoothing
+first, as in [The smoothing](#the-smoothing).
+
+# Runtime
+
+The time is spent in two places: the search for lambda on the observed data,
+and the fits of the replicates. The search runs once per percentile (and
+stratum), the fits of the replicates for every replicate and percentile.
+
+```{r runtime}
+c(
+  default = unname(t.default["elapsed"]),
+  `lambda given` = unname(t.fixed["elapsed"])
+)
+```
+
+This is in seconds, for the default fit with 100 replicates and for the same
+with a `lambda` given. The search takes about as long as the fits of the
+replicates. With `stratify(~GENDER)` the default fit searches in each stratum
+and took 25 seconds when this was written on the same machine (not run here).
+The times depend on the machine. To speed up:
+
+* **Give `lambda`** once you know it. Nothing is searched, and the fit of the
+  replicates remains.
+* **Use fewer replicates** while you explore. The search does not use them, and
+  the fits of the replicates take time in proportion to their number.
+* **Avoid searching in every stratum** when the strata can share their smoothing:
+  one vector `lambda` serves all strata.
+
+# Categorical VPCs
+
+A categorical binless VPC fits a binomial GAM (`mgcv::gam(family = "binomial")`)
+to the indicator of each category over x, for the observed data and each
+replicate, with a smooth `s(x, k = 3)`. The
+smoothing parameter `sp` of each category (and stratum) is chosen by AIC over
+`optimization.interval` (by default `c(0, 7)`), or given as a list with `sp`
+and `optimize = FALSE`. The data are those of the categorical VPC of the
+[Walkthrough](Part2-walkthrough.html): a three-category outcome (`zlencat`)
+against age in months.
+
+```{r categorical}
+vpc.cat <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
+  simulated(sim_cat_data, ysim = DV) %>%
+  binless() %>%
+  vpcstats(vpc.type = "categorical", quantile.type = 6)
+
+vpcplot(vpc.cat, facet = TRUE, legend.position = "bottom", xlab = "Age (months)")
+```
+
+With `optimize = FALSE`, give `sp`: a list with one smoothing parameter per
+category, in ascending order of the category. With stratification there is
+one element per combination of stratum and category, in ascending order, the
+category varying fastest. With more than one stratification variable, the
+variable named first varies slowest. The names of the list are not used; only
+its order matters.
+
+```{r categorical-sp}
+unique_levels <- sort(unique(obs_cat_data$zlencat))
+unique_strata <- sort(unique(obs_cat_data$Country_ID_code))
+
+# Country 1: categories 0, 1, 2; country 2: ...; country 3: ...
+user_sp <- as.list(rep(c(100, 3, 4), times = length(unique_strata)))
+names(user_sp) <- paste0(
+  "Country", rep(unique_strata, each = length(unique_levels)),
+  "_prop", rep(unique_levels, times = length(unique_strata))
+)
+
+vpc.cat.sp <- observed(obs_cat_data, x = agemonths, yobs = zlencat) %>%
+  simulated(sim_cat_data, ysim = DV) %>%
+  stratify(~Country_ID_code) %>%
+  binless(optimize = FALSE, sp = user_sp) %>%
+  vpcstats(vpc.type = "categorical", quantile.type = 6)
+
+vpcplot(vpc.cat.sp, facet = TRUE, xlab = "Age (months)")
+```
+
+Prediction correction, censoring and the search over lambda of this vignette
+are for continuous VPCs.
+
+# How to use it
+
+1. **Start with the defaults** and read the warning. A warning at an end of the
+   interval is a prompt to look at the curve, not an error.
+2. **Plot the curves with a few lambdas** to see what the smoothing does to
+   the percentiles, and decide whether the curve that was chosen follows the
+   profile or the noise, especially the 5th and 95th percentiles.
+3. **Fix `lambda`** once chosen, for speed and for the same VPC on every
+   run, or widen `optimization.interval` and judge the curve.
+4. **Read the ends.** With censoring and prediction correction the curves rest on
+   few values at the ends, and without prediction correction they stop at the LLOQ.
+5. **Compare with a binned VPC** of the same data when the sampling times allow
+   one.

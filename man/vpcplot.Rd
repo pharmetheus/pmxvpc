@@ -26,7 +26,7 @@ vpcplot(x, ...)
   lty.obs.stat = c("dashed", "solid", "dashed"),
   color.sim.stat = c("lightgrey", "#F4ADAD", "lightgrey"),
   alpha.sim.stat = 0.4,
-  size.sim.stat = 0.5,
+  size.sim.stat = NULL,
   xlab = NA,
   ylab = NA,
   legend.position = "top",
@@ -43,29 +43,37 @@ vpcplot(x, ...)
 \arguments{
 \item{x}{A VPC object.}
 
-\item{...}{is the additional optional arguments compatible with
-\code{\link{add_stamp}}}
+\item{...}{additional arguments passed to \code{\link{add_stamp}}. Only
+allowed when \code{add.stamp} is \strong{TRUE}; otherwise an unknown or
+misspelt named argument is an error.}
 
 \item{show.boundaries}{If \code{TRUE} the bin boundary be displayed, default
-is \strong{TRUE}}
+is \strong{TRUE}. Only applicable for continuous vpc; ignored for
+categorical vpc.}
 
-\item{show.stats}{If \code{TRUE} the VPC stats are displayed.}
+\item{show.stats}{If \code{TRUE} the VPC stats are displayed. Only
+applicable for continuous vpc; categorical plots always show the
+statistics.}
 
 \item{only.median}{If \code{TRUE} only the median data are shown for
-continuous VPC. Default is \strong{FALSE}}
+continuous VPC. Default is \strong{FALSE}. Ignored for
+categorical vpc.}
 
 \item{only.outer.pcnl}{If \code{TRUE} only the outer percentile data are
-shown for continuous VPC. Default is \strong{FALSE}}
+shown for continuous VPC. Default is \strong{FALSE}. Ignored for
+categorical vpc.}
 
 \item{cat.levels}{The numeric vector representing the category levels of the
 dependent variable. Only applicable for categorical vpc. If a subset of the
 categories present in the original data is provided, only those categories
-present in \code{cat.levels} will be used for plotting.}
+present in \code{cat.levels} will be used for plotting. If
+\code{cat.labels} is not given, the labels default to the levels.}
 
 \item{cat.labels}{The factor labels of the categories of the dependent
 variable that will be used for plotting. This option must be used along
 with \code{cat.levels} and the length of this argument must be the same as
-the length of \code{cat.levels}. The order of values in \code{cat.labels}
+the length of \code{cat.levels}. Defaults to the values of
+\code{cat.levels}. The order of values in \code{cat.labels}
 should correspond to the order of the values in \code{cat.levels}. Only
 applicable for categorical vpc}
 
@@ -86,23 +94,23 @@ of the values in \code{cat.labels}. Only applicable for categorical vpc
 with \code{facet = FALSE}}
 
 \item{cat.obs.color}{is the color of the median observed data for
-categorical vpc with \code{facet = FALSE}. Default is \strong{"red"}}
+categorical vpc with \code{facet = FALSE}. Default is \strong{"#F4ADAD"}}
 
 \item{cat.fct.obs.color}{is the color of the median observed data for
-categorical vpc with \code{facet = TRUE}. Default is \strong{"red"}}
+categorical vpc with \code{facet = TRUE}. Default is \strong{"#F4ADAD"}}
 
 \item{cat.fct.sim.color}{is the color of the median simulated data and
 associated confidence interval for categorical vpc with \code{facet =
-TRUE}. Default is \strong{"cadetblue"}}
+TRUE}. Default is \strong{"lightgrey"}}
 
 \item{show.points}{If \code{TRUE} the observed data points are plotted,
-default is \strong{FALSE}}
+default is \strong{FALSE}. Only applicable for continuous vpc.}
 
 \item{color.points}{Color for the observed data points. Default is
-\strong{"cadetblue"}}
+\strong{"black"}}
 
 \item{color.obs.stat}{Color for the percentiles of the observed data for
-continuous vpc. Default is \strong{"red"}}
+continuous vpc. Default is \strong{"black"}}
 
 \item{lty.obs.stat}{A character vector of linetypes for the percentiles, from
 low to high of the observed data for continuous vpc. Default is
@@ -110,10 +118,15 @@ low to high of the observed data for continuous vpc. Default is
 
 \item{color.sim.stat}{A character vector of colors for the percentiles and
 the confidence intervals, from low to high of the simulated data for
-continuous vpc. Default is \strong{c("cadetblue", "red", "cadetblue")}}
+continuous vpc. Default is \strong{c("lightgrey", "#F4ADAD", "lightgrey")}}
 
-\item{size.sim.stat}{A number inidicating the size of the lines for percentiles
-and confidence intervals. Default is \strong{0.5}.}
+\item{alpha.sim.stat}{A number between 0 and 1 giving the transparency of
+the shaded confidence intervals for the simulated percentiles. Default is
+\strong{0.4}.}
+
+\item{size.sim.stat}{A number giving the width of the percentile lines in a
+continuous vpc. Default \code{NULL} uses \strong{0.5} for binning and
+\strong{0.25} for binless.}
 
 \item{xlab}{A character label for the x-axis. To remove x-axis label set
 \code{xlab = NULL}}
@@ -137,7 +150,7 @@ default is \strong{FALSE}}
 
 \item{logy}{if \code{TRUE} the y-axis is on a logarithmic scale, otherwise on
 a linear scale. This option is available only for continuous vpc. Default
-is \strong{FALSE}.}
+is \strong{FALSE}. Ignored for categorical vpc.}
 
 \item{smooth}{if \code{TRUE} the plotting is performed using smooth by
 connecting bin midpoints. If \code{FALSE} shows bins as rectangular boxes.
@@ -163,6 +176,22 @@ Plot a VPC object.
 }
 \details{
 Use ggplot2 graphics to plot and customize the appearance of VPC
+}
+\examples{
+require(magrittr)
+
+obs <- obs_data[MDV == 0]
+sim <- sim_data[MDV == 0]
+
+vpc <- observed(obs, x = TIME, yobs = DV) \%>\%
+  simulated(sim, ysim = DV) \%>\%
+  binning(bin = NTIME) \%>\%
+  vpcstats()
+
+vpcplot(vpc)
+
+# Log y-axis, observed points
+vpcplot(vpc, logy = TRUE, show.points = TRUE, xlab = "Time (h)")
 }
 \seealso{
 \code{ggplot}

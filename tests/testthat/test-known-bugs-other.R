@@ -1,0 +1,194 @@
+testthat::local_edition(3)
+
+# Known bugs C6, C11 and C12. Unlike B1-B5 these are property tests: they need
+# no hand calculation because they assert a property the result must have,
+# whatever the numbers turn out to be.
+
+# Bundled observed data (observations only) with a PRED column, and the first
+# `nrep` replicates of the bundled simulated data.
+kb_obs <- function() {
+  obs <- data.table::copy(pmxvpc::obs_data)[MDV == 0]
+  obs$PRED <- pmxvpc::sim_data[MDV == 0 & REP == 1, PRED]
+  obs
+}
+
+kb_sim <- function(nrep = 5) {
+  data.table::copy(pmxvpc::sim_data)[MDV == 0 & REP <= nrep]
+}
+
+test_that("known bug C6: binless() chooses the smoothing parameter at the minimum of the criterion", {
+  # vpcstats() picks log-lambda per percentile on the AIC-type criterion of
+  # the quantile smoothing spline. That criterion is a jagged step function
+  # of log-lambda, so optimize() alone (before the fix) stopped at a local
+  # point and the choice differed between machines. Whatever the search
+  # does, the chosen value must not be beaten by any point of the grid it
+  # documents (step 0.05 over log(range of x) + c(-3, 4), from the top down
+  # to the first unusable fit; llam_search_min()).
+  obs <- kb_obs()
+  vpc <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(kb_sim(), ysim = DV) %>%
+    binless()
+  vpc <- suppressWarnings(vpcstats(vpc))
+  chosen <- vpc$llam.qpred
+  expect_named(chosen, c("q0.05", "q0.5", "q0.95"))
+
+  # The criterion as binlessaugment() computes it, on the observed data
+  # (x = TIME, y = DV): the search is tested here, the criterion (the SIC of
+  # the exact fit) in test-binless-exact.R.
+  criterion <- function(llam, tau) {
+    pmxvpc:::.llamCriterion(llam, tau, obs$TIME, obs$DV)
+  }
+  taus <- c(q0.05 = 0.05, q0.5 = 0.5, q0.95 = 0.95)
+
+  # excess = criterion at the chosen value minus the grid minimum (<= 0 when
+  # the chosen value is at least as good as every grid point).
+  excess <- vapply(names(taus), function(nm) {
+    criterion(chosen[[nm]], taus[[nm]]) -
+      llam_search_min(function(l) criterion(l, taus[[nm]]), obs$TIME)
+  }, numeric(1))
+
+  # One assertion on the worst percentile: which percentiles missed their
+  # minimum depended on the machine (that was the bug), so a per-percentile
+  # check passed by chance on some machines. On CI (30 Sep 2026) one of the
+  # three landed on the minimum.
+  expect_lte(
+    max(excess), 1e-6,
+    label = paste0(
+      "largest excess criterion (",
+      paste(names(excess), signif(excess, 4), sep = " = ", collapse = ", "),
+      ")"
+    )
+  )
+})
+
+test_that("known bug C11: vpcstats() leaves the sim data of a BLQ-censored pcVPC unchanged", {
+  obs <- kb_obs()
+  sim <- kb_sim()
+  obs$LLOQ <- 10
+  sim$LLOQ <- 10
+  vpc <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(sim, ysim = DV) %>%
+    censoring(blq = DV < LLOQ, lloq = LLOQ) %>%
+    binning(bin = NTIME) %>%
+    predcorrect(pred = PRED)
+  before <- lapply(vpc[c("obs", "sim")], data.table::copy)
+
+  res <- suppressWarnings(vpcstats(vpc))
+  expect_s3_class(res, "tidyvpcobj")
+
+  # Guards C11: the observed data is not touched.
+  expect_named(vpc$obs, names(before$obs))
+  expect_equal(vpc$obs, before$obs)
+
+  # vpcstats() adds a `blq` column to the caller's sim data by reference.
+  expect_named(vpc$sim, names(before$sim))
+  expect_equal(vpc$sim, before$sim)
+})
+
+test_that("known bug C11: vpcstats() leaves the sim data of a binless LOESS pcVPC unchanged", {
+  obs <- kb_obs()
+  vpc <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(kb_sim(), ysim = DV) %>%
+    predcorrect(pred = PRED) %>%
+    binless()
+  before <- lapply(vpc[c("obs", "sim")], data.table::copy)
+
+  res <- suppressWarnings(vpcstats(vpc))
+  expect_s3_class(res, "tidyvpcobj")
+
+  # The binless LOESS correction adds l.ypc to the sim data it works on,
+  # which must be vpcstats()'s own copy.
+  expect_named(vpc$sim, names(before$sim))
+})
+
+test_that("known bug C12: a stratified continuous vpcplot(facet = TRUE) builds with a panel column per stratum", {
+  vpc <- observed(kb_obs(), x = TIME, yobs = DV) %>%
+    simulated(kb_sim(), ysim = DV) %>%
+    stratify(~GENDER) %>%
+    binning(bin = NTIME) %>%
+    vpcstats()
+  p <- suppressWarnings(vpcplot(vpc, facet = TRUE)) # ggplot2 "size" deprecation
+
+  # Guards C12: the plot builds, which needs the strata names as variables
+  # in facet_grid() rather than as quoted constants.
+  expect_no_error(ggplot2::ggplot_build(p))
+
+  # The facet grid is one row per percentile and one column per stratum level
+  # (3 x 2 panels). Kept separate so that a failing build gives a failed
+  # expectation with the error message rather than aborting the test.
+  built <- tryCatch(ggplot2::ggplot_build(p), error = function(e) e)
+  panel_strata <- if (inherits(built, "error")) {
+    conditionMessage(built)
+  } else {
+    sort(unique(as.character(built$layout$layout$GENDER)))
+  }
+  expect_equal(panel_strata, c("F", "M"))
+})
+
+test_that("known bug C13: user lambda works for any stratification, matched by stratum", {
+  # Before the fix, binlessfit() counted strata from the first
+  # stratification variable only (2 for ~ GENDER + STUDY, which has 4
+  # strata), so user lambda errored; and getllam() assigned lambda columns
+  # by sorted position, not by stratum.
+  # Correct behaviour: each stratum is fitted with its own lambda, so its
+  # statistics equal an unstratified VPC of that stratum's data with the
+  # same lambda. Columns here are named as names(o$strat.split) and given in
+  # reverse order; if the fix settles on another naming scheme, adjust the
+  # names, not the check.
+  obs <- data.table::copy(pmxvpc::obs_data)[MDV == 0]
+  sim <- data.table::copy(pmxvpc::sim_data)[MDV == 0 & REP <= 5]
+  sim$GENDER <- rep(obs$GENDER, 5)
+  sim$STUDY <- rep(obs$STUDY, 5)
+  cols <- c("x", "qname", "y", "lo", "md", "hi")
+  alone <- function(keep, lambda) {
+    s <- suppressWarnings(
+      observed(obs[keep], x = TIME, yobs = DV) %>%
+        simulated(sim[rep(keep, 5)], ysim = DV) %>%
+        binless(optimize = FALSE, lambda = lambda) %>%
+        vpcstats()
+    )$stats
+    data.table::setorder(s[, cols, with = FALSE], qname, x)[]
+  }
+  within_stratum <- function(stats, keep) {
+    s <- stats[keep, cols, with = FALSE]
+    data.table::setorder(s, qname, x)[]
+  }
+
+  # Control: one stratification variable.
+  v1 <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(sim, ysim = DV) %>%
+    stratify(~GENDER)
+  lam1 <- data.frame(F = c(1, 3, 4), M = c(3, 5, 2))
+  s1 <- suppressWarnings(
+    binless(v1, optimize = FALSE, lambda = lam1) %>% vpcstats()
+  )$stats
+  expect_equal(
+    within_stratum(s1, s1$GENDER == "F"), alone(obs$GENDER == "F", lam1$F),
+    tolerance = 1e-10, ignore_attr = TRUE
+  )
+
+  # Two stratification variables.
+  v2 <- observed(obs, x = TIME, yobs = DV) %>%
+    simulated(sim, ysim = DV) %>%
+    stratify(~ GENDER + STUDY)
+  strata <- names(v2$strat.split)
+  lam2 <- data.frame(
+    setNames(lapply(seq_along(strata), function(k) c(1, 2, 3) + k / 4), strata),
+    check.names = FALSE
+  )[rev(strata)]
+  res <- tryCatch(
+    suppressWarnings(binless(v2, optimize = FALSE, lambda = lam2) %>% vpcstats()),
+    error = function(e) e
+  )
+  expect_false(inherits(res, "error"), label = "stratified binless with user lambda errors")
+  matches <- !inherits(res, "error") && all(vapply(strata, function(st) {
+    key <- v2$strat.split[[st]][1, c("GENDER", "STUDY")]
+    keep_s <- res$stats$GENDER == key$GENDER & res$stats$STUDY == key$STUDY
+    keep_o <- obs$GENDER == key$GENDER & obs$STUDY == key$STUDY
+    isTRUE(all.equal(
+      within_stratum(res$stats, keep_s), alone(keep_o, lam2[[st]]),
+      tolerance = 1e-10, check.attributes = FALSE
+    ))
+  }, logical(1)))
+  expect_true(matches, label = "every stratum fitted with its own lambda")
+})

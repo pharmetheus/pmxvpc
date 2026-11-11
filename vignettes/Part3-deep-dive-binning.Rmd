@@ -1,0 +1,577 @@
+---
+title: "3. Deep dive: binning methods"
+output:
+  rmarkdown::html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 2
+    theme: default
+vignette: >
+  %\VignetteIndexEntry{3. Deep dive: binning methods}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+# bclust and dpih need e1071 and KernSmooth; without them those methods are
+# left out of the comparison.
+have_bclust <- requireNamespace("e1071", quietly = TRUE)
+have_dpih <- requireNamespace("KernSmooth", quietly = TRUE)
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  warning = FALSE,
+  message = FALSE,
+  fig.width = 10,
+  fig.height = 6.5
+)
+options(datatable.print.nrows = 20)
+```
+
+```{r setup}
+suppressPackageStartupMessages({
+  library(pmxvpc)
+  library(magrittr)
+  library(data.table)
+  library(ggplot2)
+})
+theme_set(theme_bw(base_size = 12))
+```
+
+# Introduction
+
+A binned VPC groups the observations on the x-variable, usually time, and
+compares the percentiles of the observed data in each bin with the percentiles
+of the simulated data in the same bin. The bins decide what is compared, so
+they decide what the VPC can show.
+
+* **Too few bins** average over a wide range of x. A concentration that rises and
+  falls inside one bin is summarised by one flat percentile line, and a model
+  misfit in the shape of the curve disappears.
+* **Too many bins** leave a handful of observations in each bin. The observed
+  percentiles are then noisy, and the 5th and 95th percentiles of a bin with
+  fewer than about 20 observations are hardly defined.
+* **Bins with unequal sizes** make some percentiles reliable and others not, so a
+  point outside the simulated interval means something different in each bin.
+* **Bins that span different sampling times** mix observations that the model
+  predicts to be different. This matters most when the sampling times differ
+  between subjects and a bin covers a steep part of the curve.
+
+`pmxvpc` has its own binning methods, all reached through `binning()`. This
+vignette describes each of them, the rules they follow, how to bin
+stratified data and how to inspect the result. The [Walkthrough](Part2-walkthrough.html)
+shows how `binning()` fits in a VPC.
+
+The examples use the bundled data. `obs_data` holds the observed data and
+`sim_data` 100 simulated replicates of the same design.
+
+```{r data}
+obs <- obs_data[MDV == 0]
+sim <- sim_data[MDV == 0]
+
+obs[, .(n = .N, subjects = uniqueN(ID), min = min(TIME), max = max(TIME))]
+```
+
+`NTIME` is the nominal time; the actual sampling times in `TIME` vary around it.
+
+```{r ntime-vs-time}
+obs[, .(n = .N, min.TIME = min(TIME), max.TIME = max(TIME)), by = NTIME]
+```
+
+A helper that builds the VPC object up to the binning, used throughout:
+
+```{r helper}
+vpc_binned <- function(data = obs, simdata = sim, ...) {
+  observed(data, x = TIME, yobs = DV) %>%
+    simulated(simdata, ysim = DV) %>%
+    binning(...)
+}
+```
+
+# The binning methods
+
+`binning()` has one argument for the method, `bin`. Its value is one of the
+following.
+
+| `bin =` | Bins | Also needs |
+| --- | --- | --- |
+| a variable or an expression, e.g. `NTIME` | one bin per value | |
+| `"ntile"` | about the same number of observations in each | `nbins` |
+| `"eqcut"` | about the same number of observations in each, cut at quantiles of x | `nbins` |
+| `"pam"` | clusters of nearby x values, each around a medoid (see below) | `nbins` |
+| `"kmeans"`, `"hclust"`, `"bclust"`, `"jenks"`, `"fisher"` | clusters of nearby x values | `nbins` (optional) |
+| `"equal"`, `"quantile"`, `"pretty"`, `"sd"`, `"dpih"` | intervals by a rule | `nbins` (optional) |
+| `"fixed"` | your own limits, through `classInt` | `fixedBreaks` |
+| `"breaks"` | your own limits | `breaks` |
+| `"centers"` | around your own centres | `centers` |
+| a function | whatever the function returns | |
+
+The methods from `"kmeans"` to `"dpih"` and `"fixed"` come from
+`classInt::classIntervals()`, and `nbins` is its `n`. Without `nbins` it uses its
+own default, which depends on the method and the data (11 bins for most of them
+here). All the others are `pmxvpc`'s own.
+
+## Nominal time
+
+When the design has nominal sampling times, bin on them. The value of the
+variable is the bin: observations with the same nominal time form one bin, even
+if the actual times differ. A VPC binned on nominal time is the standard choice
+when it is available.
+
+```{r bin-ntime}
+vpc <- vpc_binned(bin = NTIME)
+bininfo(vpc)[, .(bin, nobs, xmin, xmax, xmedian)]
+```
+
+The bins overlap in `TIME` (the bin `3` starts before the bin `2.5` ends)
+because the actual times vary. Any expression of the data works as well, such as
+`bin = round(TIME)` or, for the categorical data below, `bin = round(agemonths, 0)`.
+
+By default the bin is plotted at the median of its `TIME` values. To plot it at
+the nominal time, use `xbin = NTIME` (see [xbin](#xbin)).
+
+## Equal numbers of observations: `"ntile"` and `"eqcut"`
+
+Both make bins of (nearly) the same size. They differ in how.
+
+* `"ntile"` ranks the observations and splits the ranks into `nbins` groups, as
+  `dplyr::ntile()` does, except that observations with the same x always stay
+  together.
+* `"eqcut"` cuts at the quantiles of x, as `table1::eqcut()` does. The argument
+  `quantile.type` selects the quantile algorithm (default 7).
+
+```{r bin-ntile}
+bininfo(vpc_binned(bin = "ntile", nbins = 7))[, .(bin, nobs, xmin, xmax)]
+bininfo(vpc_binned(bin = "eqcut", nbins = 7))[, .(bin, nobs, xmin, xmax)]
+```
+
+The two give almost the same bins here: the sizes differ by one observation and
+the edges move by one data point. Use `"ntile"` for ties that must not be split
+and `"eqcut"` when you want to pick the quantile type.
+
+Equal sizes put the bin limits where the data are dense. Here that means many
+narrow bins early, around the peak, and a few wide ones late.
+
+## Clusters: `"pam"`, `"kmeans"`, `"jenks"` and the other `classInt` methods
+
+These methods look for groups of nearby x values. The bins have unequal sizes,
+and the limits fall in the gaps of the data. They are a good fit when the
+sampling times are in clusters of different tightness that no nominal time
+describes.
+
+* `"pam"` (partitioning around medoids, from the `cluster` package) is the
+  clustering method of `pmxvpc` itself. A medoid is an observed x value that
+  stands for its cluster: the one with the smallest total distance to the
+  other x values in the cluster. `"pam"` finds `nbins` medoids and puts each
+  observation in the bin of the nearest one, so a bin collects the x values
+  around a typical sampling time. Unlike the centres of `"kmeans"`, the
+  medoids are always times at which there are observations. It is
+  deterministic.
+* `"kmeans"` is similar to the `auto` binning of PsN. Its result depends on the
+  random starting centres, so call `set.seed()` first to repeat a VPC.
+  `iter.max` and the other arguments of `kmeans()` can be given to `binning()`.
+* `"jenks"` (natural breaks) and `"fisher"` minimise the within-bin variance
+  exactly. They are deterministic and, here, give the same bins.
+* `"hclust"` and `"bclust"` cluster hierarchically; `"bclust"` (from `e1071`)
+  is random.
+
+## Intervals by a rule: `"equal"`, `"quantile"`, `"pretty"`, `"sd"`, `"dpih"`
+
+* `"equal"` splits the x range into `nbins` intervals of the same width. With
+  data that crowd near the start, this leaves a few bins with most of the data
+  and some with almost none.
+* `"quantile"` cuts at quantiles, like `"eqcut"`; its `type` argument is the
+  quantile type.
+* `"pretty"` makes round limits and treats `nbins` as a hint: the number of bins
+  it returns can be different (8 here for `nbins = 6`).
+* `"sd"` cuts at multiples of the standard deviation around the mean, so the
+  bins of the tails are small.
+* `"dpih"` chooses the bin width from the data (the direct plug-in method of
+  `KernSmooth`) and ignores `nbins`. On these data it returns 23 bins, many
+  with fewer than ten observations, which is too many for a VPC.
+
+## Your own limits: `"breaks"`, `"centers"` and a function
+
+`"breaks"` takes the limits of the bins, `"centers"` the centres. With
+`"centers"` each observation goes to the nearest centre.
+
+```{r bin-breaks}
+bininfo(vpc_binned(bin = "breaks", breaks = c(1, 5, 7, 9, 10)))[
+  , .(bin, nobs, xmin, xmax)
+]
+bininfo(vpc_binned(bin = "centers", centers = c(0.5, 2, 6, 12)))[
+  , .(bin, nobs, xmin, xmax)
+]
+```
+
+Note the first bin of the breaks: values below the first break form a bin of
+their own, here `[0.158,1)`, which is not what you might expect (see
+[The rules](#the-rules)). Include the minimum of x as the first break to avoid
+it.
+
+`"fixed"` is `"breaks"` through `classInt`, with the argument `fixedBreaks`.
+
+A function of one numeric vector, which returns one bin per value, is also
+accepted. It receives the x values of each stratum when the data are stratified.
+Further named arguments of `binning()` are passed to it.
+
+```{r bin-function}
+bininfo(vpc_binned(bin = function(x) cut(x, c(0, 2, 6, 20))))[
+  , .(bin, nobs, xmin, xmax)
+]
+```
+
+## All methods side by side
+
+The next figure shows where each method puts the bin limits on the observed
+data, for 6 bins where the method takes a number. The red lines are halfway
+between the last observation of one bin and the first of the next. The
+table below the figure gives the number of bins and their sizes.
+
+```{r compare-methods, fig.height = 11}
+set.seed(2024)
+methods <- list(
+  list("NTIME", bin = quote(NTIME)),
+  list("ntile", bin = "ntile", nbins = 6),
+  list("eqcut", bin = "eqcut", nbins = 6),
+  list("pam", bin = "pam", nbins = 6),
+  list("kmeans", bin = "kmeans", nbins = 6),
+  list("jenks", bin = "jenks", nbins = 6),
+  list("fisher", bin = "fisher", nbins = 6),
+  list("hclust", bin = "hclust", nbins = 6),
+  list("equal", bin = "equal", nbins = 6),
+  list("quantile", bin = "quantile", nbins = 6),
+  list("pretty", bin = "pretty", nbins = 6),
+  list("sd", bin = "sd", nbins = 6)
+)
+if (have_bclust) methods <- c(methods, list(list("bclust", bin = "bclust", nbins = 6)))
+if (have_dpih) methods <- c(methods, list(list("dpih", bin = "dpih")))
+
+bi <- rbindlist(lapply(methods, function(m) {
+  args <- m[-1]
+  # bclust prints its progress
+  utils::capture.output(o <- do.call(vpc_binned, args))
+  bininfo(o)[, method := m[[1]]]
+}))
+bi[, method := factor(method, levels = vapply(methods, `[[`, "", 1))]
+
+limits <- bi[, .(x = sort(unique(c(xleft, xright)))), by = method]
+
+ggplot(obs, aes(x = TIME, y = DV)) +
+  geom_point(alpha = 0.25, size = 0.8) +
+  geom_vline(data = limits, aes(xintercept = x), colour = "red", linewidth = 0.3) +
+  facet_wrap(~method, ncol = 3) +
+  labs(x = "Time", y = "DV")
+```
+
+```{r compare-table}
+bi[, .(bins = .N, smallest = min(nobs), largest = max(nobs)), by = method]
+```
+
+What the comparison shows:
+
+* `"ntile"`, `"eqcut"` and `"quantile"` give bins of the same size. `"ntile"` and
+  `"eqcut"` make the same bins here.
+* `"pam"`, `"kmeans"`, `"jenks"`, `"fisher"` and `"hclust"` put their limits in
+  the gaps of the data. Their bins vary in size, and the early bins hold more
+  observations than the late ones.
+* `"equal"` and `"sd"` leave a few observations in the outer bins.
+  Look at the smallest bin before you use them.
+* `"pretty"` returned more than 6 bins, and `"dpih"` many more; neither
+  respects `nbins`.
+* `"NTIME"` gives one bin per sampling occasion (11), all of the same size,
+  because every occasion has the same number of observations in this design.
+
+# The VPCs
+
+## Too few, about right, too many
+
+The same data binned with 3, 8 and 40 bins of equal size.
+
+```{r nbins-vpc, fig.show = "hold", out.width = "49%", fig.width = 6, fig.height = 4.5}
+plot_binned <- function(title, ...) {
+  vpc_binned(...) %>%
+    vpcstats() %>%
+    vpcplot(xlab = "Time", ylab = "DV", legend.position = "none") +
+    ggtitle(title)
+}
+
+plot_binned("ntile, 3 bins", bin = "ntile", nbins = 3)
+plot_binned("ntile, 8 bins", bin = "ntile", nbins = 8)
+plot_binned("ntile, 40 bins", bin = "ntile", nbins = 40)
+```
+
+With 3 bins the shape of the curve is lost. With 40 bins, of about 14
+observations each, the observed percentiles jump from bin to bin
+and the simulated intervals are wide.
+
+## Contrasting choices
+
+Four ways to bin the same data: on nominal time (plotted at the nominal time),
+8 bins of equal size, 6 `"pam"` clusters, and 6 intervals of equal width.
+
+```{r contrast-vpc, fig.show = "hold", out.width = "49%", fig.width = 6, fig.height = 4.5}
+set.seed(1)
+plot_binned("NTIME, plotted at NTIME", bin = NTIME, xbin = NTIME)
+plot_binned("ntile, 8 bins", bin = "ntile", nbins = 8)
+plot_binned("pam, 6 bins", bin = "pam", nbins = 6)
+plot_binned("equal, 6 bins", bin = "equal", nbins = 6)
+```
+
+The nominal-time and `"ntile"` VPCs follow the rise and fall of the median.
+`"pam"` follows the same shape with fewer bins, which suits these data because
+the sampling times form clusters. `"equal"` has one bin from time 0 to
+2.8 that holds 306 of the 550 observations: the early rise and the peak fall
+inside it and are averaged away, while the last bins hold 28, 44 and 5
+observations.
+
+## A categorical VPC
+
+A categorical VPC bins in the same way. In `obs_cat_data` the age in months is
+continuous, but the children were seen at visits about 3 months apart. Rounding
+the age recovers the visits, which no method that only looks at the number of
+observations does.
+
+```{r cat-bins}
+obs_cat <- obs_cat_data[order(PID_code, agemonths)]
+sim_cat <- sim_cat_data[order(Replicate, PID_code, IVAR)]
+
+cat_binned <- function(...) {
+  observed(obs_cat, x = agemonths, yobs = zlencat) %>%
+    simulated(sim_cat, ysim = DV) %>%
+    binning(...)
+}
+
+bininfo(cat_binned(bin = round(agemonths, 0)))[, .(bin, nobs, xmin, xmax)]
+bininfo(cat_binned(bin = "eqcut", nbins = 6))[, .(bin, nobs, xmin, xmax)]
+```
+
+The `"eqcut"` bins of the same size put the visit at 3 months and a part of the
+visit at 6 months in one bin (2.9 to 5.9 months, 880 observations).
+
+```{r cat-vpc, fig.show = "hold", out.width = "49%", fig.width = 6, fig.height = 4.5}
+cat_plot <- function(title, ...) {
+  cat_binned(...) %>%
+    vpcstats(vpc.type = "categorical") %>%
+    vpcplot(xlab = "Age (months)", legend.position = "none") +
+    ggtitle(title)
+}
+cat_plot("round(agemonths)", bin = round(agemonths, 0))
+cat_plot("eqcut, 6 bins", bin = "eqcut", nbins = 6)
+```
+
+# The rules
+
+All the methods that cut at limits (every method except a variable or
+expression, `"centers"`, `"ntile"` and a function) use `cut_at()`, and
+`"ntile"` follows the same rules.
+
+**A bin is (floor, ceiling].** As in PsN, a bin includes its upper limit and
+not its lower one. A value that equals a limit goes to the lower bin, whatever
+the other values are.
+
+```{r rule-closed}
+x <- c(1, 2, 3, 3, 4, 5)
+cut_at(c(1, 3, 5))(x)
+```
+
+The value 3 is in `(1,3]`, as the upper limit of the first bin. Because of this
+rule a bin of the data is labelled `(floor,ceiling]` in `bininfo()`.
+
+**The first bin is closed at its lower edge.** Otherwise the observation at the
+first limit would be in no bin. The value 1 above is in `[1,3]`.
+
+**Ties are never split.** Observations with the same x always go to the same
+bin, so the result does not depend on the order of the rows. For `"ntile"`
+this means the bins can be of unequal sizes when many observations share an x.
+
+```{r rule-ties}
+x <- c(1, 2, 2, 2, 2, 3, 4, 5)
+bin_by_ntile(2)(x)
+```
+
+Two bins of four would split the four 2s; `"ntile"` keeps them together, in the
+first bin.
+
+**`nbins` is a whole number of at least 2.** A single bin is not a binned VPC.
+
+```{r rule-nbins, error = TRUE}
+vpc_binned(bin = "ntile", nbins = 1)
+```
+
+**Values below the first user break form a bin of their own**, from the minimum
+of x up to, but not including, the first break. The next bin is the first bin
+of the breaks, closed at its lower edge.
+
+```{r rule-below}
+bininfo(vpc_binned(bin = "breaks", breaks = c(2, 6, 10)))[, .(bin, nobs, xmin, xmax)]
+```
+
+Values above the last break are in the last bin: the bin `(10,15.8]` above.
+Make the first break the smallest x to avoid the extra bin at the start.
+
+Further, `binning()` stops at an argument that the method cannot take, such as
+`nbinz = 6` (misspelt), instead of ignoring it. (An abbreviation such as
+`nbin = 6` is not an error: R matches it to `nbins`.)
+
+```{r rule-args, error = TRUE}
+vpc_binned(bin = "ntile", nbinz = 6)
+```
+
+# Stratified binning
+
+Bins are made within each stratum when the data are stratified
+(`by.strata = TRUE`, the default). Each stratum gets its own limits.
+
+```{r strat-same}
+vpc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  stratify(~GENDER) %>%
+  binning(bin = "ntile", nbins = 4)
+
+bininfo(vpc)[, .(GENDER, bin, nobs, xmin, xmax)]
+```
+
+With `by.strata = FALSE` all the strata share the same bins, made from all the
+data. Use it when the strata have the same design, so that the bins are
+comparable.
+
+```{r strat-shared}
+vpc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  stratify(~GENDER) %>%
+  binning(bin = "ntile", nbins = 4, by.strata = FALSE)
+
+bininfo(vpc)[, .(GENDER, bin, nobs, xmin, xmax)]
+```
+
+## Different numbers of bins
+
+`nbins` can be a `data.frame` with the stratification variables and a column
+`nbins`. The same goes for `breaks` and `centers`, with a column of that name.
+
+```{r strat-nbins}
+vpc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  stratify(~GENDER) %>%
+  binning(bin = "ntile", nbins = data.frame(GENDER = c("M", "F"), nbins = c(3, 5)))
+
+bininfo(vpc)[, .(GENDER, bin, nobs, xmin, xmax)]
+```
+
+## Different methods
+
+Call `binning()` once per stratum with `stratum` set to a list that names the
+stratum, and `by.strata = TRUE`. Each call bins the observations of that
+stratum only. Bin every stratum: `vpcstats()` warns about bins
+that are missing.
+
+```{r strat-methods, fig.height = 5}
+vpc <- observed(obs, x = TIME, yobs = DV) %>%
+  simulated(sim, ysim = DV) %>%
+  stratify(~GENDER) %>%
+  binning(stratum = list(GENDER = "M"), bin = "jenks", nbins = 5, by.strata = TRUE) %>%
+  binning(stratum = list(GENDER = "F"), bin = "pam", nbins = 4, by.strata = TRUE) %>%
+  vpcstats()
+
+vpcplot(vpc, xlab = "Time", ylab = "DV")
+```
+
+A different method per stratum suits strata with different designs, for example
+a dose group sampled densely and one sampled sparsely.
+
+# The x position of a bin {#xbin}
+
+`binning(xbin = )` sets where a bin is plotted. It is one of the columns of
+`bininfo()`, a function, or a numeric vector.
+
+| `xbin =` | The x position of a bin |
+| --- | --- |
+| `"xmedian"` (default) | the median of the x values in the bin |
+| `"xmean"` | the mean |
+| `"xmin"`, `"xmax"` | the smallest, the largest x value |
+| `"xmid"` | halfway between `xmin` and `xmax` |
+| `"xleft"`, `"xright"` | halfway between the bin and its neighbour on the left, on the right |
+| `"xcenter"` | halfway between `xleft` and `xright` |
+| a function | the function applied to the x values of the bin |
+| a numeric vector | one value per observation: the position of its bin |
+
+The positions of four bins of equal size, for each choice:
+
+```{r xbin-table}
+xbins <- c("xmedian", "xmean", "xmin", "xmax", "xmid", "xleft", "xright", "xcenter")
+pos <- sapply(xbins, function(xb) {
+  vpc_binned(bin = "ntile", nbins = 4, xbin = xb)$xbin$xbin
+})
+fn <- vpc_binned(bin = "ntile", nbins = 4, xbin = function(x) quantile(x, 0.25))
+round(cbind(pos, `function: 25th percentile` = fn$xbin$xbin), 2)
+```
+
+`"xmedian"` and `"xmean"` follow where the observations are. `"xmid"` and
+`"xcenter"` move the point towards the middle of a wide bin: for the last bin,
+which runs from 5.85 to 15.85, they give 10.85 and 10.84, far from most of its
+observations (the median is 8.24). `"xmin"` and `"xmax"` put the point on the
+edge of the bin.
+
+A numeric `xbin` is used as the bin as well: `binning(bin = NTIME, xbin = NTIME)`
+bins on nominal time and plots at the nominal time. It must have one value per
+observation.
+
+The nominal-time bins above overlap in `TIME`, so `"xmin"`, `"xmax"` and
+`"xmid"` do not follow the bins in sequence. `bininfo()` lists the bins in the
+order of the nominal time, and puts `"xleft"` and `"xright"` halfway between the
+median `TIME` of neighbouring bins, so that `"xleft"`, `"xright"` and
+`"xcenter"` still make sense; `"xmedian"`, `"xmean"` or the nominal time are the
+natural choices for `xbin`.
+
+# Inspecting the bins: `bininfo()`
+
+`bininfo()` returns one row per bin (and stratum): the number of observations
+(`nobs`) and the x positions of the table above. It works on an object before
+and after `vpcstats()`. The bins of `"pam"` and `"centers"` are labelled with their centre (to 3 digits), the
+others with a number or an interval. Check it after every binning: the number of bins, the
+smallest `nobs` and a `xmin`/`xmax` that overlaps with the next bin are the
+things that show a problem.
+
+```{r bininfo}
+bininfo(vpc_binned(bin = "ntile", nbins = 5))
+```
+
+# Bins from PMXbins
+
+The separate package PMXbins can supply bins. `applyPMXbins()` takes them as
+given and `pmxvpc` does not bin the data itself in that case; see
+`?applyPMXbins`. Everything else in this vignette concerns the methods of
+`binning()`.
+
+# How to choose
+
+What the examples show, in the order to try:
+
+1. **Use the nominal times when the design has them.** One bin per sampling
+   occasion has the same number of observations in every bin when the design
+   is balanced, needs no tuning and is plotted where the samples were meant to
+   be. Plot it at the nominal time or the median time. Check with `bininfo()`
+   that the bins do not overlap much in `TIME`.
+2. **Without nominal times, start with `"ntile"` or `"eqcut"`.** The bins have
+   the same size, so the percentiles are equally reliable in all of them. Take
+   enough bins to follow the curve (8 to 10 here) and not so many that a bin
+   has fewer than about 20 observations. 3 bins lost the peak; 40 made the
+   observed percentiles jump.
+3. **If the samples are in clusters, try `"pam"`, `"jenks"` or `"kmeans"`.**
+   They put the limits in the gaps and need fewer bins than equal-sized ones.
+   Their bins are of unequal sizes, so look at the smallest. `"kmeans"` and
+   `"bclust"` are random: use `set.seed()`. `"pam"`, `"jenks"` and `"fisher"`
+   are not.
+4. **Avoid `"equal"`, `"sd"` and `"dpih"` for skewed sampling times.** They
+   left bins with 2 to 5 observations and one with 306. `"pretty"` is useful
+   for round limits; check the number of bins it returns.
+5. **Give the limits yourself** (`"breaks"`, `"centers"`) when they come from
+   the design or have to match another VPC. Make the first break the smallest x.
+6. **With strata, decide whether the strata share their bins.** Use
+   `by.strata = FALSE` for strata with the same design, `by.strata = TRUE` (the
+   default) for strata that are sampled differently, with `nbins` per stratum or
+   a method per stratum if needed.
+
+Whichever the method, plot the bin limits over the observations (as in the
+comparison above) and read `bininfo()` before reading the VPC.

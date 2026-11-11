@@ -1,12 +1,20 @@
 #' Normalized Prediction Distribution Errors
 #'
+#' @details The decorrelation (\code{ewres}, \code{npde}) of the observations
+#'   of an individual uses the Cholesky factor of their covariance across the
+#'   replicates, in the order in which the records are supplied, so the
+#'   decorrelated values depend on that order. Supply the data sorted by ID and
+#'   then by time (\code{x}, if given in \code{observed()}); a warning is given
+#'   when the records of an ID are clearly not in increasing order of \code{x}. The decorrelation also needs more
+#'   replicates than there are observations for any individual.
+#'
 #' @param o A tidyvpc object.
 #' @param id A vector of IDs. Used to associate observations \code{y} that
 #' originate from the same individual. Evaluated in the \code{data.frame}
 #' \code{data}.
 #' @param data A \code{data.frame}.
 #' @param smooth Should a uniform random perturbation be used to smooth the pd/pde values?
-#' @param ... Additional arguments
+#' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
 #'
 #' @references
 #'
@@ -26,16 +34,16 @@
 #' obs <- obs_data[MDV == 0]
 #' sim <- sim_data[MDV == 0]
 #'
-#' npde <- observed(obs, x = NULL, y = DV) %>%
-#'   simulated(sim, y = DV) %>%
+#' npde <- observed(obs, x = NULL, yobs = DV) %>%
+#'   simulated(sim, ysim = DV) %>%
 #'   npde(id = ID)
 #'
-#' vpc <- observed(npde$npdeobs, x = epred, y = npde) %>%
-#'   simulated(npde$npdesim, y = npde) %>%
+#' vpc <- observed(npde$npdeobs, x = epred, yobs = npde) %>%
+#'   simulated(npde$npdesim, ysim = npde) %>%
 #'   binning("eqcut", nbins = 10) %>%
 #'   vpcstats()
 #'
-#' plot(vpc) +
+#' vpcplot(vpc) +
 #'   labs(x = "Simulation-based Population Prediction", y = "Normalized Prediction Distribution Error")
 #' }
 #'
@@ -45,7 +53,8 @@ npde <- function(o, ...) UseMethod("npde")
 #' @rdname npde
 #' @export
 npde.tidyvpcobj <- function(o, id, data = o$data, smooth = FALSE, ...) {
-  obs <- rn <- y <- iter <- NULL
+  rlang::check_dots_empty()
+  rn <- y <- iter <- V1 <- x <- NULL
 
   if (missing(id)) {
     id <- o$id
@@ -58,7 +67,35 @@ npde.tidyvpcobj <- function(o, id, data = o$data, smooth = FALSE, ...) {
 
   niter <- nrow(o$sim) / nrow(o$obs)
 
-  calc.npde <- function(dv, iter, smooth = FALSE) {
+  # The decorrelation depends on the order of the records within an ID
+  if (!is.null(o$obs$x)) {
+    xid <- data.table(id = rep(id, length.out = nrow(o$obs)), x = o$obs$x)
+    # Not (nearly) increasing: the rank correlation of position and x within
+    # the ID is below 0.9. Small inversions, as in the bundled data where x is
+    # the actual time within a nominal time order, are fine.
+    unsorted <- xid[
+      ,
+      list(V1 = .N >= 3 &&
+        suppressWarnings(
+          stats::cor(seq_len(.N), x, method = "spearman", use = "complete.obs")
+        ) < 0.9),
+      by = id
+    ]
+    unsorted[is.na(V1), V1 := FALSE]
+    if (any(unsorted$V1)) {
+      warning(
+        "x is not sorted within ID: ",
+        paste(utils::head(unsorted[V1 == TRUE]$id, 3), collapse = ", "),
+        if (sum(unsorted$V1) > 3) ", ...",
+        ". The decorrelated residuals (ewres, npde) depend on the order of ",
+        "the records within an ID: supply the data sorted by ID and time ",
+        "(in observed() and simulated()).",
+        call. = FALSE
+      )
+    }
+  }
+
+  calc.npde <- function(dv, iter, smooth = FALSE, id.label = NULL) {
     yobs <- dv[iter == 0]
     nobs <- length(yobs)
     niter <- max(iter) # = length(dv)/nobs - 1
@@ -82,7 +119,7 @@ npde.tidyvpcobj <- function(o, id, data = o$data, smooth = FALSE, ...) {
     npd.obs <- qnorm(pd.obs)
 
     # Compute for simulated data
-    r <- apply(ysim, 1, rank)
+    r <- t(apply(ysim, 1, rank))
     pd.sim <- r / (niter + 1) # +1 prevents Inf after normalization
     npd.sim <- qnorm(pd.sim)
 
@@ -90,13 +127,26 @@ npde.tidyvpcobj <- function(o, id, data = o$data, smooth = FALSE, ...) {
 
     epred <- apply(ysim, 1, mean)
     ec <- cov(t(ysim))
-    ec.inv.chol <- chol(solve(ec)) # In future, should we consider different decorrelation methods?
+    # Decorrelation as in the npde package: with ec = t(R) %*% R (R =
+    # chol(ec)), t(solve(R)) %*% (y - epred) has the identity as its covariance.
+    # In future, should we consider different decorrelation methods?
+    ec.chol <- tryCatch(chol(ec), error = function(e) {
+      stop(
+        "The covariance of the simulated observations of ID ", id.label,
+        " cannot be decorrelated (", nobs, " observations, ", niter,
+        " replicates): npde() needs more replicates than observations for ",
+        "every individual (and no duplicated records). Simulate more ",
+        "replicates.",
+        call. = FALSE
+      )
+    })
+    ec.chol.inv <- solve(ec.chol)
 
     eres <- yobs - epred
     esres <- ysim - epred
 
-    ewres <- drop(ec.inv.chol %*% eres)
-    eswres <- ec.inv.chol %*% esres
+    ewres <- drop(t(ec.chol.inv) %*% eres)
+    eswres <- t(ec.chol.inv) %*% esres
 
     pde.obs <- apply(eswres < ewres, 1, mean)
 
@@ -114,7 +164,7 @@ npde.tidyvpcobj <- function(o, id, data = o$data, smooth = FALSE, ...) {
     npde.obs <- qnorm(pde.obs)
 
     # Compute for simulated data
-    r <- apply(eswres, 1, rank)
+    r <- t(apply(eswres, 1, rank))
     pde.sim <- r / (niter + 1) # +1 prevents Inf after normalization
     npde.sim <- qnorm(pde.sim)
 
@@ -130,12 +180,12 @@ npde.tidyvpcobj <- function(o, id, data = o$data, smooth = FALSE, ...) {
 
   obssim <- data.table(
     y = c(o$obs$y, o$sim$y),
-    id = rep(id, len = (niter + 1) * nrow(obs)),
-    iter = rep(0:niter, each = nrow(obs))
+    id = rep(id, length.out = (niter + 1) * nrow(o$obs)),
+    iter = rep(0:niter, each = nrow(o$obs))
   )
 
   obssim <- obssim[, rn := (seq_len(.N))][,
-    cbind(rn, calc.npde(y, iter, smooth = smooth)),
+    cbind(rn, calc.npde(y, iter, smooth = smooth, id.label = .BY$id)),
     by = id
   ][order(rn)][, rn := NULL]
 

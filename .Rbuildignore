@@ -17,4 +17,10 @@
 ^_pkgdown\.yml$
 ^docs$
 ^pkgdown$
-^vignettes/pmxvpc_rcVPC\.Rmd$
+^\.editorconfig$
+^\.lintr$
+^Rplots\.pdf$
+^README\.Rmd$
+^README\.html$
+^\.claude$
+^CLAUDE\.md$

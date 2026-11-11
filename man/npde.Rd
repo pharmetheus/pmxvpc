@@ -12,7 +12,7 @@ npde(o, ...)
 \arguments{
 \item{o}{A tidyvpc object.}
 
-\item{...}{Additional arguments}
+\item{...}{Not used; must be empty. An unknown or misspelt named argument is an error.}
 
 \item{id}{A vector of IDs. Used to associate observations \code{y} that
 originate from the same individual. Evaluated in the \code{data.frame}
@@ -25,6 +25,15 @@ originate from the same individual. Evaluated in the \code{data.frame}
 \description{
 Normalized Prediction Distribution Errors
 }
+\details{
+The decorrelation (\code{ewres}, \code{npde}) of the observations
+  of an individual uses the Cholesky factor of their covariance across the
+  replicates, in the order in which the records are supplied, so the
+  decorrelated values depend on that order. Supply the data sorted by ID and
+  then by time (\code{x}, if given in \code{observed()}); a warning is given
+  when the records of an ID are clearly not in increasing order of \code{x}. The decorrelation also needs more
+  replicates than there are observations for any individual.
+}
 \examples{
 \donttest{
 require(magrittr)
@@ -33,16 +42,16 @@ require(ggplot2)
 obs <- obs_data[MDV == 0]
 sim <- sim_data[MDV == 0]
 
-npde <- observed(obs, x = NULL, y = DV) \%>\%
-  simulated(sim, y = DV) \%>\%
+npde <- observed(obs, x = NULL, yobs = DV) \%>\%
+  simulated(sim, ysim = DV) \%>\%
   npde(id = ID)
 
-vpc <- observed(npde$npdeobs, x = epred, y = npde) \%>\%
-  simulated(npde$npdesim, y = npde) \%>\%
+vpc <- observed(npde$npdeobs, x = epred, yobs = npde) \%>\%
+  simulated(npde$npdesim, ysim = npde) \%>\%
   binning("eqcut", nbins = 10) \%>\%
   vpcstats()
 
-plot(vpc) +
+vpcplot(vpc) +
   labs(x = "Simulation-based Population Prediction", y = "Normalized Prediction Distribution Error")
 }
 
