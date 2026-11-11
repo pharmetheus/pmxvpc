@@ -29,11 +29,14 @@ percentiles at or below the LLOQ are not reported.
     [binning methods](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part3-deep-dive-binning.html),
     [binless VPCs](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part3-deep-dive-binless.html)
     and
-    [reference-corrected VPCs](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part3-deep-dive-rcVPC.html).
+    [reference-corrected VPCs](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part3-deep-dive-rcVPC.html),
+    including an exposure-response rcVPC with the observations moved to the
+    end of treatment.
 - **Runnable examples everywhere.** Every exported function has examples that
   run on bundled data, including `refcorrect()` and `refcorrectCFB()` with the
   new synthetic data sets `rc_obs`, `rc_sim`, `rc_ref`, `rc_sim_pred` and
-  `rc_ref_pred`.
+  `rc_ref_pred`, and `er_obs`, `er_sim` and `er_ref` for the exposure-response
+  rcVPC.
 - **References:** the pcVPC (Bergstrand et al. 2011), rcVPC (Ibrahim et al.
   2025) and binless VPC (Jamsen et al. 2018) methods are cited where they are
   used.
@@ -87,14 +90,6 @@ percentiles at or below the LLOQ are not reported.
 
 ### Reference-corrected VPCs
 
-- `refcorrectCFB()` now accepts `ypred` (and `xpred` when `IDV_refcorr = TRUE`)
-  to read predictions directly from columns in `simdata` and `refdata`. Separate
-  `PRED_simdata` and `PRED_refdata` data sets are no longer required (runs 2a and
-  3a are eliminated from the vignette case study, saving 6.5 MB of extdata).
-  Supplying `PRED_simdata` and `PRED_refdata` continues to be supported for
-  backward compatibility.
-- `refcorrect()` with `IDV_refcorr = TRUE` now also accepts `xpred` to read the
-  independent variable prediction directly from `simdata` and `refdata`.
 - Without `IDV_refcorr`, the simulated x of `refcorrect()` and
   `refcorrectCFB()` is the observed x of its record; it was the reference x.
   Binned VPCs are unchanged.
@@ -175,6 +170,11 @@ percentiles at or below the LLOQ are not reported.
   formula (`. ~ GENDER`, `~GENDER * STUDY`) and any stratum name.
 - `applyPMXbins()` bins a VPC at the bin midpoints of a PMXbins binning,
   per stratum if stratified.
+- **Predictions from a column:** `refcorrectCFB(ypred =)` reads the population
+  prediction of the change from baseline from the simulated and reference data,
+  as `refcorrect()` does, so the separate `PRED_simdata` and `PRED_refdata` are
+  no longer needed. `xpred` does the same for the prediction of the independent
+  variable; it and `IDV_refcorr` are experimental.
 - **No side effects:** `censoring()`, `predcorrect()`, `binning()`,
   `stratify()`, `vpcstats()` and `vpcplot()` leave the object they are given
   unchanged, so several VPCs can be built from one base object.

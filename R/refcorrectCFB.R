@@ -57,11 +57,12 @@
 #'   (legacy; not required if \code{ypred} is supplied)
 #' @param log has no effect: \code{refcorrectCFB()} works on the normal scale
 #'   only. The value (by default taken from \code{o}) is stored as \code{cor.log}.
-#' @param IDV_refcorr flag if the Independent variable should be reference corrected as well
-#' @param xpred variable name for the prediction of the independent variable in
-#'   \code{simdata} and \code{refdata} (used if \code{IDV_refcorr = TRUE}). If
-#'   supplied, \code{PRED_simdata} and \code{PRED_refdata} are not required for
-#'   the independent variable.
+#' @param IDV_refcorr experimental, not yet recommended for routine use: if
+#'   \code{TRUE}, the independent variable is reference corrected as well
+#' @param xpred experimental, used only with \code{IDV_refcorr = TRUE}: variable
+#'   name for the prediction of the independent variable in \code{simdata} and
+#'   \code{refdata}. If supplied, \code{PRED_simdata} and \code{PRED_refdata}
+#'   are not required for the independent variable.
 #' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
 #' @return Updates \code{tidyvpcobj} with required information to performing Reference correction which include \code{cor} logical indicating whether
 #'   corrected VPC is to be performed.

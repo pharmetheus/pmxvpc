@@ -53,12 +53,13 @@ refcorrectCFB(o, ...)
 
 \item{lb}{lower bound for the change from baseline, e.g., -100.}
 
-\item{IDV_refcorr}{flag if the Independent variable should be reference corrected as well}
+\item{IDV_refcorr}{experimental, not yet recommended for routine use: if
+\code{TRUE}, the independent variable is reference corrected as well}
 
-\item{xpred}{variable name for the prediction of the independent variable in
-\code{simdata} and \code{refdata} (used if \code{IDV_refcorr = TRUE}). If
-supplied, \code{PRED_simdata} and \code{PRED_refdata} are not required for
-the independent variable.}
+\item{xpred}{experimental, used only with \code{IDV_refcorr = TRUE}: variable
+name for the prediction of the independent variable in \code{simdata} and
+\code{refdata}. If supplied, \code{PRED_simdata} and \code{PRED_refdata}
+are not required for the independent variable.}
 
 \item{log}{has no effect: \code{refcorrectCFB()} works on the normal scale
 only. The value (by default taken from \code{o}) is stored as \code{cor.log}.}

@@ -53,10 +53,12 @@
 #' @param PRED_simdata the simulated data with the prediction variable of the independent variable, with the same variable name as xref (legacy; not required if \code{xpred} is supplied)
 #' @param PRED_refdata the simulated reference data with the prediction variable of the independent variable, with the same variable name as xref (legacy; not required if \code{xpred} is supplied)
 #' @param log logical indicating whether the DV was modeled on the logarithmic scale; by default taken from \code{o}
-#' @param IDV_refcorr flag if the Independent variable should be reference corrected as well
-#' @param xpred variable name for the prediction of the independent variable in
-#'   \code{simdata} and \code{refdata} (used if \code{IDV_refcorr = TRUE}). If
-#'   supplied, \code{PRED_simdata} and \code{PRED_refdata} are not required.
+#' @param IDV_refcorr experimental, not yet recommended for routine use: if
+#'   \code{TRUE}, the independent variable is reference corrected as well
+#' @param xpred experimental, used only with \code{IDV_refcorr = TRUE}: variable
+#'   name for the prediction of the independent variable in \code{simdata} and
+#'   \code{refdata}. If supplied, \code{PRED_simdata} and \code{PRED_refdata}
+#'   are not required.
 #' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
 #' @return Updates \code{tidyvpcobj} with required information to performing Reference correction which include \code{cor} logical indicating whether
 #'   corrected VPC is to be performed, \code{cor.log} logical indicating whether the DV is on a log-scale.
