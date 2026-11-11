@@ -68,118 +68,104 @@ test_that("cat obs strat vpcstats is correct", {
   testthat::expect_identical(all.equal(vpc$stats, stats), TRUE)
 })
 
-# Helper: bin centre assigned to each observation, as numeric
-obs_bin_centers <- function(vpc) {
-  as.numeric(as.character(vpc$obs$bin))
+# Helper: which rows share a bin, independent of the label text
+partition <- function(bin) {
+  match(as.character(bin), unique(as.character(bin)))
 }
 
-test_that("applyPMXbins assigns each observation to the nearest midpoint (unstratified)", {
-  set.seed(1)
-  # Times chosen to sit inside, on the edge of, and beyond the bin range.
-  # Exact ties (4, 9, 18) go to the lower centre (which.min takes the first).
-  obs_time <- c(0.5, 1.9, 3.9, 4, 4.1, 8, 9, 9.1, 15, 18, 18.1, 23, 30)
-  expected <- c(2, 2, 2, 2, 6, 6, 6, 12, 12, 12, 24, 24, 24)
-  n <- length(obs_time)
-  obs_df <- data.frame(ID = seq_len(n), TIME = obs_time, DV = runif(n, 10, 100))
-  sim_df <- data.frame(
-    ID = rep(seq_len(n), 5),
-    TIME = rep(obs_time, 5),
-    DV = runif(5 * n, 10, 100)
-  )
+# Observed data with baseline records (TIME 0), as PMXbins takes them
+pmxbins_obs <- function() {
+  obs <- as.data.frame(obs_data[obs_data$MDV == 0, c("ID", "TIME", "DV", "STUDY")])
+  obs$ROW <- seq_len(nrow(obs))
+  obs
+}
 
-  vpc <- observed(obs_df, x = TIME, yobs = DV) %>%
-    simulated(sim_df, ysim = DV)
+test_that("applyPMXbins puts the same rows in a bin as PMXbins (unstratified)", {
+  skip_if_not_installed("PMXbins")
+  obs <- pmxbins_obs()
+  res <- PMXbins::auto_binner(obs, verbose = FALSE)
+  # Rows exactly on the inner edges, which belong to the bin below
+  edges <- sort(unique(c(res$bin_edges$bin_lower, res$bin_edges$bin_upper)))
+  on_edge <- edges[is.finite(edges) & edges > 0]
+  extra <- obs[seq_along(on_edge), ]
+  extra$TIME <- on_edge
+  obs <- rbind(obs, extra)
 
-  # PMXbins summary_stats as a bare data.frame; unsorted and with repeated
-  # midpoints, which must be de-duplicated
-  mock_bins <- data.frame(bin_midpoint = c(12, 2, 24, 6, 2))
+  expected <- PMXbins::apply_bins(obs, res)$BIN
+  vpc <- observed(obs, x = TIME, yobs = DV) %>% applyPMXbins(res)
 
-  vpc_binned <- applyPMXbins(vpc, bins = mock_bins)
-
-  expect_equal(obs_bin_centers(vpc_binned), expected)
-  expect_equal(levels(vpc_binned$obs$bin), c("2", "6", "12", "24"))
-
-  vpc_stats <- vpcstats(vpc_binned)
-  expect_s3_class(vpc_stats$stats, "data.frame")
-  expect_equal(sort(as.numeric(as.character(unique(vpc_stats$stats$bin)))), c(2, 6, 12, 24))
+  expect_equal(partition(vpc$obs$bin), partition(expected))
 })
 
-test_that("applyPMXbins applies stratum-specific midpoints (stratified)", {
-  set.seed(2)
-  # Time 8 is nearest to 12 in the 20 mg stratum (centres 2, 12) but nearest
-  # to 3 in the 40 mg stratum (centres 3, 14)
-  obs_df <- data.frame(
-    ID = 1:8,
-    TIME = c(1, 8, 13, 20, 1, 8, 13, 20),
-    DV = runif(8, 10, 100),
-    DOSE = rep(c("20 mg", "40 mg"), each = 4)
-  )
-  expected <- c(2, 12, 12, 12, 3, 3, 14, 14)
-  sim_df <- data.frame(
-    ID = rep(obs_df$ID, 5),
-    TIME = rep(obs_df$TIME, 5),
-    DV = runif(40, 10, 100),
-    DOSE = rep(obs_df$DOSE, 5)
-  )
+test_that("applyPMXbins puts the same rows in a bin as PMXbins (stratified)", {
+  skip_if_not_installed("PMXbins")
+  obs <- pmxbins_obs()
+  res <- PMXbins::auto_binner(obs, stratify_by = "STUDY", verbose = FALSE)
+  e <- res$bin_edges
+  on_edge <- e[is.finite(e$bin_upper) & e$bin_upper > 0, ]
+  extra <- obs[seq_len(nrow(on_edge)), ]
+  extra$TIME <- on_edge$bin_upper
+  extra$STUDY <- on_edge$STUDY
+  obs <- rbind(obs, extra)
 
-  vpc <- observed(obs_df, x = TIME, yobs = DV) %>%
-    simulated(sim_df, ysim = DV) %>%
-    stratify(~DOSE)
+  expected <- PMXbins::apply_bins(obs, res)$BIN
+  vpc <- observed(obs, x = TIME, yobs = DV) %>%
+    stratify(~STUDY) %>%
+    applyPMXbins(res)
 
-  # Full PMXbins list structure, several rows per stratum
-  mock_pmx_list <- list(
-    summary_stats = data.frame(
-      DOSE = c("20 mg", "20 mg", "40 mg", "40 mg"),
-      bin_midpoint = c(2, 12, 3, 14)
-    )
-  )
+  # Same rows together within each stratum
+  for (st in unique(obs$STUDY)) {
+    i <- obs$STUDY == st
+    expect_equal(partition(vpc$obs$bin[i]), partition(expected[i]), info = st)
+  }
+  # The strata have different edges, so a pooled set of edges would differ
+  expect_false(identical(
+    e$bin_upper[e$STUDY == "Study A"][1:2], e$bin_upper[e$STUDY == "Study B"][1:2]
+  ))
+})
 
-  vpc_binned <- applyPMXbins(vpc, bins = mock_pmx_list, strat_col = "DOSE")
+test_that("applyPMXbins assigns a value on an edge to the lower bin", {
+  # (0, 4], (4, 8]; the lowest edge belongs to the first bin
+  bins <- data.frame(bin_lower = c(0, 4), bin_upper = c(4, 8), bin_closed = c("both", "right"))
+  obs <- data.frame(ID = 1:6, TIME = c(0, 2, 4, 4.01, 8, 7), DV = 1:6)
+  vpc <- observed(obs, x = TIME, yobs = DV) %>% applyPMXbins(bins)
+  expect_equal(partition(vpc$obs$bin), c(1, 1, 1, 2, 2, 2))
+})
 
-  expect_equal(obs_bin_centers(vpc_binned), expected)
-  expect_equal(
-    sort(as.numeric(as.character(unique(vpc_binned$obs$bin[obs_df$DOSE == "20 mg"])))),
-    c(2, 12)
-  )
-  expect_equal(
-    sort(as.numeric(as.character(unique(vpc_binned$obs$bin[obs_df$DOSE == "40 mg"])))),
-    c(3, 14)
-  )
-
-  vpc_stats <- vpcstats(vpc_binned)
-  expect_setequal(unique(vpc_stats$stats$DOSE), c("20 mg", "40 mg"))
-  stats_20 <- as.numeric(as.character(unique(vpc_stats$stats$bin[vpc_stats$stats$DOSE == "20 mg"])))
-  stats_40 <- as.numeric(as.character(unique(vpc_stats$stats$bin[vpc_stats$stats$DOSE == "40 mg"])))
-  expect_setequal(stats_20, c(2, 12))
-  expect_setequal(stats_40, c(3, 14))
+test_that("applyPMXbins stops when the bins are not right-closed", {
+  obs <- data.frame(ID = 1:3, TIME = c(1, 5, 9), DV = 1:3)
+  vpc <- observed(obs, x = TIME, yobs = DV)
+  for (closed in c("left", "mixed")) {
+    bins <- data.frame(bin_lower = c(0, 4), bin_upper = c(4, 8), bin_closed = closed)
+    expect_error(applyPMXbins(vpc, bins), "bin_closed")
+    expect_error(applyPMXbins(vpc, list(bin_edges = bins)), "bin_closed")
+  }
+  ok <- data.frame(bin_lower = c(0, 4), bin_upper = c(4, 8), bin_closed = c("both", "right"))
+  expect_no_error(applyPMXbins(vpc, ok))
 })
 
 test_that("applyPMXbins catches bad inputs and missing columns", {
   vpc <- observed(data.frame(TIME = 1, DV = 1), x = TIME, yobs = DV)
 
-  # 1. Missing bin_midpoint column
   bad_df_1 <- data.frame(wrong_column = 1:5)
   expect_error(
     applyPMXbins(vpc, bins = bad_df_1),
-    "Column 'bin_midpoint' not found in the bin data.",
+    "Columns 'bin_lower' and 'bin_upper' not found",
     fixed = TRUE
   )
-  # Same check when the data frame comes wrapped in a PMXbins list
   expect_error(
     applyPMXbins(vpc, bins = list(summary_stats = bad_df_1)),
-    "Column 'bin_midpoint' not found in the bin data.",
+    "Columns 'bin_lower' and 'bin_upper' not found",
     fixed = TRUE
   )
 
-  # 2. Missing stratification column
-  bad_df_2 <- data.frame(bin_midpoint = 1:5, OTHER_COL = "A")
+  bad_df_2 <- data.frame(bin_lower = 1:5, bin_upper = 2:6, OTHER_COL = "A")
   expect_error(
     applyPMXbins(vpc, bins = bad_df_2, strat_col = "DOSE"),
-    "Stratification column 'DOSE' not found in the bin data.",
+    "Stratification column(s) 'DOSE' not found in the bin data.",
     fixed = TRUE
   )
 
-  # 3. Completely invalid object type, and a list without summary_stats
   expect_error(
     applyPMXbins(vpc, bins = "not_a_dataframe"),
     "The 'bins' argument must be a PMXbins list output or a dataframe.",

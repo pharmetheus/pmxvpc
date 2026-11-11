@@ -56,7 +56,8 @@ Suggests:
     ggpubr,
     rmarkdown,
     testthat (>= 3.1.5),
-    withr
+    withr,
+    PMXbins
 LazyData: true
 Encoding: UTF-8
 VignetteBuilder: knitr
