@@ -210,3 +210,28 @@ test_that("refcorrectCFB() with IDV_refcorr and ypred/xpred matches legacy PRED_
 
   expect_equal(as.data.frame(vpc_xpred$stats), as.data.frame(vpc_legacy$stats))
 })
+
+test_that("the er_* data give an exposure-response rcVPC at the end of treatment", {
+  expect_equal(nrow(er_sim), nrow(er_obs) * max(er_sim$REP))
+  expect_equal(nrow(er_ref), nrow(er_sim))
+  expect_true(all(er_ref$TIME == 16 * 168))
+  # Every simulated record of a subject has the observed CTROUGH of that subject
+  expect_equal(er_sim$CTROUGH, rep(er_obs$CTROUGH, max(er_sim$REP)))
+
+  vpc <- observed(er_obs, x = CTROUGH, yobs = CFB) %>%
+    simulated(er_sim, ysim = CFB) %>%
+    refcorrectCFB(lb = -100, yref = CFB, ypred = PRED_CFB, refdata = er_ref) %>%
+    binning(bin = "ntile", nbins = 6) %>%
+    vpcstats(qpred = c(0.1, 0.5, 0.9))
+  expect_equal(nrow(vpc$stats), 18)
+  expect_false(anyNA(vpc$stats))
+
+  # Moving the observations to week 16 increases the effect at low exposure,
+  # where many observations were made before the effect had built up
+  raw <- observed(er_obs, x = CTROUGH, yobs = CFB) %>%
+    simulated(er_sim, ysim = CFB) %>%
+    binning(bin = "ntile", nbins = 6) %>%
+    vpcstats(qpred = c(0.1, 0.5, 0.9))
+  md <- function(v) v$stats[v$stats$qname == "q0.5" & v$stats$bin == 1, ]$md
+  expect_lt(md(vpc), md(raw))
+})
