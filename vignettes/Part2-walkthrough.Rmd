@@ -35,6 +35,9 @@ suppressPackageStartupMessages({
   library(data.table)
   library(ggplot2)
 })
+# The grey confidence areas of the outer percentiles are hard to see on the
+# grey panels of the default theme.
+theme_set(theme_bw())
 
 set.seed(1014)
 ```
@@ -574,12 +577,6 @@ vpc <- observed(obs, x = TIME, yobs = DV) %>%
 
 vpcplot(vpc, smooth = TRUE, logy = TRUE, show.points = TRUE)
 ```
-
-On the logarithmic axis the grey area of the 95th percentile is narrow, because
-the 90% interval of the simulated percentile spans a factor of about 1.4 to 1.7
-in each bin. It is also light grey on the grey background of the panel. The
-area is there for every bin, as `vpc$stats` shows, and it is easier to see with
-a white background such as `theme_bw()`.
 
 ## A VPC from the statistics
 
