@@ -22,6 +22,10 @@ knitr::opts_chunk$set(
   fig.height = 6.5
 )
 options(datatable.print.nrows = 8)
+# ggpubr arranges plots through cowplot, which by default measures text on a
+# null PDF device; with other fonts on the PNG device the legend titles are
+# then cut off.
+if (requireNamespace("ggpubr", quietly = TRUE)) cowplot::set_null_device("png")
 ```
 
 ```{r setup}
@@ -394,15 +398,24 @@ vpcplot(vpc, logy = TRUE) +
 
 `vpc$pctblq` has the same layout as `vpc$stats` and plots with `ggplot2` in the
 same way. It is the usual companion to the VPC when a lot of data is
-censored.
+censored. The figure below stacks the VPC on top of the proportion below the
+limit, with two thirds of the height for the VPC and one third for the
+proportion. The x-axis of the lower plot takes the range of the upper plot, and
+`ggpubr::ggarrange()` aligns the panels of each stratum.
 
-```{r pctblq-plot}
-ggplot(vpc$pctblq, aes(x = xbin)) +
+```{r pctblq-plot, fig.width = 10, fig.height = 8, eval = requireNamespace("ggpubr", quietly = TRUE)}
+p_vpc <- vpcplot(vpc, logy = TRUE, xlab = NULL, legend.position = "top")
+
+p_blq <- ggplot(vpc$pctblq, aes(x = xbin)) +
   facet_wrap(~STUDY) +
   geom_ribbon(aes(ymin = lo, ymax = hi), fill = "red", alpha = 0.2) +
   geom_line(aes(y = md), colour = "red") +
   geom_line(aes(y = y)) +
-  labs(x = "TIME", y = "% BLQ")
+  labs(x = "TIME", y = "% BLQ") +
+  coord_cartesian(xlim = ggplot_build(p_vpc)$layout$panel_params[[1]]$x.range, expand = FALSE) +
+  theme(strip.text = element_blank(), strip.background = element_blank())
+
+ggpubr::ggarrange(p_vpc, p_blq, ncol = 1, heights = c(2, 1), align = "v")
 ```
 
 ## `predcorrect()`
