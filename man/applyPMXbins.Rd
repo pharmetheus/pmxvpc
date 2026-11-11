@@ -2,19 +2,37 @@
 % Please edit documentation in R/applyPMXbins.R
 \name{applyPMXbins}
 \alias{applyPMXbins}
-\title{Apply custom strata-specific or global bin centers to a pmxvpc object}
+\title{Apply the bins of PMXbins to a pmxvpc object}
 \usage{
 applyPMXbins(vpc_obj, bins, strat_col = NULL)
 }
 \arguments{
 \item{vpc_obj}{The VPC object (post-stratify, if applicable)}
 
-\item{bins}{The output list from PMXbins::auto_binner, or a summary_stats dataframe}
+\item{bins}{The output list from `PMXbins::auto_binner()`, or a data frame
+with the columns `bin_lower` and `bin_upper`, the column `bin_closed`
+(optional) and any stratification columns.}
 
-\item{strat_col}{The name of the column used for stratification as a string (e.g., "DOSENF"). Default is NULL for unstratified VPCs.}
+\item{strat_col}{Names of the stratification columns in `bins`. Only needed
+when `bins` is a data frame and not all of the stratification variables of
+the VPC should be used. By default they are taken from
+`bins$settings$stratify_by`, or for a data frame from the VPC.}
 }
 \description{
-Apply custom strata-specific or global bin centers to a pmxvpc object
+Bins a VPC at the exact bin edges found by `PMXbins::auto_binner()`
+(PMXbins 1.3.0 or later), so that an exploratory plot and a VPC use the
+same bins. A value on an edge goes to the lower bin, and the lowest edge
+belongs to the first bin, which is the rule of both packages.
+}
+\details{
+For a stratified VPC, each stratum gets its own edges. The stratification
+variables are taken from `bins$settings$stratify_by` and must be the same as
+those given to [stratify()]. Bins built without stratification are applied
+unchanged to every stratum. The function stops if the bins are not closed on
+the right (`bin_closed` other than `"right"` or `"both"`), as is the case for
+an older PMXbins that used another rule.
+
+Based on the implementation by Ari Brekkan, author of PMXbins.
 }
 \examples{
 require(magrittr)
@@ -22,8 +40,12 @@ require(magrittr)
 obs <- obs_data[MDV == 0]
 sim <- sim_data[MDV == 0]
 
-# Bin midpoints, e.g. the summary_stats of a PMXbins binning
-bins <- data.frame(bin_midpoint = c(0.5, 2, 6, 12, 24))
+# Bin edges, e.g. the bin_edges of a PMXbins binning
+bins <- data.frame(
+  bin_lower = c(0, 1, 4),
+  bin_upper = c(1, 4, 16),
+  bin_closed = c("both", "right", "right")
+)
 
 vpc <- observed(obs, x = TIME, yobs = DV) \%>\%
   simulated(sim, ysim = DV) \%>\%

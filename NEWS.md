@@ -165,8 +165,11 @@ percentiles at or below the LLOQ are not reported.
 - **Stratified plots:** `vpcplot(facet = TRUE)` works for stratified
   continuous and categorical VPCs, and binned plots for any stratification
   formula (`. ~ GENDER`, `~GENDER * STUDY`) and any stratum name.
-- `applyPMXbins()` bins a VPC at the bin midpoints of a PMXbins binning,
-  per stratum if stratified.
+- `applyPMXbins()` bins a VPC at the exact bin edges of a PMXbins binning
+  (PMXbins 1.3.0 or later), per stratum if stratified, so that a VPC and an
+  exploratory plot put every observation in the same bin. It stops for bins
+  that are not closed on the right. Based on the implementation by Ari
+  Brekkan.
 - **No side effects:** `censoring()`, `predcorrect()`, `binning()`,
   `stratify()`, `vpcstats()` and `vpcplot()` leave the object they are given
   unchanged, so several VPCs can be built from one base object.
