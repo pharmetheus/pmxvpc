@@ -78,3 +78,6 @@ reference:
   - rc_sim
   - rc_ref
   - rc_sim_pred
+  - er_obs
+  - er_sim
+  - er_ref

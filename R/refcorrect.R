@@ -50,10 +50,15 @@
 #' @param obsdata Deprecated and unused. A warning is given if it is supplied.
 #' @param simdata simulated data, with the columns \code{REP} and \code{REF}
 #'   (see Details); by default the simulated data stored in \code{o}
-#' @param PRED_simdata the simulated data with the prediction variable of the independent variable, with the same variable name as xref
-#' @param PRED_refdata the simulated reference data with the prediction variable of the independent variable, with the same variable name as xref
+#' @param PRED_simdata the simulated data with the prediction variable of the independent variable, with the same variable name as xref (legacy; not required if \code{xpred} is supplied)
+#' @param PRED_refdata the simulated reference data with the prediction variable of the independent variable, with the same variable name as xref (legacy; not required if \code{xpred} is supplied)
 #' @param log logical indicating whether the DV was modeled on the logarithmic scale; by default taken from \code{o}
-#' @param IDV_refcorr flag if the Independent variable should be reference corrected as well
+#' @param IDV_refcorr experimental, not yet recommended for routine use: if
+#'   \code{TRUE}, the independent variable is reference corrected as well
+#' @param xpred experimental, used only with \code{IDV_refcorr = TRUE}: variable
+#'   name for the prediction of the independent variable in \code{simdata} and
+#'   \code{refdata}. If supplied, \code{PRED_simdata} and \code{PRED_refdata}
+#'   are not required.
 #' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
 #' @return Updates \code{tidyvpcobj} with required information to performing Reference correction which include \code{cor} logical indicating whether
 #'   corrected VPC is to be performed, \code{cor.log} logical indicating whether the DV is on a log-scale.
@@ -93,6 +98,7 @@ refcorrect.tidyvpcobj <- function(o,
                                   PRED_simdata = NULL,
                                   PRED_refdata = NULL,
                                   IDV_refcorr = FALSE,
+                                  xpred = NULL,
                                   log = o$lnDV,
                                   ...) {
   rlang::check_dots_empty()
@@ -109,23 +115,39 @@ refcorrect.tidyvpcobj <- function(o,
 
   DV <- rlang::enquo(yref)
   PRED <- rlang::enquo(ypred)
+  XPRED <- rlang::enquo(xpred)
+  has_xpred <- !rlang::quo_is_null(XPRED)
   nrep <- max(o$sim$repl)
+
+  # The prediction data sets are read only for the prediction of the
+  # independent variable, and only when it does not come from xpred.
+  require_pred <- IDV_refcorr && !has_xpred
+  .rc_check_unused(
+    "refcorrect", has_xpred, IDV_refcorr, require_pred,
+    PRED_simdata, PRED_refdata
+  )
 
   .rc_check_input(
     "refcorrect",
     o,
     simdata = simdata,
     refdata = refdata,
-    PRED_simdata = if (IDV_refcorr) PRED_simdata else NULL,
-    PRED_refdata = if (IDV_refcorr) PRED_refdata else NULL,
-    require_pred = IDV_refcorr
+    PRED_simdata = if (IDV_refcorr && !has_xpred) PRED_simdata else NULL,
+    PRED_refdata = if (IDV_refcorr && !has_xpred) PRED_refdata else NULL,
+    require_pred = require_pred
   )
 
   if (IDV_refcorr) {
     IDV <- rlang::enquo(xref)
-    merged_data <- .rcp_merge_idv(
-      o, nrep, simdata, refdata, PRED_simdata, PRED_refdata, DV, PRED, IDV
-    )
+    if (has_xpred) {
+      merged_data <- .rcp_merge_idv_xpred(
+        o, nrep, simdata, refdata, DV, PRED, IDV, XPRED
+      )
+    } else {
+      merged_data <- .rcp_merge_idv(
+        o, nrep, simdata, refdata, PRED_simdata, PRED_refdata, DV, PRED, IDV
+      )
+    }
   } else {
     merged_data <- .rcp_merge(o, nrep, simdata, refdata, DV, PRED)
   }
@@ -233,6 +255,38 @@ refcorrect.tidyvpcobj <- function(o,
     .rc_ridv_ipred()
 }
 
+# The same with IDV_refcorr using xpred column directly from simdata and refdata
+.rcp_merge_idv_xpred <- function(o, nrep, simdata, refdata, DV, PRED, IDV, XPRED) {
+  obsDV <- rep(o$obs$y, nrep)
+  obsIDV <- rep(o$obs$x, nrep)
+
+  sim1 <- simdata %>%
+    dplyr::mutate(
+      obs_DV = obsDV,
+      sim_DV = o$sim$y,
+      obs_IDV = obsIDV,
+      sim_IDV = !!IDV,
+      sim_PRED = !!PRED,
+      IDV_PRED = !!XPRED,
+      NREF = REP * 1E8 + REF,
+      .row = dplyr::row_number(),
+      .repl = o$sim$repl
+    )
+
+  sim2 <- refdata %>%
+    dplyr::mutate(
+      NREF = REP * 1E8 + REF,
+      ref_DV = !!DV,
+      ref_PRED = !!PRED,
+      ref_IDV = !!IDV,
+      ref_IDV_PRED = !!XPRED
+    ) %>%
+    dplyr::select(NREF, ref_PRED, ref_DV, ref_IDV, ref_IDV_PRED)
+
+  .rc_merge("refcorrect", sim1, sim2, names = "refdata") %>%
+    .rc_ridv_ipred()
+}
+
 # Prediction corrected DV and ODV (pc step of the correction).
 .rcp_correct <- function(merged_data, log) {
   if (log) {
@@ -310,6 +364,32 @@ norefcorrect.tidyvpcobj <- function(o, ...) {
 
 # Checks the REP and REF columns of a data set used by the reference
 # correction; `fn` is the calling function and `name` the argument.
+# Stops when xpred, PRED_simdata or PRED_refdata is given but would not be
+# read, so that a call never silently drops an argument.
+.rc_check_unused <- function(fn, has_xpred, IDV_refcorr, require_pred,
+                             PRED_simdata, PRED_refdata) {
+  if (has_xpred && !IDV_refcorr) {
+    stop(
+      fn, "(): `xpred` is used only with IDV_refcorr = TRUE.",
+      call. = FALSE
+    )
+  }
+  given <- c(
+    PRED_simdata = !is.null(PRED_simdata),
+    PRED_refdata = !is.null(PRED_refdata)
+  )
+  if (!require_pred && any(given)) {
+    stop(
+      fn, "(): ", paste0("`", names(given)[given], "`", collapse = " and "),
+      " not used: the predictions come from `ypred`",
+      if (IDV_refcorr) " and `xpred`",
+      ". Give either the prediction columns or the prediction data sets.",
+      call. = FALSE
+    )
+  }
+  invisible(TRUE)
+}
+
 .rc_check_columns <- function(fn, name, data) {
   if (!is.data.frame(data)) {
     stop(

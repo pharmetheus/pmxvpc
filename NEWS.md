@@ -29,11 +29,14 @@ percentiles at or below the LLOQ are not reported.
     [binning methods](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part3-deep-dive-binning.html),
     [binless VPCs](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part3-deep-dive-binless.html)
     and
-    [reference-corrected VPCs](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part3-deep-dive-rcVPC.html).
+    [reference-corrected VPCs](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part3-deep-dive-rcVPC.html),
+    including an exposure-response rcVPC with the observations moved to the
+    end of treatment.
 - **Runnable examples everywhere.** Every exported function has examples that
   run on bundled data, including `refcorrect()` and `refcorrectCFB()` with the
   new synthetic data sets `rc_obs`, `rc_sim`, `rc_ref`, `rc_sim_pred` and
-  `rc_ref_pred`.
+  `rc_ref_pred`, and `er_obs`, `er_sim` and `er_ref` for the exposure-response
+  rcVPC.
 - **References:** the pcVPC (Bergstrand et al. 2011), rcVPC (Ibrahim et al.
   2025) and binless VPC (Jamsen et al. 2018) methods are cited where they are
   used.
@@ -170,6 +173,11 @@ percentiles at or below the LLOQ are not reported.
   exploratory plot put every observation in the same bin. It stops for bins
   that are not closed on the right. Based on the implementation by Ari
   Brekkan.
+- **Predictions from a column:** `refcorrectCFB(ypred =)` reads the population
+  prediction of the change from baseline from the simulated and reference data,
+  as `refcorrect()` does, so the separate `PRED_simdata` and `PRED_refdata` are
+  no longer needed. `xpred` does the same for the prediction of the independent
+  variable; it and `IDV_refcorr` are experimental.
 - **No side effects:** `censoring()`, `predcorrect()`, `binning()`,
   `stratify()`, `vpcstats()` and `vpcplot()` leave the object they are given
   unchanged, so several VPCs can be built from one base object.

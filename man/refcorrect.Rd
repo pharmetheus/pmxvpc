@@ -18,6 +18,7 @@ refcorrect(o, ...)
   PRED_simdata = NULL,
   PRED_refdata = NULL,
   IDV_refcorr = FALSE,
+  xpred = NULL,
   log = o$lnDV,
   ...
 )
@@ -41,11 +42,17 @@ refcorrect(o, ...)
 \item{simdata}{simulated data, with the columns \code{REP} and \code{REF}
 (see Details); by default the simulated data stored in \code{o}}
 
-\item{PRED_simdata}{the simulated data with the prediction variable of the independent variable, with the same variable name as xref}
+\item{PRED_simdata}{the simulated data with the prediction variable of the independent variable, with the same variable name as xref (legacy; not required if \code{xpred} is supplied)}
 
-\item{PRED_refdata}{the simulated reference data with the prediction variable of the independent variable, with the same variable name as xref}
+\item{PRED_refdata}{the simulated reference data with the prediction variable of the independent variable, with the same variable name as xref (legacy; not required if \code{xpred} is supplied)}
 
-\item{IDV_refcorr}{flag if the Independent variable should be reference corrected as well}
+\item{IDV_refcorr}{experimental, not yet recommended for routine use: if
+\code{TRUE}, the independent variable is reference corrected as well}
+
+\item{xpred}{experimental, used only with \code{IDV_refcorr = TRUE}: variable
+name for the prediction of the independent variable in \code{simdata} and
+\code{refdata}. If supplied, \code{PRED_simdata} and \code{PRED_refdata}
+are not required.}
 
 \item{log}{logical indicating whether the DV was modeled on the logarithmic scale; by default taken from \code{o}}
 }
