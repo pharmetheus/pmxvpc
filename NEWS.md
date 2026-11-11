@@ -1,4 +1,4 @@
-# pmxvpc (development version)
+# pmxvpc 1.2.0
 
 1.2.0 is a repair and documentation release. The headline changes are:
 
