@@ -119,7 +119,13 @@ refcorrect.tidyvpcobj <- function(o,
   has_xpred <- !rlang::quo_is_null(XPRED)
   nrep <- max(o$sim$repl)
 
-  require_pred <- if (IDV_refcorr && !has_xpred) TRUE else FALSE
+  # The prediction data sets are read only for the prediction of the
+  # independent variable, and only when it does not come from xpred.
+  require_pred <- IDV_refcorr && !has_xpred
+  .rc_check_unused(
+    "refcorrect", has_xpred, IDV_refcorr, require_pred,
+    PRED_simdata, PRED_refdata
+  )
 
   .rc_check_input(
     "refcorrect",
@@ -358,6 +364,32 @@ norefcorrect.tidyvpcobj <- function(o, ...) {
 
 # Checks the REP and REF columns of a data set used by the reference
 # correction; `fn` is the calling function and `name` the argument.
+# Stops when xpred, PRED_simdata or PRED_refdata is given but would not be
+# read, so that a call never silently drops an argument.
+.rc_check_unused <- function(fn, has_xpred, IDV_refcorr, require_pred,
+                             PRED_simdata, PRED_refdata) {
+  if (has_xpred && !IDV_refcorr) {
+    stop(
+      fn, "(): `xpred` is used only with IDV_refcorr = TRUE.",
+      call. = FALSE
+    )
+  }
+  given <- c(
+    PRED_simdata = !is.null(PRED_simdata),
+    PRED_refdata = !is.null(PRED_refdata)
+  )
+  if (!require_pred && any(given)) {
+    stop(
+      fn, "(): ", paste0("`", names(given)[given], "`", collapse = " and "),
+      " not used: the predictions come from `ypred`",
+      if (IDV_refcorr) " and `xpred`",
+      ". Give either the prediction columns or the prediction data sets.",
+      call. = FALSE
+    )
+  }
+  invisible(TRUE)
+}
+
 .rc_check_columns <- function(fn, name, data) {
   if (!is.data.frame(data)) {
     stop(

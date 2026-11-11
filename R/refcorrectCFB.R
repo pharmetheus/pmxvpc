@@ -131,11 +131,14 @@ refcorrectCFB.tidyvpcobj <- function(o,
   has_xpred <- !rlang::quo_is_null(XPRED)
   nrep <- max(o$sim$repl)
 
-  require_pred <- if (has_ypred) {
-    if (IDV_refcorr && !has_xpred && is.null(PRED_simdata)) TRUE else FALSE
-  } else {
-    TRUE
-  }
+  # The prediction data sets are read for the prediction of the change from
+  # baseline unless it comes from ypred, and for the prediction of the
+  # independent variable unless it comes from xpred.
+  require_pred <- !has_ypred || (IDV_refcorr && !has_xpred)
+  .rc_check_unused(
+    "refcorrectCFB", has_xpred, IDV_refcorr, require_pred,
+    PRED_simdata, PRED_refdata
+  )
 
   .rc_check_input(
     "refcorrectCFB",
