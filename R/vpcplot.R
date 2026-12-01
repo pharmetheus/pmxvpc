@@ -101,7 +101,6 @@
 #'   allowed when \code{add.stamp} is \strong{TRUE}; otherwise an unknown or
 #'   misspelt named argument is an error.
 #'
-#' @importFrom PhRame add_stamp
 #' @importFrom rlang peek_option
 #'
 #' @return A `ggplot` object.
