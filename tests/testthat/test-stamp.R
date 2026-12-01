@@ -10,9 +10,18 @@ stamp_vpc <- function() {
 }
 
 test_that("vpcplot(add.stamp = TRUE) names PhRame when PhRame is not installed", {
-  skip_if_not(utils::packageVersion("testthat") >= "3.1.7")
-  local_mocked_bindings(.phrame_installed = function() FALSE)
-  expect_error(vpcplot(stamp_vpc(), add.stamp = TRUE), "PhRame")
+  # The check for PhRame is replaced by hand rather than with
+  # local_mocked_bindings(), which needs testthat >= 3.1.7 (CI has 3.1.5).
+  installed <- get(".phrame_installed", envir = asNamespace("pmxvpc"))
+  utils::assignInNamespace(".phrame_installed", function() FALSE, ns = "pmxvpc")
+  withr::defer(
+    utils::assignInNamespace(".phrame_installed", installed, ns = "pmxvpc")
+  )
+  expect_error(
+    vpcplot(stamp_vpc(), add.stamp = TRUE),
+    "add.stamp = TRUE needs the package PhRame, which is not installed.",
+    fixed = TRUE
+  )
   # Without the stamp, PhRame is not needed.
   expect_s3_class(vpcplot(stamp_vpc()), "ggplot")
 })
