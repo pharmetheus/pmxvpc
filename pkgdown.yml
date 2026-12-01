@@ -1,0 +1,14 @@
+pandoc: 2.0.6
+pkgdown: 2.0.6
+pkgdown_sha: ~
+articles:
+  Part1-quick-start: Part1-quick-start.html
+  Part2-walkthrough: Part2-walkthrough.html
+  Part3-deep-dive-binless: Part3-deep-dive-binless.html
+  Part3-deep-dive-binning: Part3-deep-dive-binning.html
+  Part3-deep-dive-rcVPC: Part3-deep-dive-rcVPC.html
+last_built: 2026-12-01T13:23Z
+urls:
+  reference: https://rpkgs-docs.pmx.one/pmxvpc/reference
+  article: https://rpkgs-docs.pmx.one/pmxvpc/articles
+
