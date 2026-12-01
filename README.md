@@ -18,26 +18,27 @@ pmxvpc supports
 - normalised prediction distribution errors (npde).
 
 pmxvpc is a fork of [tidyvpc](https://github.com/certara/tidyvpc),
-extended by Pharmetheus AB. See the `NOTICE` file for the origin and the
-licence of the original work.
+extended by Pharmetheus AB, and is licensed under the GNU General Public
+License, version 3 or later. See the `NOTICE` file for the origin and
+the licence of the original work.
 
 ## Installation
 
-pmxvpc is proprietary and is not on CRAN. Install it from the company
-package manager, following the standard procedures: with the company
-repository set up in R, it installs like any other package.
-
-``` r
-install.packages("pmxvpc")
-```
-
-If you need the latest features before they are released, and have
-access to the private repository, install the development version from
+Install the development version of pmxvpc from
 [GitHub](https://github.com/pharmetheus/pmxvpc) with:
 
 ``` r
-# install.packages("devtools")
-devtools::install_github("pharmetheus/pmxvpc")
+# install.packages("remotes")
+remotes::install_github("pharmetheus/pmxvpc")
+```
+
+Each stable release is attached to the [GitHub
+releases](https://github.com/pharmetheus/pmxvpc/releases) as a source
+package, a file with a name that starts with pmxvpc. Download it and
+install it with `install.packages()`:
+
+``` r
+install.packages("path_to_release.tar.gz", repos = NULL, type = "source")
 ```
 
 The vignette sources are in `vignettes/`. Once the package is installed,
@@ -93,5 +94,5 @@ VPCs and npde are described in the package vignettes:
 
 Once the package is installed you can issue the command
 `browseVignettes("pmxvpc")`. The vignettes and the function reference
-are also on the internal pkgdown site. The changes in each release are
-in `NEWS.md`.
+are also on the [pkgdown site](https://pharmetheus.github.io/pmxvpc/).
+The changes in each release are in `NEWS.md`.

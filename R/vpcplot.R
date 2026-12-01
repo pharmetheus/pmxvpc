@@ -91,15 +91,17 @@
 #' @param PI.identify.outlier if \strong{TRUE} the outlying percentiles of the
 #'   observations are shown. Default is \strong{FALSE}.
 #' @param add.stamp if \strong{TRUE} adds a stamp with the source directory and
-#'   time of generation at the bottom of the plot using \code{\link{add_stamp}}
-#'   function. Default is \strong{FALSE}. If there is any variable defined in
+#'   time of generation at the bottom of the plot using
+#'   \code{\link[PhRame]{add_stamp}}. The stamp needs the Pharmetheus package
+#'   PhRame, which is not on CRAN. Default is \strong{FALSE}. If there is any
+#'   variable defined in
 #'   the global environment with the same name, ie. \code{add.stamp}, this
 #'   argument will assume the globally defined value of \code{add.stamp}, unless
 #'   \code{add.stamp} argument is explicitly defined when this function is
 #'   called.
-#' @param ... additional arguments passed to \code{\link{add_stamp}}. Only
-#'   allowed when \code{add.stamp} is \strong{TRUE}; otherwise an unknown or
-#'   misspelt named argument is an error.
+#' @param ... additional arguments passed to \code{\link[PhRame]{add_stamp}}.
+#'   Only allowed when \code{add.stamp} is \strong{TRUE}; otherwise an unknown
+#'   or misspelt named argument is an error.
 #'
 #' @importFrom rlang peek_option
 #'
@@ -168,6 +170,13 @@ vpcplot.tidyvpcobj <- function(x,
   }
   # `...` is forwarded to add_stamp() only
   if (!isTRUE(add.stamp)) rlang::check_dots_empty()
+  # PhRame is in Suggests: stop before the plot is built if it is missing
+  if (isTRUE(add.stamp) && !.phrame_installed()) {
+    stop(
+      "add.stamp = TRUE needs the package PhRame, which is not installed.",
+      call. = FALSE
+    )
+  }
 
   # Check median and outer pclt
   if (only.median & only.outer.pcnl) {
@@ -1003,3 +1012,7 @@ vpcplot.tidyvpcobj <- function(x,
   }
   rep_len(lines, n)
 }
+
+# TRUE when PhRame, which draws the stamp of add.stamp = TRUE, is installed.
+# A function of its own, so that the tests can mock it.
+.phrame_installed <- function() requireNamespace("PhRame", quietly = TRUE)

@@ -136,9 +136,9 @@ Two further requirements:
   and `log = TRUE` to `predcorrect()`.
 
 The example data are read from the package, so the rest of this vignette does
-not need the NONMEM table readers. In an analysis they would be replaced by,
-for example, `pmxdata::gof_data()` and `pmxdata::sim_obj()`, which read the
-tables of a run.
+not need to read NONMEM tables. In an analysis they would be replaced by the
+tables of a run, read for example with `data.table::fread()` as in the deep
+dive on reference-corrected VPCs.
 
 ## Categorical data
 

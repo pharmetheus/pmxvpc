@@ -1,10 +1,15 @@
 Package: pmxvpc
 Type: Package
-Title: Proprietary Pharmetheus AB R package for the generation of VPC plots in PMX reports
-Version: 1.2.0
-Maintainer: Pharmetheus AB <info@pharmetheus.com> 
+Title: Visual Predictive Checks for Pharmacometric Models
+Version: 1.2.0.9000
+Maintainer: Pharmetheus AB <info@pharmetheus.com>
 Authors@R: c(
       person("Pharmetheus AB", email = "info@pharmetheus.com", role = c("cre","cph")),
+      person("Niclas", "Jonsson", role = "aut"),
+      person("Chayan", "Acharya", role = "aut"),
+      person("Henrik", "Bjugard Nyberg", role = "aut"),
+      person("Moustafa M.A.", "Ibrahim", role = "aut"),
+      person("Yasmine", "Sundelin Tjärnström", role = "aut"),
       person("Olivier", "Barriere", role = "ctb",
            comment = "Author of original tidyvpc package"),
       person("Benjamin", "Rich", role = "ctb",
@@ -15,20 +20,19 @@ Authors@R: c(
            comment = "Author of original tidyvpc package"),
       person("Kris", "Jamsen", role = "ctb",
            comment = "Author of original tidyvpc package"),
-      person("Certara USA, Inc.", role = "cph", 
+      person("Certara USA, Inc.", role = "cph",
            comment = "Copyright holder of original tidyvpc code")
       )
-Description: Proprietary R package developed by Pharmetheus AB for pharmacometric analysis, 
-             reporting, or related workflows. This package contains confidential information.
-             Distribution and use are restricted to authorized recipients under a 
-             valid written agreement with Pharmetheus AB. This package augments and extends the core 
-             VPC calculation engine derived from 'tidyvpc' (development version 1.2.0, commit ffb44c8, June 2021) 
-             to support prediction and reference corrections.
-             Not open source.
-License: Proprietary + file LICENSE.md
-SPDX-License-Identifier: LicenseRef-Pharmetheus-Proprietary-1.1
-Copyright: ©2026 Pharmetheus AB
-URL: https://www.pharmetheus.com
+Description: Computes and plots visual predictive checks (VPCs) of
+    pharmacometric models for continuous and categorical data. A VPC can be
+    binned or binless, prediction-corrected or reference-corrected (also for a
+    change from baseline), censored at the limits of quantification and
+    stratified. Normalised prediction distribution errors are also available.
+    The VPC engine is derived from 'tidyvpc' (development version 1.2.0,
+    commit ffb44c8 of June 2021).
+License: GPL (>= 3)
+URL: https://pharmetheus.github.io/pmxvpc/, https://github.com/pharmetheus/pmxvpc
+BugReports: https://github.com/pharmetheus/pmxvpc/issues
 Depends:
     R (>= 3.5.0)
 Imports:

@@ -1,3 +1,21 @@
+# pmxvpc 1.2.1
+
+pmxvpc is now open source, under the GNU General Public License, version 3 or
+later, and is developed on [GitHub](https://github.com/pharmetheus/pmxvpc).
+The VPC statistics and plots are the same as in 1.2.0.
+
+## Changes to existing behaviour
+
+- **Installation without PhRame.** PhRame is no longer needed to install
+  pmxvpc. It is needed only for the stamp of
+  [vpcplot()](https://pharmetheus.github.io/pmxvpc/reference/vpcplot.html)
+  with `add.stamp = TRUE`. When PhRame is not installed, `vpcplot()` stops
+  with an error about the missing package.
+- **Reference-corrected VPC deep dive without pmxdata.** In the
+  [deep dive on reference-corrected VPCs](https://pharmetheus.github.io/pmxvpc/articles/Part3-deep-dive-rcVPC.html),
+  the example NONMEM tables are read with `data.table::fread()` instead of
+  pmxdata, so the vignette can be built without Pharmetheus packages.
+
 # pmxvpc 1.2.0
 
 1.2.0 is a repair and documentation release. The headline changes are:
@@ -19,17 +37,17 @@ percentiles at or below the LLOQ are not reported.
 
 ## Full documentation
 
-- **Five vignettes**, also on the internal pkgdown site:
-  - [1. Quick start](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part1-quick-start.html):
+- **Five vignettes**, also on the pkgdown site:
+  - [1. Quick start](https://pharmetheus.github.io/pmxvpc/articles/Part1-quick-start.html):
     a VPC and a prediction-corrected VPC in a few steps.
-  - [2. Walkthrough](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part2-walkthrough.html):
+  - [2. Walkthrough](https://pharmetheus.github.io/pmxvpc/articles/Part2-walkthrough.html):
     every step, with binning, stratification, censoring, prediction
     correction, categorical VPCs, plotting and npde.
   - Deep dives:
-    [binning methods](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part3-deep-dive-binning.html),
-    [binless VPCs](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part3-deep-dive-binless.html)
+    [binning methods](https://pharmetheus.github.io/pmxvpc/articles/Part3-deep-dive-binning.html),
+    [binless VPCs](https://pharmetheus.github.io/pmxvpc/articles/Part3-deep-dive-binless.html)
     and
-    [reference-corrected VPCs](https://rpkgs-docs.pmx.one/pmxvpc/articles/Part3-deep-dive-rcVPC.html),
+    [reference-corrected VPCs](https://pharmetheus.github.io/pmxvpc/articles/Part3-deep-dive-rcVPC.html),
     including an exposure-response rcVPC with the observations moved to the
     end of treatment.
 - **Runnable examples everywhere.** Every exported function has examples that

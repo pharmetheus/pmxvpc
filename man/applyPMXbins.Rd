@@ -25,6 +25,9 @@ same bins. A value on an edge goes to the lower bin, and the lowest edge
 belongs to the first bin, which is the rule of both packages.
 }
 \details{
+PMXbins is a Pharmetheus package that is not on CRAN. Without it, the bins
+can be given as a data frame of bin edges (see `bins`).
+
 For a stratified VPC, each stratum gets its own edges. The stratification
 variables are taken from `bins$settings$stratify_by` and must be the same as
 those given to [stratify()]. Bins built without stratification are applied
