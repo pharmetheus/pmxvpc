@@ -21,6 +21,7 @@
 ^\.lintr$
 ^Rplots\.pdf$
 ^README\.Rmd$
+^LICENSE\.md$
 ^README\.html$
 ^\.claude$
 ^CLAUDE\.md$

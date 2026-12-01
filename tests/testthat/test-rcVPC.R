@@ -1,38 +1,31 @@
 # rcVPC on the example data in inst/extdata/rcVPC (50 replicates of a PK-PD
-# simulation, written by data-raw/thin-extdata.R). The data are read with
-# pmxdata, as in the report template.
+# simulation, written by data-raw/thin-extdata.R). The NONMEM tables are read
+# with fread(), as in the rcVPC vignette; the observed data without the dose
+# records.
 
 read_rcvpc_example <- function() {
   modDevDir <- system.file("extdata", "rcVPC", package = "pmxvpc")
-  factorFile <- file.path(modDevDir, "FactorsColors.csv")
   Cnames <- c(
     "REP", "REF", "STUDY", "ID", "TIME", "TYPE", "DOSE", "AMT",
     "ADDL", "II", "MDV", "DV", "PRED", "WTE", "CP", "CSS", "CDV"
   )
   read_sim <- function(runno) {
-    obj <- pmxdata::sim_obj(
-      runno = runno, modDevDir = modDevDir, fileType = "vpctab",
-      asCsv = TRUE, factorFilename = factorFile
-    )
-    d <- pmxdata::sim_data(obj,
-      header = FALSE, headerNames = Cnames, addFactors = TRUE
+    d <- fread(file.path(modDevDir, paste0("vpctab", runno, ".csv")),
+      header = FALSE, col.names = Cnames, data.table = FALSE
     )
     d[d$TYPE == 1, ]
   }
-  gof <- pmxdata::gof_data(
-    skip = 0, runno = 1, modDevDir = modDevDir, fileType = "xptab",
-    asCsv = TRUE, factorFilename = factorFile
+  odata <- fread(file.path(modDevDir, "xptab1.csv"),
+    skip = 1, data.table = FALSE
   )
-  odata <- pmxdata::plot_data(gof, addFactors = TRUE)
   list(
-    odata = odata[odata$TYPE == 1, ],
+    odata = odata[odata$MDV == 0 & odata$TYPE == 1, ],
     sdata = read_sim(2),
     refdata = read_sim(3)
   )
 }
 
 test_that("refcorrect vpcstats is correct", {
-  skip_if_not_installed("pmxdata")
   d <- read_rcvpc_example()
 
   rcVPC <- observed(d$odata, x = TIME, yobs = DV) %>%
@@ -61,7 +54,6 @@ test_that("refcorrect vpcstats is correct", {
 # `times`. It does not call refcorrect(), binning() or vpcstats(). With the
 # data of this file it reproduces ref/rcVPC_stats.csv.
 test_that("refcorrect percentiles agree with a hand calculation", {
-  skip_if_not_installed("pmxdata")
   d <- read_rcvpc_example()
   o <- d$odata
   s <- d$sdata

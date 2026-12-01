@@ -11,17 +11,21 @@ concurrency:
 jobs:
 
   lint-check:
+    if: endsWith(github.repository, '-private')
     uses: pharmetheus/pmx-workflow-templates/.github/workflows/lint-r.yaml@85d6223ccc8471893d4fdc73c62fd43d81df35c1 # v1.0.0
 
   format-check:
+    if: endsWith(github.repository, '-private')
     uses: pharmetheus/pmx-workflow-templates/.github/workflows/style-r.yaml@85d6223ccc8471893d4fdc73c62fd43d81df35c1 # v1.0.0
 
   unit-test:
+    if: endsWith(github.repository, '-private')
     uses: pharmetheus/pmx-workflow-templates/.github/workflows/unit-test-r.yaml@85d6223ccc8471893d4fdc73c62fd43d81df35c1 # v1.0.0
     with:
       runs-on: "self-hosted"
 
   check-r-package:
+    if: endsWith(github.repository, '-private')
     uses: pharmetheus/pmx-workflow-templates/.github/workflows/check-r-package.yaml@85d6223ccc8471893d4fdc73c62fd43d81df35c1 # v1.0.0
     with:
       runs-on: "self-hosted"

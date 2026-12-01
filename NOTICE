@@ -1,7 +1,11 @@
 pmxvpc
 Copyright 2021-2026 Pharmetheus AB
 
-This product, 'pmxvpc', is a derivative work of the 'tidyvpc' package.
+pmxvpc is licensed under the GNU General Public License, version 3 or later
+(see LICENSE.md).
+
+This product, 'pmxvpc', is a derivative work of the 'tidyvpc' package. The
+code taken from 'tidyvpc' remains under the MIT licence below as well.
 
 ---------------------------------------------------------------------------
 Original Work: tidyvpc

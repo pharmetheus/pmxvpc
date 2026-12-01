@@ -14,10 +14,8 @@ vignette: >
 ---
 
 ```{r, include = FALSE}
-# The case study is read with pmxdata and combined with ggpubr; without them
-# the chunks are not run.
-have_deps <- requireNamespace("pmxdata", quietly = TRUE) &&
-  requireNamespace("ggpubr", quietly = TRUE)
+# ggpubr combines the plots; without it the chunks are not run.
+have_deps <- requireNamespace("ggpubr", quietly = TRUE)
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
@@ -160,45 +158,32 @@ have been in that design.
 
 ## Reading the data
 
-The files are read with `pmxdata`, as in the report template: the observed
-data from the NONMEM table of the estimation run (run 1), the simulated data
-from the simulation run (run 2) and the simulated reference data from the
-simulation of the reference design (run 3).
+The files are NONMEM tables written as comma-separated files: the observed
+data from the table of the estimation run (run 1), the simulated data from the
+simulation run (run 2) and the simulated reference data from the simulation of
+the reference design (run 3). They are read with `data.table::fread()`. The
+first line of the estimation table is the NONMEM table header and is skipped,
+and the dose records (`MDV = 1`) are left out of the observed data. The
+simulation tables have no header, so the column names are given.
 
 ```{r read-data}
 modDevDir <- system.file("extdata", "rcVPC", package = "pmxvpc")
-factorsFile <- file.path(modDevDir, "FactorsColors.csv")
 Cnames <- c(
   "REP", "REF", "STUDY", "ID", "TIME", "TYPE", "DOSE", "AMT",
   "ADDL", "II", "MDV", "DV", "PRED", "WTE", "CP", "CSS", "CDV"
 )
 
 # Observed data
-gofData <- pmxdata::gof_data(
-  skip = 0,
-  runno = 1,
-  modDevDir = modDevDir,
-  fileType = "xptab",
-  asCsv = TRUE,
-  factorFilename = factorsFile
-)
-odata <- pmxdata::plot_data(gofData, addFactors = TRUE)
+odata <- data.table::fread(file.path(modDevDir, "xptab1.csv"),
+  skip = 1, data.table = FALSE
+) %>%
+  filter(MDV == 0)
 
 # Simulated data of a run
 read_sim <- function(runno) {
-  simObj <- pmxdata::sim_obj(
-    runno = runno,
-    modDevDir = modDevDir,
-    fileType = "vpctab",
-    asCsv = TRUE,
-    factorFilename = factorsFile
+  data.table::fread(file.path(modDevDir, paste0("vpctab", runno, ".csv")),
+    header = FALSE, col.names = Cnames, data.table = FALSE
   )
-  pmxdata::sim_data(simObj,
-    header = FALSE,
-    headerNames = Cnames,
-    addFactors = TRUE
-  ) %>%
-    mutate(CP = ifelse(is.na(CP), 0, CP))
 }
 sdata <- read_sim(2)
 refdata <- read_sim(3)

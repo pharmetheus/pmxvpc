@@ -43,9 +43,9 @@ vpcplot(x, ...)
 \arguments{
 \item{x}{A VPC object.}
 
-\item{...}{additional arguments passed to \code{\link{add_stamp}}. Only
-allowed when \code{add.stamp} is \strong{TRUE}; otherwise an unknown or
-misspelt named argument is an error.}
+\item{...}{additional arguments passed to \code{\link[PhRame]{add_stamp}}.
+Only allowed when \code{add.stamp} is \strong{TRUE}; otherwise an unknown
+or misspelt named argument is an error.}
 
 \item{show.boundaries}{If \code{TRUE} the bin boundary be displayed, default
 is \strong{TRUE}. Only applicable for continuous vpc; ignored for
@@ -161,8 +161,10 @@ This option is availabe only for continuous vpc with binning. Default is
 observations are shown. Default is \strong{FALSE}.}
 
 \item{add.stamp}{if \strong{TRUE} adds a stamp with the source directory and
-time of generation at the bottom of the plot using \code{\link{add_stamp}}
-function. Default is \strong{FALSE}. If there is any variable defined in
+time of generation at the bottom of the plot using
+\code{\link[PhRame]{add_stamp}}. The stamp needs the Pharmetheus package
+PhRame, which is not on CRAN. Default is \strong{FALSE}. If there is any
+variable defined in
 the global environment with the same name, ie. \code{add.stamp}, this
 argument will assume the globally defined value of \code{add.stamp}, unless
 \code{add.stamp} argument is explicitly defined when this function is

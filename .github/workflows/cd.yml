@@ -12,6 +12,7 @@ concurrency:
 jobs:
 
   build:
+    if: endsWith(github.repository, '-private')
 
     strategy:
       fail-fast: false
@@ -136,6 +137,7 @@ jobs:
           retention-days: 60
 
   publish:
+    if: endsWith(github.repository, '-private')
     runs-on: self-hosted
     needs:
       - build
