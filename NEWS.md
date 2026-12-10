@@ -1,3 +1,5 @@
+# pmxvpc (development version)
+
 # pmxvpc 1.2.1
 
 pmxvpc is now open source, under the GNU General Public License, version 3 or

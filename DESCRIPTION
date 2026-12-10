@@ -1,7 +1,7 @@
 Package: pmxvpc
 Type: Package
 Title: Visual Predictive Checks for Pharmacometric Models
-Version: 1.2.1
+Version: 1.2.1.9000
 Maintainer: Pharmetheus AB <info@pharmetheus.com>
 Authors@R: c(
       person("Pharmetheus AB", email = "info@pharmetheus.com", role = c("cre","cph")),
