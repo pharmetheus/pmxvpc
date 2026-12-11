@@ -187,26 +187,24 @@ censoring.tidyvpcobj <- function(o, blq, lloq, alq, uloq, data = o$data, ...) {
 
 # Censoring flags for vpcstats(), one per row. The observed flags are those
 # declared in censoring() or observed(). Each simulated value is censored by
-# its own value against the limit of its observation row (the simulated rows
-# are the observed rows repeated per replicate); a missing simulated value
-# gets a missing flag.
-.censorFlags <- function(obs, sim) {
+# its own value against the limit of its own row (.simLimits(): with paired
+# rows, the limit of its observation row); a missing simulated value gets a
+# missing flag.
+.censorFlags <- function(o) {
+  obs <- o$obs
+  sim <- o$sim
   nobs <- nrow(obs)
-  nsim <- nrow(sim)
   col <- function(x, default) {
     if (is.null(x)) rep(default, nobs) else rep(x, length.out = nobs)
   }
-  obs.lloq <- col(obs$lloq, -Inf)
-  obs.uloq <- col(obs$uloq, Inf)
-  sim.lloq <- rep(obs.lloq, length.out = nsim)
-  sim.uloq <- rep(obs.uloq, length.out = nsim)
+  simlim <- .simLimits(o)
   list(
     obs.blq = col(obs$blq, FALSE),
     obs.alq = col(obs$alq, FALSE),
-    obs.lloq = obs.lloq,
-    obs.uloq = obs.uloq,
-    sim.blq = sim$y < sim.lloq & !is.na(sim.lloq),
-    sim.alq = sim$y > sim.uloq & !is.na(sim.uloq)
+    obs.lloq = col(obs$lloq, -Inf),
+    obs.uloq = col(obs$uloq, Inf),
+    sim.blq = sim$y < simlim$lloq & !is.na(simlim$lloq),
+    sim.alq = sim$y > simlim$uloq & !is.na(simlim$uloq)
   )
 }
 

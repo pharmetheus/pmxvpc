@@ -465,7 +465,8 @@ vpcstats.tidyvpcobj <- function(o,
   stratbin <- o$.stratbin
   xbin <- o$xbin
 
-  .stratbinrepl <- data.table(stratbin, sim[, .(repl)])
+  # The stratum, bin and replicate of every simulated row.
+  .stratbinrepl <- data.table(.simStratbin(o), sim[, .(repl)])
 
   myquant1 <- function(y, probs, blq = FALSE, alq = FALSE) {
     .vpcstats_quant1(y, probs, type = quantile.type, blq = blq, alq = alq)
@@ -477,8 +478,8 @@ vpcstats.tidyvpcobj <- function(o,
   # Censoring flags, one per row, computed once from the full data. The
   # observed rows carry the flags declared in censoring() or observed();
   # each simulated value is censored by its own value against the limit
-  # of its observation row (PsN's rule).
-  fl <- .censorFlags(obs, sim)
+  # of its own row (PsN's rule).
+  fl <- .censorFlags(o)
   # (censoring is active as soon as a finite limit is declared, as in PsN)
   blqActive <- any(fl$obs.blq) || any(is.finite(fl$obs.lloq))
   alqActive <- any(fl$obs.alq) || any(is.finite(fl$obs.uloq))

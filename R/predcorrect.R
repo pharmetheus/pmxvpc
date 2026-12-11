@@ -148,13 +148,19 @@ nopredcorrect.tidyvpcobj <- function(o, ...) {
     )
   }
 
+  if (!log) {
+    pred[bad] <- NA
+  }
+  # A simulated row is corrected with its own PRED and with the median PRED
+  # of its own bin.
+  simpred <- .simPred(o, pred)
+  simmpred <- .simMedianPred(o, mpred)
   if (log) {
     o$obs[, ypc := (mpred - pred) + y]
-    o$sim[, ypc := (mpred - pred) + y]
+    o$sim[, ypc := (simmpred - simpred) + y]
   } else {
-    pred[bad] <- NA
     o$obs[, ypc := (mpred / pred) * y]
-    o$sim[, ypc := (mpred / pred) * y]
+    o$sim[, ypc := (simmpred / simpred) * y]
   }
   o
 }

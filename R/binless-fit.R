@@ -78,7 +78,7 @@
   # The proportion below the LLOQ, observed and simulated, at every x.
   pctblq <- NULL
   if (.lloqDeclared(obs) || (!is.null(obs$blq) && any(obs$blq))) {
-    fl <- .censorFlags(obs, sim)
+    fl <- .censorFlags(o)
     pctblq <- .binlessPctBlq(o, fl$obs.blq, fl$sim.blq, qconf)
   }
 
@@ -792,7 +792,7 @@ binlessfit <- function(o,
   # VPC: each simulated value is censored by its own value against the
   # limit of its observation row.
   if (.censoringActive(o$obs)) {
-    fl <- .censorFlags(o$obs, o$sim)
+    fl <- .censorFlags(o)
     o$obs[fl$obs.blq | fl$obs.alq, l.ypc := NA]
     o$sim[(fl$sim.blq | fl$sim.alq) %in% TRUE, l.ypc := NA]
   }
