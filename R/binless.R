@@ -296,6 +296,7 @@ binless.tidyvpcobj <- function(o,
     )
   }
   .stopIfDropout(o, "binless()")
+  .stopIfUnpaired(o, "binless()")
 
   if (!is.null(optimization.interval) && (
     !is.numeric(optimization.interval) || length(optimization.interval) != 2 ||

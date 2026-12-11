@@ -4,7 +4,10 @@
 #'
 #' @title stratify
 #' @param o tidyvpc object
-#' @param formula formula for stratfication
+#' @param formula formula for stratfication. With unpaired rows
+#'   (\code{simulated(paired = FALSE)}) the formula is evaluated in the
+#'   simulated data as well: its variables must be columns of both data sets,
+#'   and the simulated data may hold no value that the observed data lack.
 #' @param data Observed data supplied in \code{observed()} function
 #' @param ... Not used; must be empty. An unknown or misspelt named argument is an error.
 #' @return Returns updated \code{tidyvpcobj} with stratification formula, stratification column(s), and strat.split datasets which
@@ -49,31 +52,38 @@ stratify.tidyvpcobj <- function(o, formula, data = o$data, ...) {
     )
   }
   flist <- as.list(formula)
-  # Which stratification variables go in the rows and which in the columns of
-  # the facets of a plot (the left and the right side of the formula)
-  layout <- list(rows = character(), cols = character())
-  if (length(flist) == 3) {
-    lhs <- as.call(c(flist[[1]], flist[[2]]))
-    rhs <- as.call(c(flist[[1]], flist[[3]]))
-    if (flist[[2]] == as.symbol(".")) {
-      lhsmf <- NULL
+  # The stratification variables of a data set, and which of them go in the
+  # rows and which in the columns of the facets of a plot (the left and the
+  # right side of the formula)
+  frames <- function(data) {
+    layout <- list(rows = character(), cols = character())
+    if (length(flist) == 3) {
+      lhs <- as.call(c(flist[[1]], flist[[2]]))
+      rhs <- as.call(c(flist[[1]], flist[[3]]))
+      if (flist[[2]] == as.symbol(".")) {
+        lhsmf <- NULL
+      } else {
+        lhsmf <- as.data.table(model.frame(lhs, data, na.action = na.pass))
+      }
+      if (flist[[3]] == as.symbol(".")) {
+        rhsmf <- NULL
+      } else {
+        rhsmf <- as.data.table(model.frame(rhs, data, na.action = na.pass))
+      }
+      if (is.null(lhsmf) && is.null(rhsmf)) {
+        stop("Invalid stratification formula: no variables specified")
+      }
+      strat <- cbind(lhsmf, rhsmf)
+      layout <- list(rows = names(lhsmf), cols = names(rhsmf))
     } else {
-      lhsmf <- as.data.table(model.frame(lhs, data, na.action = na.pass))
+      strat <- as.data.table(model.frame(formula, data, na.action = na.pass))
+      layout$cols <- names(strat)
     }
-    if (flist[[3]] == as.symbol(".")) {
-      rhsmf <- NULL
-    } else {
-      rhsmf <- as.data.table(model.frame(rhs, data, na.action = na.pass))
-    }
-    if (is.null(lhsmf) && is.null(rhsmf)) {
-      stop("Invalid stratification formula: no variables specified")
-    }
-    strat <- cbind(lhsmf, rhsmf)
-    layout <- list(rows = names(lhsmf), cols = names(rhsmf))
-  } else {
-    strat <- as.data.table(model.frame(formula, data, na.action = na.pass))
-    layout$cols <- names(strat)
+    list(strat = strat, layout = layout)
   }
+  fr <- frames(data)
+  strat <- fr$strat
+  layout <- fr$layout
 
   reserved.names <- c(
     "x",
@@ -122,6 +132,23 @@ stratify.tidyvpcobj <- function(o, formula, data = o$data, ...) {
     )
   }
 
+  # With unpaired rows the simulated rows have strata of their own.
+  if (.unpaired(o)) {
+    simdata <- o$simdata
+    o$simstrat <- .simStrat(strat, tryCatch(
+      frames(simdata)$strat,
+      error = function(e) {
+        stop(
+          "The stratification variables could not be evaluated in the ",
+          "simulated data (", conditionMessage(e), "). With unpaired rows ",
+          "(simulated(paired = FALSE)), they must be columns of the ",
+          "simulated data as well.",
+          call. = FALSE
+        )
+      }
+    ))
+  }
+
   o <- .own(o, "obs")
   o$obs[, names(strat) := strat]
 
@@ -132,6 +159,48 @@ stratify.tidyvpcobj <- function(o, formula, data = o$data, ...) {
     strat = strat, strat.split = strat.split, strat.formula = formula,
     strat.layout = layout
   )
+}
+
+# The stratification variables of the simulated rows of an object with
+# unpaired rows, checked against those of the observed rows (`strat`) and
+# given the types of the observed variables, so that the strata of the two
+# data sets can be joined.
+.simStrat <- function(strat, simstrat) {
+  for (nm in names(strat)) {
+    ov <- strat[[nm]]
+    sv <- simstrat[[nm]]
+    if (anyNA(sv)) {
+      stop(
+        sprintf(
+          "The stratification variable `%s` contains missing values (NA) in the simulated data.",
+          nm
+        ),
+        call. = FALSE
+      )
+    }
+    new <- setdiff(unique(as.character(sv)), unique(as.character(ov)))
+    if (length(new) > 0) {
+      stop(
+        sprintf(
+          paste0(
+            "The stratification variable `%s` has the value %s in the ",
+            "simulated data, which is not in the observed data."
+          ),
+          nm, paste(utils::head(new, 3), collapse = ", ")
+        ),
+        call. = FALSE
+      )
+    }
+    if (is.factor(ov)) {
+      sv <- factor(as.character(sv), levels = levels(ov))
+    } else if (is.character(ov)) {
+      sv <- as.character(sv)
+    } else if (is.numeric(ov) && is.numeric(sv)) {
+      storage.mode(sv) <- storage.mode(ov)
+    }
+    data.table::set(simstrat, j = nm, value = sv)
+  }
+  simstrat
 }
 
 # The stratum labels of the rows `rows` of the stratification variables

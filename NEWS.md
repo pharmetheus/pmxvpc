@@ -15,8 +15,28 @@ in binned VPCs of continuous data.
 [addPlannedRows()](https://pharmetheus.github.io/pmxvpc/reference/addPlannedRows.html)
 adds the planned records after dropout to observed data that hold only the
 records with an observation. The new example data are `dropout_obs`,
-`dropout_sim` and `dropout_ref`. The statistics of VPCs without dropout flags
-are the same as in 1.3.0.
+`dropout_sim` and `dropout_ref`.
+
+## Simulated data with rows of their own
+
+[simulated()](https://pharmetheus.github.io/pmxvpc/reference/simulated.html)
+has a new argument `paired`. With `paired = FALSE` the simulated data need not
+have the rows of the observed data: the subjects can be simulated at other
+times, and records can be absent, for example the records after a simulated
+dropout. This is for observed data that hold only the records with an
+observation, as in a study with dropout, and for simulations made in other
+software than the estimation.
+The time (`xsim`), the replicate (`repl`), the strata, the limits of
+quantification, the bins and the prediction of the simulated rows are read
+from the simulated data.
+[predcorrect()](https://pharmetheus.github.io/pmxvpc/reference/predcorrect.html)
+has the new argument `median.pred` for the median prediction of a bin with
+such data, and
+[dropout()](https://pharmetheus.github.io/pmxvpc/reference/dropout.html)
+then needs no flag for a data set in which the records after dropout are
+absent. Binned VPCs of continuous data are supported. The new example data are
+`dropout_sim_unpaired`. The statistics of VPCs with paired rows and without
+dropout flags are the same as in 1.3.0.
 
 ## Propensity-score-matched VPCs
 

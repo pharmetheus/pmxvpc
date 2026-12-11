@@ -14,7 +14,10 @@ stratify(o, ...)
 
 \item{...}{Not used; must be empty. An unknown or misspelt named argument is an error.}
 
-\item{formula}{formula for stratfication}
+\item{formula}{formula for stratfication. With unpaired rows
+(\code{simulated(paired = FALSE)}) the formula is evaluated in the
+simulated data as well: its variables must be columns of both data sets,
+and the simulated data may hold no value that the observed data lack.}
 
 \item{data}{Observed data supplied in \code{observed()} function}
 }

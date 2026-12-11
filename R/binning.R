@@ -21,6 +21,18 @@
 #'   apart).
 #'
 #' @title binning
+#'   With unpaired rows (\code{simulated(paired = FALSE)}) the bins are formed
+#'   on the observed rows, as with paired rows, and the simulated rows are then
+#'   placed in them. When \code{bin} is a variable, such as a nominal time, it
+#'   is read from the simulated data as well, and so is \code{altx}. With a
+#'   binning method, a simulated row gets the bin whose interval
+#'   (\code{xleft} to \code{xright} of \code{\link{bininfo}}, within its
+#'   stratum) holds its x-variable; a value on the border of two bins goes to
+#'   the later bin. A simulated row whose x-variable is outside the range of
+#'   the observed data, or whose bin has no observed record, is left out of
+#'   the statistics, and a warning gives the number of such rows. A numeric
+#'   \code{xbin} cannot be used.
+#'
 #' @param o tidyvpc object
 #' @param bin Character string indicating binning method or unquoted variable
 #'   name if binning on x-variable. "kmeans" option for this argument is similar
@@ -107,6 +119,10 @@ binning.tidyvpcobj <- function(o,
   keep <- i <- NULL
   . <- list
   relabel <- FALSE
+  # The expressions of `bin` and `altx` are kept: with unpaired rows
+  # (simulated(paired = FALSE)) they are evaluated in the simulated data too.
+  binq <- rlang::enquo(bin)
+  altxq <- if (!missing(altx)) rlang::enquo(altx)
 
   # If xbin is numeric, then that is the bin
   xbin <- rlang::eval_tidy(rlang::enquo(xbin), data)
@@ -125,6 +141,14 @@ binning.tidyvpcobj <- function(o,
     }
   }
   if (is.numeric(xbin)) {
+    if (.unpaired(o)) {
+      stop(
+        "A numeric `xbin` cannot be used with unpaired rows ",
+        "(simulated(paired = FALSE)): it gives a bin for the observed rows only. ",
+        "Give the variable in `bin`, which is read from both data sets.",
+        call. = FALSE
+      )
+    }
     if (length(xbin) != nrow(o$obs)) {
       stop("A numeric xbin be of length equal to the number of observations")
     }
@@ -279,6 +303,8 @@ binning.tidyvpcobj <- function(o,
     }
   }
 
+  # The bins come from a variable (one value per row), not from a method.
+  bin.by.variable <- !is.function(bin)
   if (is.function(bin)) {
     xdat <- data.table(i = seq_len(nrow(o$obs)), x = x)
     if (any(is.na(xdat[filter]$x))) {
@@ -321,6 +347,14 @@ binning.tidyvpcobj <- function(o,
   }
   o <- update(o, .stratbin = stratbin, bin.by.strata = by.strata)
 
+  # With unpaired rows the simulated rows get bins of their own.
+  if (.unpaired(o)) {
+    o <- .binSimRows(
+      o,
+      binq = binq, by.variable = bin.by.variable, altxq = altxq, stratum = stratum
+    )
+  }
+
   # Assign an x value to each bin
   if (is.numeric(xbin)) {
     xbin <- data.table(xbin = xbin)[, .(xbin = unique(xbin)), by = stratbin]
@@ -356,4 +390,101 @@ binning.tidyvpcobj <- function(o,
     }
   }
   lab
+}
+
+# The bins of the simulated rows of an object with unpaired rows
+# (simulated(paired = FALSE)), after the observed rows have their bins. When
+# the bins come from a variable (`by.variable`), the variable is read from
+# the simulated data. Otherwise a simulated row gets the bin whose interval
+# (xleft to xright of bininfo(), within its stratum) holds its x; an x on the
+# border of two bins goes to the later bin. A simulated row whose bin has no
+# observed row in its stratum is outside all bins: it gets no bin, and a
+# warning gives the number of such rows. `stratum` restricts the call to some
+# strata, as in binning().
+.binSimRows <- function(o, binq, by.variable, altxq = NULL, stratum = NULL) {
+  keep <- bin <- NULL
+  n <- nrow(o$sim)
+  strat.names <- names(o$strat)
+  simstrat <- o$simstrat
+
+  selected <- rep(TRUE, n)
+  if (!is.null(stratum)) {
+    sel <- copy(simstrat)[, keep := FALSE]
+    sel[as.data.table(stratum), keep := TRUE, on = names(stratum)]
+    selected <- sel$keep
+  }
+
+  if (by.variable) {
+    value <- .evalSim(o, binq, "bin")
+    if (length(value) != n) {
+      stop(
+        sprintf(
+          paste0(
+            "`bin` gives %d values in the simulated data, which have %d rows. ",
+            "With unpaired rows (simulated(paired = FALSE)), a variable to ",
+            "bin on must be a column of the simulated data as well."
+          ),
+          length(value), n
+        ),
+        call. = FALSE
+      )
+    }
+    new <- as.character(value)
+  } else {
+    x <- if (is.null(altxq)) o$sim$x else .evalSim(o, altxq, "altx")
+    bi <- bininfo(o)
+    bi <- bi[!is.na(bin)]
+    new <- rep(NA_character_, n)
+    # the bin of the rows `rows`, among the bins `b` of their stratum
+    place <- function(rows, b) {
+      b <- b[order(b$xleft)]
+      k <- findInterval(x[rows], b$xleft)
+      k[k < 1] <- NA
+      inside <- !is.na(k) & x[rows] <= b$xright[k]
+      new[rows[inside]] <<- as.character(b$bin[k[inside]])
+    }
+    if (length(strat.names) > 0) {
+      strata <- unique(bi[, strat.names, with = FALSE])
+      for (s in seq_len(nrow(strata))) {
+        rows <- simstrat[strata[s], on = strat.names, which = TRUE, nomatch = NULL]
+        place(rows, bi[strata[s], on = strat.names])
+      }
+    } else {
+      place(seq_len(n), bi)
+    }
+  }
+
+  # A bin counts only where the observed data have it, in the same stratum.
+  observed <- unique(o$.stratbin)[!is.na(bin)]
+  observed[, bin := as.character(bin)]
+  candidate <- data.table(bin = new)
+  if (length(strat.names) > 0) {
+    candidate <- data.table(simstrat, candidate)
+  }
+  hit <- observed[candidate, on = names(candidate), which = TRUE, mult = "first"]
+  new[is.na(hit)] <- NA
+
+  simbin <- if (is.null(o$.simbin)) rep(NA_character_, n) else o$.simbin
+  simbin[selected] <- new[selected]
+  nout <- sum(is.na(new[selected]))
+  if (nout > 0) {
+    warning(
+      sprintf(
+        paste0(
+          "%d of the %d simulated rows%s are outside all bins and are left ",
+          "out of the statistics: their x-variable is outside the range of ",
+          "the observed data, or their bin has no observed record."
+        ),
+        nout, sum(selected),
+        if (is.null(stratum)) "" else " of the strata binned in this call"
+      ),
+      call. = FALSE
+    )
+  }
+
+  simstratbin <- data.table(bin = factor(simbin, levels = levels(o$obs$bin)))
+  if (length(strat.names) > 0) {
+    simstratbin <- data.table(simstrat, simstratbin)
+  }
+  update(o, .simbin = simbin, .simstratbin = simstratbin)
 }

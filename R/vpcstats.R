@@ -39,8 +39,9 @@
 #'   With censoring (\code{\link{censoring}}), the percentage of values below
 #'   and above the limits per bin is returned as \code{pctblq} and
 #'   \code{pctalq}; with dropout flags (\code{\link{dropout}}), the percentage
-#'   of records after dropout per bin is returned as \code{pctmiss}. The three
-#'   have the layout of \code{stats}, without \code{qname}.
+#'   of records after dropout per bin is returned as \code{pctmiss} (not with
+#'   unpaired rows, \code{simulated(paired = FALSE)}). The three have the
+#'   layout of \code{stats}, without \code{qname}.
 #' @seealso \code{\link{observed}} \code{\link{simulated}}
 #'   \code{\link{censoring}} \code{\link{dropout}} \code{\link{stratify}}
 #'   \code{\link{binning}} \code{\link{binless}} \code{\link{predcorrect}}
@@ -140,6 +141,7 @@ vpcstats.tidyvpcobj <- function(o,
 
   if (type == "categorical") {
     .stopIfDropout(o, "A categorical VPC")
+    .stopIfUnpaired(o, "A categorical VPC")
     obs <- o$obs
     sim <- o$sim
     if (.censoringActive(obs)) {
@@ -466,6 +468,10 @@ vpcstats.tidyvpcobj <- function(o,
   y <- blq <- alq <- NULL
   . <- list
 
+  # With unpaired rows, the simulated rows outside all bins take no part.
+  if (.unpaired(o)) {
+    o <- .dropSimOutsideBins(o)
+  }
   obs <- o$obs
   sim <- o$sim
   cor <- o$cor
@@ -490,6 +496,8 @@ vpcstats.tidyvpcobj <- function(o,
   # (censoring is active as soon as a finite limit is declared, as in PsN)
   blqActive <- any(fl$obs.blq) || any(is.finite(fl$obs.lloq))
   alqActive <- any(fl$obs.alq) || any(is.finite(fl$obs.uloq))
+  # With unpaired rows, the limits of the simulated rows.
+  simlim <- if (.unpaired(o)) .simLimits(o)
 
   # Dropout flags (dropout()): a flagged record is a planned observation
   # after the dropout of the subject. Its value takes no part in the
@@ -537,14 +545,17 @@ vpcstats.tidyvpcobj <- function(o,
     myquant2(y, probs = qconf, qname = c("lo", "md", "hi")),
     by = .stratbinquant
   ]
-  stats <- qobs[qqsim, on = names(.stratbinquant)]
+  stats <- .joinObsSim(qobs, qqsim, names(.stratbinquant), .unpaired(o))
   stats <- xbin[stats, on = names(stratbin)]
 
   # Without correction, no percentile at or below the LLOQ (at or above
   # the ULOQ) is reported (PsN's rule). Where the limit varies within a
   # bin, the strictest one applies: the highest LLOQ, the lowest ULOQ.
   if (!isTRUE(cor) && (blqActive || alqActive)) {
-    stats <- .vpcstats_blank_censored(stats, fl, stratbin)
+    stats <- .vpcstats_blank_censored(
+      stats, fl, stratbin,
+      simlim = simlim, simstratbin = if (!is.null(simlim)) .simStratbin(o)
+    )
   }
   setkeyv(stats, c(names(o$strat), "xbin"))
 
@@ -555,18 +566,19 @@ vpcstats.tidyvpcobj <- function(o,
     .vpcstats_pctcens(
       fl$obs.blq, fl$sim.blq, stratbin, .stratbinrepl, xbin, qconf, myquant2,
       o$strat,
-      obsKeep = !obsMiss, simKeep = !simMiss
+      obsKeep = !obsMiss, simKeep = !simMiss, unpaired = .unpaired(o)
     )
   }
   pctalq <- if (alqActive) {
     .vpcstats_pctcens(
       fl$obs.alq, fl$sim.alq, stratbin, .stratbinrepl, xbin, qconf, myquant2,
       o$strat,
-      obsKeep = !obsMiss, simKeep = !simMiss
+      obsKeep = !obsMiss, simKeep = !simMiss, unpaired = .unpaired(o)
     )
   }
-  # The percentage of records after dropout per bin, from every row.
-  pctmiss <- if (.dropoutDeclared(o)) {
+  # The percentage of records after dropout per bin, from every row. Not
+  # with unpaired rows, where the number of planned records is not known.
+  pctmiss <- if (.dropoutDeclared(o) && !.unpaired(o)) {
     .vpcstats_pctcens(
       obsMiss, simMiss, stratbin, .stratbinrepl, xbin, qconf, myquant2,
       o$strat
@@ -594,14 +606,21 @@ vpcstats.tidyvpcobj <- function(o,
 
 # Blanks the percentiles at or below the LLOQ and at or above the ULOQ of
 # their bin.
-.vpcstats_blank_censored <- function(stats, fl, stratbin) {
+.vpcstats_blank_censored <- function(stats, fl, stratbin, simlim = NULL,
+                                     simstratbin = NULL) {
   . <- list
-  lim <- data.table(lloq = fl$obs.lloq, uloq = fl$obs.uloq)[,
+  lim <- data.table(stratbin, lloq = fl$obs.lloq, uloq = fl$obs.uloq)
+  # With unpaired rows (`simlim`, the limits of the simulated rows), the
+  # strictest limit of a bin is taken over both data sets.
+  if (!is.null(simlim)) {
+    lim <- rbind(lim, data.table(simstratbin, lloq = simlim$lloq, uloq = simlim$uloq))
+  }
+  lim <- lim[,
     .(
       lloq = suppressWarnings(max(lloq, na.rm = TRUE)),
       uloq = suppressWarnings(min(uloq, na.rm = TRUE))
     ),
-    by = stratbin
+    by = c(names(stratbin))
   ]
   i <- lim[stats, on = names(stratbin), which = TRUE]
   .blankCensored(
@@ -617,7 +636,7 @@ vpcstats.tidyvpcobj <- function(o,
 # replicate of a bin, without any such row has a missing percentage.
 .vpcstats_pctcens <- function(obsflag, simflag, stratbin, .stratbinrepl, xbin,
                               qconf, myquant2, strat,
-                              obsKeep = TRUE, simKeep = TRUE) {
+                              obsKeep = TRUE, simKeep = TRUE, unpaired = FALSE) {
   y <- .keep <- NULL
   . <- list
   pct <- function(flag, keep) {
@@ -636,7 +655,7 @@ vpcstats.tidyvpcobj <- function(o,
     myquant2(y, probs = qconf, qname = c("lo", "md", "hi")),
     by = .stratbinpct
   ]
-  pct <- pctobs[qpctsim, on = names(.stratbinpct)]
+  pct <- .joinObsSim(pctobs, qpctsim, names(.stratbinpct), unpaired)
   pct <- xbin[pct, on = names(stratbin)]
   setkeyv(pct, c(names(strat), "xbin"))
   pct
@@ -680,4 +699,33 @@ vpcstats.tidyvpcobj <- function(o,
     set(dt, j = paste0("y_", lvl), value = as.numeric(!is.na(dt$y) & as.character(dt$y) == as.character(lvl)))
   }
   dt
+}
+
+# An object with unpaired rows (simulated(paired = FALSE)) without the
+# simulated rows that have no bin: the rows outside all bins, which binning()
+# has counted in a warning.
+.dropSimOutsideBins <- function(o) {
+  keep <- !is.na(o$.simstratbin$bin)
+  if (all(keep)) {
+    return(o)
+  }
+  o$sim <- o$sim[keep]
+  o$.simstratbin <- o$.simstratbin[keep]
+  if (!is.null(o$simpred)) {
+    o$simpred <- o$simpred[keep]
+  }
+  o
+}
+
+# The observed statistics of the bins (`obs`) with the simulated intervals of
+# the same bins (`sim`), joined on the columns `on`. With paired rows every
+# bin has simulated rows. With unpaired rows (`unpaired`) a bin of the
+# observed data can be without simulated rows: it keeps its observed
+# statistics, with missing intervals.
+.joinObsSim <- function(obs, sim, on, unpaired = FALSE) {
+  if (unpaired) {
+    merge(obs, sim, by = on, all.x = TRUE, sort = FALSE)
+  } else {
+    obs[sim, on = on]
+  }
 }

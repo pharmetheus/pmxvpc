@@ -22,7 +22,11 @@ observed records with \code{DV < lloq} are flagged (PsN's rule).}
 
 \item{lloq}{the lower limit of quantification: a number (e.g. \code{lloq =
 10}) or a column of the observed data (e.g. \code{lloq = LLOQ}), which
-allows a limit that varies, for example by study.}
+allows a limit that varies, for example by study. With unpaired rows
+(\code{simulated(paired = FALSE)}) a number is used for both data sets,
+and a column must be in the simulated data as well: a simulated value is
+censored against the limit of its own row. The same holds for
+\code{uloq}.}
 
 \item{alq}{logical variable indicating above limit of quantification. When
 \code{alq} is not given but \code{uloq} is, the observed records with

@@ -48,6 +48,15 @@
 #'   combined with \code{\link{binless}}, with categorical VPCs or with
 #'   \code{\link{npde}}.
 #'
+#'   \strong{Unpaired rows.} With \code{simulated(paired = FALSE)} the
+#'   records after dropout can be flagged or absent, in either data set, so
+#'   each flag is optional: a data set in which the records after dropout are
+#'   absent needs none. Observed data that hold only the records with an
+#'   observation, with simulated data that hold every planned record, need
+#'   \code{sim} alone. A flagged record is then treated as an absent one,
+#'   except that the bins are still formed on all observed rows. \code{pctmiss}
+#'   is not computed, because the number of planned records is not known.
+#'
 #' @title dropout
 #' @param o tidyvpc object
 #' @param obs logical expression, evaluated in the observed data: \code{TRUE}
@@ -102,6 +111,13 @@ dropout.tidyvpcobj <- function(o, obs, sim, ...) {
       call. = FALSE
     )
   }
+  if (.unpaired(o)) {
+    return(.dropoutUnpaired(
+      o,
+      obs = if (!missing(obs)) rlang::enquo(obs),
+      sim = if (!missing(sim)) rlang::enquo(sim)
+    ))
+  }
   if (missing(obs)) {
     stop(
       "`obs` must be given: the flag of the observed records after dropout, ",
@@ -131,6 +147,42 @@ dropout.tidyvpcobj <- function(o, obs, sim, ...) {
   o$obs[, miss := obsflag]
   o$sim[, miss := simflag]
   update(o, dropout = TRUE)
+}
+
+# dropout() for unpaired rows (simulated(paired = FALSE)). In either data set
+# the records after dropout may be flagged or absent, so each flag is
+# optional. `obs` and `sim` are quosures, NULL when the argument is not given.
+.dropoutUnpaired <- function(o, obs, sim) {
+  miss <- NULL
+  if (is.null(obs) && is.null(sim)) {
+    stop(
+      "Give at least one of `obs` and `sim`: the flag of the records after ",
+      "dropout in the observed or in the simulated data. A data set in which ",
+      "the records after dropout are absent needs no flag.",
+      call. = FALSE
+    )
+  }
+  o <- .own(o, c("obs", "sim"))
+  if (!is.null(obs)) {
+    obsflag <- .dropoutFlag(
+      rlang::eval_tidy(obs, o$data), "obs", nrow(o$obs), "observed"
+    )
+    o$obs[, miss := obsflag]
+  }
+  if (!is.null(sim)) {
+    simflag <- .dropoutFlag(
+      rlang::eval_tidy(sim, o$simdata), "sim", nrow(o$sim), "simulated"
+    )
+    o$sim[, miss := simflag]
+  }
+  o <- update(o, dropout = TRUE)
+  # A prediction correction declared before the flags is redone: with
+  # unpaired rows the median PRED of a bin is taken over the rows that are
+  # not flagged.
+  if (isTRUE(o$cor) && identical(o$cortype, "Prediction") && !is.null(o$pred)) {
+    o <- .applyPredcorrect(o, pred = o$pred, log = isTRUE(o$cor.log), warn = FALSE)
+  }
+  o
 }
 
 # A dropout flag must be logical, without missing values, with one value per

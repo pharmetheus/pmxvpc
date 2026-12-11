@@ -60,6 +60,12 @@ observed.data.frame <- function(o,
     stop("`yobs` must be specified: the observed y-variable.", call. = FALSE)
   }
 
+  # The expressions of the limits and of the PRED are kept: with unpaired
+  # rows (simulated(paired = FALSE)) they are evaluated in the simulated data
+  # as well.
+  simq <- list(
+    pred = rlang::enquo(pred), lloq = rlang::enquo(lloq), uloq = rlang::enquo(uloq)
+  )
   x <- rlang::eval_tidy(rlang::enquo(x), data)
   yobs <- rlang::eval_tidy(rlang::enquo(yobs), data)
   pred <- rlang::eval_tidy(rlang::enquo(pred), data)
@@ -81,7 +87,7 @@ observed.data.frame <- function(o,
   obs <- data.table(x, y = yobs, blq, lloq, alq, uloq)
 
   o <- structure(list(data = data), class = "tidyvpcobj")
-  o <- update(o, obs = obs, pred = pred, lnDV = logDV)
+  o <- update(o, obs = obs, pred = pred, lnDV = logDV, .simq = simq)
   censoring(o)
 }
 

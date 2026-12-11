@@ -14,7 +14,11 @@
 #'   observed records with \code{DV < lloq} are flagged (PsN's rule).
 #' @param lloq the lower limit of quantification: a number (e.g. \code{lloq =
 #'   10}) or a column of the observed data (e.g. \code{lloq = LLOQ}), which
-#'   allows a limit that varies, for example by study.
+#'   allows a limit that varies, for example by study. With unpaired rows
+#'   (\code{simulated(paired = FALSE)}) a number is used for both data sets,
+#'   and a column must be in the simulated data as well: a simulated value is
+#'   censored against the limit of its own row. The same holds for
+#'   \code{uloq}.
 #' @param alq logical variable indicating above limit of quantification. When
 #'   \code{alq} is not given but \code{uloq} is, the observed records with
 #'   \code{DV > uloq} are flagged.
@@ -102,6 +106,15 @@ censoring.tidyvpcobj <- function(o, blq, lloq, alq, uloq, data = o$data, ...) {
   # derived again, from the new limit.
   deriveBlq <- missing(blq) && (is.null(o$obs$blq) || isTRUE(o$blq.derived))
   deriveAlq <- missing(alq) && (is.null(o$obs$alq) || isTRUE(o$alq.derived))
+  # The expressions of the limits are kept: with unpaired rows
+  # (simulated(paired = FALSE)) they are evaluated in the simulated data too.
+  simq <- o$.simq
+  if (!missing(lloq)) {
+    simq$lloq <- rlang::enquo(lloq)
+  }
+  if (!missing(uloq)) {
+    simq$uloq <- rlang::enquo(uloq)
+  }
   blq <- if (missing(blq)) o$obs$blq else rlang::eval_tidy(rlang::enquo(blq), data)
   lloq <- if (missing(lloq)) o$obs$lloq else rlang::eval_tidy(rlang::enquo(lloq), data)
   alq <- if (missing(alq)) o$obs$alq else rlang::eval_tidy(rlang::enquo(alq), data)
@@ -185,7 +198,14 @@ censoring.tidyvpcobj <- function(o, blq, lloq, alq, uloq, data = o$data, ...) {
   o$obs[, alq := rep(.alq, len = .N)]
   o$obs[, uloq := rep(.uloq, len = .N)]
 
-  update(o, censoring = TRUE, blq.derived = deriveBlq, alq.derived = deriveAlq)
+  o <- update(
+    o,
+    censoring = TRUE, blq.derived = deriveBlq, alq.derived = deriveAlq, .simq = simq
+  )
+  if (.unpaired(o)) {
+    o <- .simSide(o)
+  }
+  o
 }
 
 # Censoring flags for vpcstats(), one per row. The observed flags are those

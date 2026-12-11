@@ -76,6 +76,15 @@ When subjects with a poor response leave a study early, the late
   \code{dropout()} is called after \code{\link{simulated}}. It cannot be
   combined with \code{\link{binless}}, with categorical VPCs or with
   \code{\link{npde}}.
+
+  \strong{Unpaired rows.} With \code{simulated(paired = FALSE)} the
+  records after dropout can be flagged or absent, in either data set, so
+  each flag is optional: a data set in which the records after dropout are
+  absent needs none. Observed data that hold only the records with an
+  observation, with simulated data that hold every planned record, need
+  \code{sim} alone. A flagged record is then treated as an absent one,
+  except that the bins are still formed on all observed rows. \code{pctmiss}
+  is not computed, because the number of planned records is not known.
 }
 \examples{
 require(magrittr)

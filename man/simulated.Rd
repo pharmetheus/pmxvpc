@@ -7,7 +7,7 @@
 \usage{
 simulated(o, ...)
 
-\method{simulated}{tidyvpcobj}(o, data, ysim, check = NULL, ...)
+\method{simulated}{tidyvpcobj}(o, data, ysim, check = NULL, paired = TRUE, xsim, repl, ...)
 }
 \arguments{
 \item{o}{tidyvpcobj}
@@ -30,10 +30,21 @@ table writes a number with fewer digits than the data file (five
 significant digits is the default); other columns must be identical, and
 a missing value equals a missing value. The default \code{NULL} checks
 nothing beyond the number of rows.}
+
+\item{paired}{logical. With the default \code{TRUE}, every replicate of the
+simulated data has the rows of the observed data, in the same order
+(paired rows). With \code{FALSE} the simulated data have rows of their
+own (unpaired rows), see Details.}
+
+\item{xsim}{the x-variable of the simulated rows, typically named TIME.
+Required with \code{paired = FALSE}, and not used otherwise.}
+
+\item{repl}{the replicate of each simulated row, typically named REP.
+Required with \code{paired = FALSE}, and not used otherwise.}
 }
 \value{
 A \code{tidyvpcobj} containing simulated dataset \code{sim} formatted with columns \code{x}, \code{y}, and \code{repl} which indicates the replicate number.
- The column \code{x} is used from the \code{observed()} function. Resulting dataset is of class \code{data.frame} and \code{data.table}.
+ With paired rows the column \code{x} is used from the \code{observed()} function. Resulting dataset is of class \code{data.frame} and \code{data.table}.
 }
 \description{
 Specify simulated dataset and variables for VPC
@@ -43,6 +54,43 @@ The simulated function is used for specifying simulated input data and variables
 contain missing DV and may require subsetting \code{MDV == 0} before generating VPC. The ordering of observed and simulated
 data must also be consistent, with replicates in simulated data stacked on top of each other. In a VPC of data with dropout,
 the simulated records after the simulated dropout of a subject are kept and declared with \code{\link{dropout}}.
+
+\strong{Unpaired rows.} With \code{paired = FALSE} the simulated
+  data need not have the rows of the observed data: the subjects can be
+  simulated at other times, the number of rows can differ between the
+  replicates, and records can be absent, for example the records after a
+  simulated dropout. Two cases are common. In the first, the observed data
+  hold only the records with an observation, and the simulated data hold
+  every planned record, as in a study with dropout. In the second, the
+  simulations were made in other software than the estimation, from a data
+  set of their own.
+  Everything that pmxvpc takes from the observed row with paired rows is
+  then read from the simulated data as well:
+  \itemize{
+  \item the x-variable (\code{xsim}) and the replicate (\code{repl});
+  \item the stratification variables of \code{\link{stratify}};
+  \item a limit of quantification given as a variable to
+  \code{\link{observed}} or \code{\link{censoring}}: a simulated value is
+  censored against the limit of its own row;
+  \item the prediction of \code{\link{predcorrect}}, see the argument
+  \code{median.pred} there;
+  \item a variable to bin on. With a binning method, a simulated row gets
+  the bin of the observed data whose interval holds its x-variable, see
+  \code{\link{binning}}.
+  }
+  \code{stratify()}, \code{binning()} and \code{predcorrect()} must come
+  after \code{simulated(paired = FALSE)}. The simulated subjects should be
+  the observed subjects, with their doses and covariates, and the times of
+  the simulated records of a bin should be similar to the observed times:
+  the VPC compares the observed and the simulated values of a bin as they
+  are.
+
+  With unpaired rows, \code{\link{dropout}} takes a flag for either data
+  set, and needs none for a data set in which the records after dropout are
+  absent. Binned VPCs of continuous data are supported.
+  \code{\link{binless}}, categorical VPCs, \code{\link{npde}},
+  \code{\link{refcorrect}}, \code{\link{refcorrectCFB}} and the argument
+  \code{check} need paired rows.
 }
 \examples{
 require(magrittr)
@@ -53,6 +101,17 @@ vpc <- observed(obs_data, x = TIME, yobs = DV) \%>\%
 # stop if the simulated data is not in the order of the observed data
 vpc <- observed(obs_data, x = TIME, yobs = DV) \%>\%
   simulated(sim_data, ysim = DV, check = c(ID, TIME))
+
+# Unpaired rows: the simulated data have rows of their own. In
+# dropout_sim_unpaired the records after the simulated dropout are absent,
+# and the observed data hold only the records with an observation.
+obs <- dropout_obs[dropout_obs$MISS == 0, ]
+vpc <- observed(obs, x = TIME / 168, yobs = CFB) \%>\%
+  simulated(dropout_sim_unpaired,
+    ysim = CFB, paired = FALSE, xsim = TSIM / 168, repl = REP
+  ) \%>\%
+  binning(bin = TIME / 168) \%>\%
+  vpcstats()
 
 }
 \seealso{

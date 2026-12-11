@@ -1,5 +1,5 @@
 # Builds the example data for dropout VPCs:
-# dropout_obs, dropout_sim and dropout_ref in data/.
+# dropout_obs, dropout_sim, dropout_ref and dropout_sim_unpaired in data/.
 #
 # The study is the synthetic sequential PK/PD study of the exposure-response
 # example (data-raw/er-example-data.R), with other random numbers: 80 subjects
@@ -17,7 +17,15 @@
 #
 # dropout_ref is the reference data set for the "shift time" rcVPC: every
 # observation is moved to the end of a 16-week treatment at the dose of the
-# subject. The data are not from any real study.
+# subject.
+#
+# dropout_sim_unpaired holds simulations of the same subjects with rows of
+# their own, for simulated(paired = FALSE): every record is simulated at a
+# time up to 24 hours before or after the planned time, and the records after
+# the simulated dropout are absent. It is generated last, so that the random
+# numbers of the other data sets do not depend on it.
+#
+# The data are not from any real study.
 #
 # Run from the package root: Rscript data-raw/dropout-example-data.R
 
@@ -181,9 +189,32 @@ for (r in seq_len(nrep)) {
 dropout_sim <- do.call(rbind, sim)
 dropout_ref <- do.call(rbind, ref)
 
+# Simulated data with rows of their own: the time of a simulated record
+# (TSIM) is up to 24 hours before or after the planned time (TIME), the same
+# in every replicate, and the records after the simulated dropout are left
+# out. The dropout rule is applied to the simulated values at the visits.
+unp_design <- design
+unp_design$TIME <- design$TIME + sample(-24:24, nrow(design), replace = TRUE)
+ce_unp <- ce_of(unp_design)
+pred_unp <- effect(ce_unp, theta["emax"], theta["ec50"])
+unp <- vector("list", nrep)
+for (r in seq_len(nrep)) {
+  cfb_unp <- round_sig(simulate_pd(ce_unp))
+  rows <- cols(
+    data.frame(
+      REP = r, ID = design$ID, TIME = design$TIME, TSIM = unp_design$TIME,
+      DOSE = design$DOSE, CTROUGH = round_sig(subjects$CTROUGH[design$ID])
+    ),
+    CFB = cfb_unp, PRED_CFB = round_sig(pred_unp)
+  )
+  unp[[r]] <- rows[flag_dropout(cfb_unp) == 0, ]
+}
+dropout_sim_unpaired <- cols(do.call(rbind, unp))
+
 save(dropout_obs, file = "data/dropout_obs.rda", compress = "xz")
 save(dropout_sim, file = "data/dropout_sim.rda", compress = "xz")
 save(dropout_ref, file = "data/dropout_ref.rda", compress = "xz")
+save(dropout_sim_unpaired, file = "data/dropout_sim_unpaired.rda", compress = "xz")
 
 # Summary of the dropout, for the record
 left <- function(d) tapply(d$MISS, d$ID, max)
@@ -198,3 +229,8 @@ cat(sprintf(
 ))
 print(round(100 * tapply(dropout_obs$MISS, dropout_obs$TIME / tau, mean), 1))
 print(round(100 * tapply(dropout_sim$MISS, dropout_sim$TIME / tau, mean), 1))
+cat(sprintf(
+  "Unpaired: %d rows in %d replicates (%s rows per replicate)\n",
+  nrow(dropout_sim_unpaired), nrep,
+  paste(range(table(dropout_sim_unpaired$REP)), collapse = " to ")
+))

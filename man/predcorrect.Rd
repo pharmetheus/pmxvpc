@@ -7,7 +7,14 @@
 \usage{
 predcorrect(o, ...)
 
-\method{predcorrect}{tidyvpcobj}(o, pred, data = o$data, log = FALSE, ...)
+\method{predcorrect}{tidyvpcobj}(
+  o,
+  pred,
+  data = o$data,
+  log = FALSE,
+  median.pred = c("simulated", "observed", "each"),
+  ...
+)
 }
 \arguments{
 \item{o}{tidyvpc object}
@@ -19,6 +26,15 @@ predcorrect(o, ...)
 \item{data}{observed data supplied in \code{observed()} function}
 
 \item{log}{logical indicating whether DV was modeled in logarithimic scale}
+
+\item{median.pred}{for unpaired rows (\code{simulated(paired = FALSE)})
+only: the rows from which the median \code{pred} of a bin is taken.
+\code{"simulated"} (the default) takes it from the simulated rows of the
+bin and uses it for both data sets, \code{"observed"} takes it from the
+observed rows and uses it for both, and \code{"each"} gives each data set
+the median of its own rows. With paired rows the argument has no effect:
+the simulated rows of a bin then have the \code{pred} of the observed
+rows.}
 }
 \value{
 Updates \code{tidyvpcobj} with required information to performing prediction correction which include \code{predcor} logical indicating whether
@@ -40,6 +56,12 @@ Specify prediction variable for pcVPC
   differs from tidyvpc, which sets the corrected value to 0 when
   \code{pred} is 0 and still divides by \code{pred} in its LOESS
   correction.
+
+  With unpaired rows (\code{simulated(paired = FALSE)}), \code{pred} is
+  read from the simulated data as well, and every row is corrected with its
+  own \code{pred}. The median \code{pred} of a bin is taken over the rows
+  that are present and not flagged as after dropout, see
+  \code{median.pred}.
 }
 \examples{
 require(magrittr)

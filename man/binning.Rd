@@ -3,7 +3,18 @@
 \name{binning}
 \alias{binning}
 \alias{binning.tidyvpcobj}
-\title{binning}
+\title{binning
+  With unpaired rows (\code{simulated(paired = FALSE)}) the bins are formed
+  on the observed rows, as with paired rows, and the simulated rows are then
+  placed in them. When \code{bin} is a variable, such as a nominal time, it
+  is read from the simulated data as well, and so is \code{altx}. With a
+  binning method, a simulated row gets the bin whose interval
+  (\code{xleft} to \code{xright} of \code{\link{bininfo}}, within its
+  stratum) holds its x-variable; a value on the border of two bins goes to
+  the later bin. A simulated row whose x-variable is outside the range of
+  the observed data, or whose bin has no observed record, is left out of
+  the statistics, and a warning gives the number of such rows. A numeric
+  \code{xbin} cannot be used.}
 \usage{
 binning(o, ...)
 

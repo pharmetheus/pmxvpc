@@ -102,6 +102,7 @@ refcorrect.tidyvpcobj <- function(o,
                                   log = o$lnDV,
                                   ...) {
   rlang::check_dots_empty()
+  .stopIfUnpaired(o, "refcorrect()")
   if (!is.null(o$vpc.method)) {
     stop("refcorrect() should be used before binning()")
   }
