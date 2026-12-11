@@ -40,38 +40,8 @@ jobs:
           echo "/opt/R/${R_VERSION}/bin" >> "$GITHUB_PATH"
           echo "/opt/el8/texlive/2025/bin/x86_64-linux" >> "$GITHUB_PATH"
 
-      - name: Install git-lfs
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/git-lfs"
-          cd "$RUNNER_TEMP/git-lfs"
-
-          GIT_LFS_VERSION="3.7.1"
-          OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
-          ARCH="$(uname -m)"
-
-          case "$ARCH" in
-            x86_64|amd64)   ARCH="amd64" ;;
-            aarch64|arm64)  ARCH="arm64" ;;
-            *) echo "Unsupported arch: $ARCH"; exit 1 ;;
-          esac
-
-          TARBALL="git-lfs-${OS}-${ARCH}-v${GIT_LFS_VERSION}.tar.gz"
-          URL="https://github.com/git-lfs/git-lfs/releases/download/v${GIT_LFS_VERSION}/${TARBALL}"
-
-          echo "Downloading ${URL}"
-          curl -fsSL "$URL" -o "$TARBALL"
-          tar -xzf "$TARBALL" --strip-components=1
-
-          echo "$RUNNER_TEMP/git-lfs" >> "$GITHUB_PATH"
-
-          ./git-lfs version
-
       - name: Checkout repositories
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          lfs: 'true'
 
       - name: Extract package metadata
         id: metadata
