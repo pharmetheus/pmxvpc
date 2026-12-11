@@ -471,7 +471,7 @@
 <span>  `lambda given` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">t.fixed</span><span class="op">[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;      default lambda given </span></span>
-<span><span class="co">#&gt;       15.370        6.616</span></span></code></pre></div>
+<span><span class="co">#&gt;       16.013        6.689</span></span></code></pre></div>
 <p>This is in seconds, for the default fit with 100 replicates and for the same with a <code>lambda</code> given. The search takes about as long as the fits of the replicates. With <code>stratify(~GENDER)</code> the default fit searches in each stratum and took 25 seconds when this was written on the same machine (not run here). The times depend on the machine. To speed up:</p>
 <ul>
 <li>
