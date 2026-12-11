@@ -7,7 +7,7 @@
 \usage{
 simulated(o, ...)
 
-\method{simulated}{tidyvpcobj}(o, data, ysim, ...)
+\method{simulated}{tidyvpcobj}(o, data, ysim, check = NULL, ...)
 }
 \arguments{
 \item{o}{tidyvpcobj}
@@ -17,6 +17,19 @@ simulated(o, ...)
 \item{data}{data.frame or data.table of simulated data}
 
 \item{ysim}{numeric y-variable, typically named DV}
+
+\item{check}{optional; the columns to check against the observed data, to
+catch simulated data that is not in the order of the observed data. Give
+the names of the columns, bare or as strings, for example
+\code{check = c(ID, TIME)}. Each column must be in both the observed and
+the simulated data. In every replicate the column must equal the observed
+column row by row, or \code{simulated()} stops with an error that gives
+the column, the replicate, the first row that differs and the two values.
+Numeric columns may differ by a relative \code{1e-4}, because a NONMEM
+table writes a number with fewer digits than the data file (five
+significant digits is the default); other columns must be identical, and
+a missing value equals a missing value. The default \code{NULL} checks
+nothing beyond the number of rows.}
 }
 \value{
 A \code{tidyvpcobj} containing simulated dataset \code{sim} formatted with columns \code{x}, \code{y}, and \code{repl} which indicates the replicate number.
@@ -35,6 +48,10 @@ require(magrittr)
 
 vpc <- observed(obs_data, x = TIME, yobs = DV) \%>\%
   simulated(sim_data, ysim = DV)
+
+# stop if the simulated data is not in the order of the observed data
+vpc <- observed(obs_data, x = TIME, yobs = DV) \%>\%
+  simulated(sim_data, ysim = DV, check = c(ID, TIME))
 
 }
 \seealso{

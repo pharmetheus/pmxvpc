@@ -261,12 +261,27 @@ test_that("known bug PC2: binless() after predcorrect() uses the LOESS correctio
   auto <- fit(mk())
   uncorrected <- fit(ru_base())
 
-  # Decided behaviour: LOESS switched on automatically (as upstream 1.5.0), so
-  # the automatic fit equals the fit with the deprecated loess.ypc = TRUE,
-  # which still works but warns.
-  expect_warning(explicit <- fit(mk(), loess.ypc = TRUE), "loess.ypc.*deprecated")
-  expect_equal(auto, explicit)
+  # Decided behaviour: LOESS switched on automatically (as upstream 1.5.0).
+  # The argument loess.ypc was removed in 1.3.0 and stops with an error.
+  expect_match(fit(mk(), loess.ypc = TRUE), "removed in pmxvpc 1.3.0")
   expect_false(isTRUE(all.equal(auto, uncorrected)))
+  expect_false(is.character(auto))
+})
+
+test_that("binless(loess.ypc =) stops with an error that says what to do", {
+  ru_quiet()
+  expect_error(
+    binless(ru_base(), optimize = FALSE, lambda = c(2, 2, 2), loess.ypc = FALSE),
+    "`loess.ypc` was removed in pmxvpc 1.3.0.*predcorrect"
+  )
+})
+
+test_that("binless() accepts an object that has tidyvpcobj as one of several classes", {
+  ru_quiet()
+  o <- ru_base()
+  class(o) <- c("myvpc", class(o))
+  res <- binless(o, optimize = FALSE, lambda = c(2, 2, 2))
+  expect_s3_class(res, "tidyvpcobj")
 })
 
 # Reference-corrected data: the synthetic builder of test-regress-rcvpc.R.

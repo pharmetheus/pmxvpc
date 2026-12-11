@@ -137,20 +137,13 @@ refcorrect.tidyvpcobj <- function(o,
     require_pred = require_pred
   )
 
-  if (IDV_refcorr) {
-    IDV <- rlang::enquo(xref)
-    if (has_xpred) {
-      merged_data <- .rcp_merge_idv_xpred(
-        o, nrep, simdata, refdata, DV, PRED, IDV, XPRED
-      )
-    } else {
-      merged_data <- .rcp_merge_idv(
-        o, nrep, simdata, refdata, PRED_simdata, PRED_refdata, DV, PRED, IDV
-      )
-    }
-  } else {
-    merged_data <- .rcp_merge(o, nrep, simdata, refdata, DV, PRED)
-  }
+  IDV <- rlang::enquo(xref)
+  merged_data <- .rc_merge_pairs(
+    "refcorrect", o, nrep, simdata, refdata, DV,
+    PRED = PRED, pred_in_sets = FALSE,
+    idv = IDV_refcorr, IDV = IDV, XPRED = XPRED,
+    PRED_simdata = PRED_simdata, PRED_refdata = PRED_refdata
+  )
 
   if (!log) {
     .rc_warn_nonpositive(
@@ -172,120 +165,6 @@ refcorrect.tidyvpcobj <- function(o,
 }
 
 # ---- refcorrect(): the pieces specific to it ---------------------------------
-
-# Merges the observed and simulated data with the reference data, without
-# correcting the independent variable.
-.rcp_merge <- function(o, nrep, simdata, refdata, DV, PRED) {
-  # Read observed DV
-  obsDV <- rep(o$obs$y, nrep)
-
-  # Read PRED and simulated DV:
-  sim1 <- simdata %>%
-    dplyr::mutate(
-      obs_DV = obsDV,
-      sim_DV = o$sim$y,
-      sim_PRED = !!PRED,
-      NREF = REP * 1E8 + REF,
-      .row = dplyr::row_number(),
-      .repl = o$sim$repl
-    )
-
-  # Read simulated DVref & PREDref:
-  sim2 <- refdata %>%
-    dplyr::mutate(
-      NREF = REP * 1E8 + REF,
-      ref_PRED = !!PRED,
-      ref_DV = !!DV
-    ) %>%
-    dplyr::select(NREF, ref_PRED, ref_DV)
-
-  .rc_merge("refcorrect", sim1, sim2, names = "refdata")
-}
-
-# The same with the correction of the independent variable (IDV_refcorr).
-.rcp_merge_idv <- function(o, nrep, simdata, refdata, PRED_simdata,
-                           PRED_refdata, DV, PRED, IDV) {
-  # Read observed DV
-  obsDV <- rep(o$obs$y, nrep)
-  obsIDV <- rep(o$obs$x, nrep)
-
-  # Read PRED and simulated DV:
-  sim1 <- simdata %>%
-    dplyr::mutate(
-      obs_DV = obsDV,
-      sim_DV = o$sim$y,
-      obs_IDV = obsIDV,
-      sim_IDV = !!IDV,
-      sim_PRED = !!PRED,
-      NREF = REP * 1E8 + REF,
-      .row = dplyr::row_number(),
-      .repl = o$sim$repl
-    )
-
-  # Read PRED of IDV:
-  sim2 <- PRED_simdata %>%
-    dplyr::mutate(
-      NREF = REP * 1E8 + REF,
-      IDV_PRED = !!IDV
-    ) %>%
-    dplyr::select(NREF, IDV_PRED)
-
-  # Read simulated DVref & PREDref:
-  sim3 <- refdata %>%
-    dplyr::mutate(
-      NREF = REP * 1E8 + REF,
-      ref_DV = !!DV,
-      ref_PRED = !!PRED,
-      ref_IDV = !!IDV
-    ) %>%
-    dplyr::select(NREF, ref_PRED, ref_DV, ref_IDV)
-
-  # Read PRED of ref_IDV:
-  sim4 <- PRED_refdata %>%
-    dplyr::mutate(
-      NREF = REP * 1E8 + REF,
-      ref_IDV_PRED = !!IDV
-    ) %>%
-    dplyr::select(NREF, ref_IDV_PRED)
-
-  .rc_merge(
-    "refcorrect", sim1, sim2, sim3, sim4,
-    names = c("PRED_simdata", "refdata", "PRED_refdata")
-  ) %>%
-    .rc_ridv_ipred()
-}
-
-# The same with IDV_refcorr using xpred column directly from simdata and refdata
-.rcp_merge_idv_xpred <- function(o, nrep, simdata, refdata, DV, PRED, IDV, XPRED) {
-  obsDV <- rep(o$obs$y, nrep)
-  obsIDV <- rep(o$obs$x, nrep)
-
-  sim1 <- simdata %>%
-    dplyr::mutate(
-      obs_DV = obsDV,
-      sim_DV = o$sim$y,
-      obs_IDV = obsIDV,
-      sim_IDV = !!IDV,
-      sim_PRED = !!PRED,
-      IDV_PRED = !!XPRED,
-      NREF = REP * 1E8 + REF,
-      .row = dplyr::row_number(),
-      .repl = o$sim$repl
-    )
-
-  sim2 <- refdata %>%
-    dplyr::mutate(
-      NREF = REP * 1E8 + REF,
-      ref_DV = !!DV,
-      ref_PRED = !!PRED,
-      ref_IDV = !!IDV,
-      ref_IDV_PRED = !!XPRED
-    ) %>%
-    dplyr::select(NREF, ref_PRED, ref_DV, ref_IDV, ref_IDV_PRED)
-
-  .rc_merge("refcorrect", sim1, sim2, names = "refdata") %>%
-    .rc_ridv_ipred()
-}
 
 # Prediction corrected DV and ODV (pc step of the correction).
 .rcp_correct <- function(merged_data, log) {
@@ -462,22 +341,89 @@ norefcorrect.tidyvpcobj <- function(o, ...) {
   invisible(TRUE)
 }
 
-# Joins the simulated data (`sim1`, with the columns .row and .repl added by
-# the caller) to the other data sets by NREF = REP * 1E8 + REF, checks that
-# every simulated row found exactly one partner in each, and returns the rows
-# in the order of the simulated data. merge() would return them sorted by NREF,
-# which is a different order whenever simdata is not sorted by REP and REF.
-.rc_merge <- function(fn, sim1, sim2, sim3 = NULL, sim4 = NULL, names) {
-  others <- Filter(Negate(is.null), list(sim2, sim3, sim4))
-  # `names` gives the argument of each partner, in the order sim2, sim3, sim4.
-  if (length(names) != length(others)) {
-    stop("internal error: .rc_merge() names do not match the data sets.")
+# Pairs every simulated record with the reference record that has the same REP
+# and REF, and returns the columns of the correction in the order of the
+# simulated data. This is the one merge path of refcorrect() and
+# refcorrectCFB(); the ways of supplying the predictions differ only in where
+# the prediction columns are read from:
+#  - the prediction of the DV (sim_PRED, ref_PRED) is the column `PRED` of
+#    simdata and refdata, or, with `pred_in_sets`, the column `DV` (the yref
+#    name) of PRED_simdata and PRED_refdata;
+#  - with `idv`, the prediction of the independent variable (IDV_PRED,
+#    ref_IDV_PRED) is the column `XPRED` of simdata and refdata, or the column
+#    `IDV` of PRED_simdata and PRED_refdata when XPRED is NULL or `pred_in_sets`
+#    (as before, xpred is then not read).
+# Each data set the prediction is read from is paired by REP and REF as well.
+.rc_merge_pairs <- function(fn, o, nrep, simdata, refdata, DV, PRED,
+                            pred_in_sets, idv, IDV, XPRED,
+                            PRED_simdata, PRED_refdata) {
+  idv_in_sets <- idv && (pred_in_sets || rlang::quo_is_null(XPRED))
+
+  # The observed and simulated values, paired with simdata by position.
+  sim_cols <- list(obs_DV = rep(o$obs$y, nrep), sim_DV = o$sim$y)
+  if (idv) {
+    sim_cols <- c(sim_cols, list(
+      obs_IDV = rep(o$obs$x, nrep), sim_IDV = IDV
+    ))
   }
-  for (i in seq_along(others)) {
-    nref <- others[[i]]$NREF
+  if (!pred_in_sets) sim_cols <- c(sim_cols, list(sim_PRED = PRED))
+  if (idv && !idv_in_sets) sim_cols <- c(sim_cols, list(IDV_PRED = XPRED))
+  sim1 <- simdata %>%
+    dplyr::mutate(
+      !!!sim_cols,
+      NREF = REP * 1E8 + REF,
+      .row = dplyr::row_number(),
+      .repl = o$sim$repl
+    )
+
+  ref_cols <- list(ref_DV = DV)
+  if (idv) ref_cols <- c(ref_cols, list(ref_IDV = IDV))
+  if (!pred_in_sets) ref_cols <- c(ref_cols, list(ref_PRED = PRED))
+  if (idv && !idv_in_sets) ref_cols <- c(ref_cols, list(ref_IDV_PRED = XPRED))
+  partners <- list(refdata = .rc_select(refdata, ref_cols))
+
+  # The predictions that are read from the prediction data sets.
+  if (pred_in_sets || idv_in_sets) {
+    sim_pred <- c(
+      if (pred_in_sets) list(sim_PRED = DV),
+      if (idv_in_sets) list(IDV_PRED = IDV)
+    )
+    ref_pred <- c(
+      if (pred_in_sets) list(ref_PRED = DV),
+      if (idv_in_sets) list(ref_IDV_PRED = IDV)
+    )
+    partners <- c(
+      list(PRED_simdata = .rc_select(PRED_simdata, sim_pred)),
+      partners,
+      list(PRED_refdata = .rc_select(PRED_refdata, ref_pred))
+    )
+  }
+
+  merged <- .rc_merge(fn, sim1, partners)
+  if (idv) merged <- .rc_ridv_ipred(merged)
+  merged
+}
+
+# The columns NREF and `cols` (a named list of quosures) of `data`.
+.rc_select <- function(data, cols) {
+  data %>%
+    dplyr::mutate(NREF = REP * 1E8 + REF, !!!cols) %>%
+    dplyr::select(NREF, dplyr::all_of(names(cols)))
+}
+
+# Joins the simulated data (`sim1`, with the columns .row and .repl added by
+# the caller) to the data sets in `partners` by NREF = REP * 1E8 + REF, checks
+# that every simulated row found exactly one partner in each, and returns the
+# rows in the order of the simulated data. `partners` is named by the argument
+# each data set comes from, which the error messages give. merge() would return
+# the rows sorted by NREF, which is a different order whenever simdata is not
+# sorted by REP and REF.
+.rc_merge <- function(fn, sim1, partners) {
+  for (name in names(partners)) {
+    nref <- partners[[name]]$NREF
     if (anyDuplicated(nref) > 0) {
       stop(
-        fn, "(): `", names[i], "` has several rows with the same REP and ",
+        fn, "(): `", name, "` has several rows with the same REP and ",
         "REF; REP and REF must identify one row.",
         call. = FALSE
       )
@@ -486,22 +432,14 @@ norefcorrect.tidyvpcobj <- function(o, ...) {
     if (any(absent)) {
       stop(
         fn, "(): ", sum(absent), " of the ", nrow(sim1), " rows of `simdata` ",
-        "have no row in `", names[i], "` with the same REP and REF (e.g. REP ",
+        "have no row in `", name, "` with the same REP and REF (e.g. REP ",
         sim1$REP[absent][1], ", REF ", sim1$REF[absent][1], ").",
         call. = FALSE
       )
     }
   }
 
-  if (length(others) == 1) {
-    merged <- merge(sim1, sim2, by = "NREF")
-  } else {
-    merged <- merge(
-      merge(sim1, sim2, by = "NREF"),
-      merge(sim4, sim3, by = "NREF"),
-      by = "NREF"
-    )
-  }
+  merged <- Reduce(function(x, y) merge(x, y, by = "NREF"), partners, sim1)
   if (nrow(merged) != nrow(sim1)) {
     stop(
       fn, "(): merging `simdata` with the reference data gave ", nrow(merged),

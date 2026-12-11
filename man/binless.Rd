@@ -11,7 +11,6 @@ binless(o, ...)
   o,
   optimize = TRUE,
   optimization.interval = NULL,
-  loess.ypc = FALSE,
   lambda = NULL,
   span = NULL,
   sp = NULL,
@@ -40,11 +39,6 @@ names each percentile (and stratum) whose log-lambda is at an end of the
 search (see Details). For a categorical VPC, the interval searched for
 \code{sp} (by default \code{c(0, 7)}). Only applicable if
 \code{optimize = TRUE}.}
-
-\item{loess.ypc}{Deprecated; it will be removed in a future version, and
-supplying it gives a warning. A prediction correction
-(\code{predcorrect()}, before or after \code{binless()}) always uses the
-LOESS correction in a binless VPC, so this argument is not needed.}
 
 \item{lambda}{numeric vector of length 3 specifying log-lambda values for each quantile. If stratified,
 either one such vector for every stratum, or a \code{data.frame} with one

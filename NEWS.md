@@ -1,3 +1,29 @@
+# pmxvpc 1.3.0
+
+1.3.0 adds an optional check that the simulated data are in the same order as
+the observed data. The outer percentile areas of VPC plots have a darker
+default fill. The VPC statistics are the same as in 1.2.1.
+
+## Other notable additions
+
+- **Check of the order of the simulated data.**
+  [simulated()](https://pharmetheus.github.io/pmxvpc/reference/simulated.html)
+  has a new argument `check`, for example `check = c(ID, TIME)`. It stops with
+  an error if a replicate does not have the same values in these columns as the
+  observed data, row by row. It is off by default.
+
+## Changes to existing behaviour
+
+- **Argument `loess.ypc` removed.** The argument `loess.ypc` of
+  [binless()](https://pharmetheus.github.io/pmxvpc/reference/binless.html),
+  deprecated in 1.2.0, is removed. A call that still passes it stops with an
+  error. Delete the argument: a prediction correction always uses the LOESS
+  correction in a binless VPC.
+- **Darker outer percentile areas.**
+  [vpcplot()](https://pharmetheus.github.io/pmxvpc/reference/vpcplot.html)
+  draws the confidence areas of the outer percentiles with a darker default
+  fill, so that they are visible on the default ggplot2 theme.
+
 # pmxvpc 1.2.1
 
 pmxvpc is now open source, under the GNU General Public License, version 3 or

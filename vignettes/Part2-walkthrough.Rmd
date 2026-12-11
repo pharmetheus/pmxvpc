@@ -35,8 +35,6 @@ suppressPackageStartupMessages({
   library(data.table)
   library(ggplot2)
 })
-# The grey confidence areas of the outer percentiles are hard to see on the
-# grey panels of the default theme.
 theme_set(theme_bw())
 
 set.seed(1014)
