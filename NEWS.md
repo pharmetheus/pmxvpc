@@ -1,5 +1,13 @@
 # pmxvpc (development version)
 
+## Other notable additions
+
+- **Check of the order of the simulated data.**
+  [simulated()](https://pharmetheus.github.io/pmxvpc/reference/simulated.html)
+  has a new argument `check`, for example `check = c(ID, TIME)`. It stops with
+  an error if a replicate does not have the same values in these columns as the
+  observed data, row by row. It is off by default.
+
 ## Changes to existing behaviour
 
 - **Argument `loess.ypc` removed.** The argument `loess.ypc` of
