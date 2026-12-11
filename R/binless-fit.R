@@ -103,7 +103,6 @@
 binlessaugment <- function(o,
                            qpred = c(0.05, 0.50, 0.95),
                            interval = NULL,
-                           loess.ypc = FALSE,
                            ...) {
   l.ypc <- NULL
   method <- o$vpc.method
@@ -112,7 +111,7 @@ binlessaugment <- function(o,
   .checkBinlessCorrection(o)
   # A prediction correction, declared before or after binless(), is applied
   # with the LOESS fit of PRED: binless has no bins for the median PRED.
-  loess.ypc <- isTRUE(loess.ypc) || .isPredCorrected(o)
+  loess.ypc <- .isPredCorrected(o)
   # Without prediction correction binless() has no ULOQ rule (as it has for
   # the LLOQ): the values above a declared ULOQ are fitted as they are.
   if (!loess.ypc && any(is.finite(o$obs$uloq))) {

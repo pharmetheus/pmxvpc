@@ -1,5 +1,13 @@
 # pmxvpc (development version)
 
+## Changes to existing behaviour
+
+- **Argument `loess.ypc` removed.** The argument `loess.ypc` of
+  [binless()](https://pharmetheus.github.io/pmxvpc/reference/binless.html),
+  deprecated in 1.2.0, is removed. A call that still passes it stops with an
+  error. Delete the argument: a prediction correction always uses the LOESS
+  correction in a binless VPC.
+
 # pmxvpc 1.2.1
 
 pmxvpc is now open source, under the GNU General Public License, version 3 or

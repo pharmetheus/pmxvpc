@@ -22,10 +22,6 @@
 #'   search (see Details). For a categorical VPC, the interval searched for
 #'   \code{sp} (by default \code{c(0, 7)}). Only applicable if
 #'   \code{optimize = TRUE}.
-#' @param loess.ypc Deprecated; it will be removed in a future version, and
-#'   supplying it gives a warning. A prediction correction
-#'   (\code{predcorrect()}, before or after \code{binless()}) always uses the
-#'   LOESS correction in a binless VPC, so this argument is not needed.
 #' @param lambda numeric vector of length 3 specifying log-lambda values for each quantile. If stratified,
 #'   either one such vector for every stratum, or a \code{data.frame} with one
 #'   row per quantile and one column per stratum. A column is named as the
@@ -281,21 +277,20 @@ binless <- function(o, ...) UseMethod("binless")
 binless.tidyvpcobj <- function(o,
                                optimize = TRUE,
                                optimization.interval = NULL,
-                               loess.ypc = FALSE,
                                lambda = NULL,
                                span = NULL,
                                sp = NULL,
                                ...) {
-  rlang::check_dots_empty()
-  if (!missing(loess.ypc)) {
-    warning(
-      "`loess.ypc` is deprecated and will be removed in a future version: ",
-      "a prediction correction (predcorrect(), before or after binless()) ",
+  if ("loess.ypc" %in% names(list(...))) {
+    stop(
+      "`loess.ypc` was removed in pmxvpc 1.3.0: delete the argument. ",
+      "A prediction correction (predcorrect(), before or after binless()) ",
       "always uses the LOESS correction.",
       call. = FALSE
     )
   }
-  if (class(o) != "tidyvpcobj") {
+  rlang::check_dots_empty()
+  if (!inherits(o, "tidyvpcobj")) {
     stop(
       "No tidyvpcobj found, observed(...) %>% simulated(...) must be called prior to binless()"
     )
@@ -340,13 +335,7 @@ binless.tidyvpcobj <- function(o,
   .checkBinlessData(o)
   .checkBinlessCorrection(o)
 
-  if (loess.ypc && is.null(o$cor)) {
-    stop(
-      "Use predcorrect() before binless() in order to use LOESS prediction corrected"
-    )
-  }
-
-  if (!is.null(span) && !loess.ypc && !.isPredCorrected(o)) {
+  if (!is.null(span) && !.isPredCorrected(o)) {
     stop(
       "`span` is the LOESS smoothing parameter of a prediction corrected VPC: use predcorrect() before binless()."
     )
@@ -358,7 +347,6 @@ binless.tidyvpcobj <- function(o,
     method = "binless",
     optimize = optimize,
     optimization.interval = optimization.interval,
-    loess.ypc = loess.ypc,
     lambda = lambda,
     span = span,
     sp = sp

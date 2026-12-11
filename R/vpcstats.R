@@ -123,8 +123,7 @@ vpcstats.tidyvpcobj <- function(o,
     o <- binlessaugment(
       o,
       qpred = qpred,
-      interval = method$optimization.interval,
-      loess.ypc = method$loess.ypc
+      interval = method$optimization.interval
     )
     o <- binlessfit(
       o,
