@@ -295,6 +295,7 @@ binless.tidyvpcobj <- function(o,
       "No tidyvpcobj found, observed(...) %>% simulated(...) must be called prior to binless()"
     )
   }
+  .stopIfDropout(o, "binless()")
 
   if (!is.null(optimization.interval) && (
     !is.numeric(optimization.interval) || length(optimization.interval) != 2 ||

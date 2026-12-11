@@ -15,6 +15,12 @@ print.tidyvpcobj <- function(x, ...) {
     sprintf("Stratified by: %s", paste0(names(x$strat), collapse = ", ")),
     "\n"
   )
+  if (.dropoutDeclared(x)) {
+    cat(sprintf(
+      "Dropout flags: %d of %d observed records and %d of %d simulated records\n",
+      sum(x$obs$miss), nrow(x$obs), sum(x$sim$miss), nrow(x$sim)
+    ))
+  }
   if (!is.null(x$stats)) {
     print(x$stats)
   }

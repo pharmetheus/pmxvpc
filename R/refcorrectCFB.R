@@ -116,6 +116,13 @@ refcorrectCFB.tidyvpcobj <- function(o,
   if (!is.null(o$vpc.method)) {
     stop("refcorrectCFB() should be used before binning()")
   }
+  if (isTRUE(IDV_refcorr) && .dropoutDeclared(o)) {
+    stop(
+      "refcorrectCFB(): the reference correction of the independent variable ",
+      "(IDV_refcorr = TRUE) cannot be used with dropout flags (dropout()).",
+      call. = FALSE
+    )
+  }
   if (!missing(obsdata)) {
     warning(
       "refcorrectCFB(): the `obsdata` argument is deprecated and unused; ",
@@ -172,7 +179,11 @@ refcorrectCFB.tidyvpcobj <- function(o,
     idv.name = if (IDV_refcorr) rlang::as_label(IDV), fun = "refcorrectCFB"
   )
 
-  update(o, cor = TRUE, cortype = "Reference", cor.log = log)
+  update(
+    o,
+    cor = TRUE, cortype = "Reference", cor.log = log,
+    idv.refcorr = isTRUE(IDV_refcorr)
+  )
 }
 
 # ---- refcorrectCFB(): the pieces specific to it ------------------------------

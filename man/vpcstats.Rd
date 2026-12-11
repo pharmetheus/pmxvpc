@@ -59,6 +59,11 @@ Updates \code{tidyvpcobj} with \code{stats} \code{data.table} object
   for y value in simulated data \item \code{md}: the median y value in
   simulated data \item \code{hi}: the upper bound of specified confidence
   interval for y value in simulated data }
+  With censoring (\code{\link{censoring}}), the percentage of values below
+  and above the limits per bin is returned as \code{pctblq} and
+  \code{pctalq}; with dropout flags (\code{\link{dropout}}), the percentage
+  of records after dropout per bin is returned as \code{pctmiss}. The three
+  have the layout of \code{stats}, without \code{qname}.
 }
 \description{
 Compute VPC statistics
@@ -85,6 +90,6 @@ vpc <- vpcstats(vpc, qpred = c(0.1, 0.5, 0.9), conf.level = 0.95)
 }
 \seealso{
 \code{\link{observed}} \code{\link{simulated}}
-  \code{\link{censoring}} \code{\link{stratify}} \code{\link{binning}}
-  \code{\link{binless}} \code{\link{predcorrect}}
+  \code{\link{censoring}} \code{\link{dropout}} \code{\link{stratify}}
+  \code{\link{binning}} \code{\link{binless}} \code{\link{predcorrect}}
 }

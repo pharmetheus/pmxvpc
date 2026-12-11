@@ -237,3 +237,61 @@
 
 #' @rdname pm_sim
 "pm_sim_matched"
+
+#' Example observed data for a dropout VPC.
+#'
+#' A synthetic sequential PK/PD study with dropout: 80 subjects given 100,
+#' 200, 400 or 800 mg once weekly for 6 or 16 weeks, as in
+#' \code{\link{er_obs}}. After every visit but the last, a subject leaves the
+#' study with a probability that rises when the response at that visit is
+#' poor (a change from baseline close to zero). The planned records after
+#' dropout are kept, with \code{MISS = 1} and a missing \code{CFB}. Used in
+#' the examples of \code{\link{dropout}} and built by
+#' \code{data-raw/dropout-example-data.R}. The data are not from any real
+#' study.
+#'
+#' @format A data.frame with 400 rows and 8 variables:
+#' \describe{
+#'   \item{REF}{Identifier of the observation within a study: the row number}
+#'   \item{ID}{Subject identifier}
+#'   \item{TIME}{Time after the first dose (h)}
+#'   \item{DOSE}{Dose (mg)}
+#'   \item{CTROUGH}{Steady-state trough concentration of the subject, from the
+#'   individual PK parameters (mg/L)}
+#'   \item{CFB}{Change from baseline of the response (per cent); missing after
+#'   dropout}
+#'   \item{PRED_CFB}{Prediction of the change from baseline with the
+#'   individual PK parameters and the typical PD parameters (per cent)}
+#'   \item{MISS}{1 for a planned record after the dropout of the subject, 0
+#'   otherwise}
+#' }
+"dropout_obs"
+
+#' Example simulated data for a dropout VPC.
+#'
+#' 50 replicates of the study design of \code{\link{dropout_obs}}, with all
+#' planned records. The individual PK parameters are the same in every
+#' replicate; the PD random effects, the residual errors and the dropout are
+#' new. The dropout of a replicate follows the rule of
+#' \code{\link{dropout_obs}}, applied to the simulated values. A record after
+#' the simulated dropout has \code{MISS = 1} and keeps its simulated
+#' \code{CFB}.
+#'
+#' @format A data.frame with 20000 rows and 9 variables: \code{REP}
+#'   (replicate number) and the columns of \code{\link{dropout_obs}}, with the
+#'   simulated \code{CFB} and \code{MISS}.
+"dropout_sim"
+
+#' Example reference data for a reference-corrected dropout VPC.
+#'
+#' The same 50 replicates and subjects as \code{\link{dropout_sim}}, with
+#' every observation moved to the end of a 16-week treatment (the trough
+#' before the 17th weekly dose) at the dose of the subject. Rows with the same
+#' \code{REP} and \code{REF} in \code{dropout_sim} and \code{dropout_ref}
+#' describe the same observation. The reference data have no dropout flag:
+#' the flags of a dropout VPC come from the simulation of the study design.
+#'
+#' @format A data.frame with 20000 rows and 8 variables, as
+#'   \code{\link{dropout_sim}} without \code{MISS}; \code{TIME} is 2688 h
+#'   throughout.
+"dropout_ref"

@@ -209,19 +209,26 @@ censoring.tidyvpcobj <- function(o, blq, lloq, alq, uloq, data = o$data, ...) {
 }
 
 # Warn about the bins whose observed or simulated values are all censored:
-# with correction they are removed, so the bin's statistics are NA.
-.censoredBinsWarning <- function(obsCens, simCens, stratbin, stratbinrepl) {
-  .cens <- NULL
-  if (!any(obsCens) && !any(simCens)) {
+# with correction they are removed, so the bin's statistics are NA. The
+# records after dropout (obsMiss, simMiss) are not looked at: a bin is
+# reported when it has records that are not after dropout and all of them
+# are censored.
+.censoredBinsWarning <- function(obsCens, simCens, stratbin, stratbinrepl,
+                                 obsMiss = FALSE, simMiss = FALSE) {
+  .cens <- .miss <- NULL
+  if (!any(obsCens & !obsMiss) && !any(simCens & !simMiss)) {
     return(invisible())
   }
+  allcens <- function(cens, miss) {
+    any(!miss) && all(cens[!miss])
+  }
   binvars <- names(stratbin)
-  allobs <- data.table(.cens = obsCens)[,
-    list(.allcens = all(.cens)),
+  allobs <- data.table(.cens = obsCens, .miss = obsMiss)[,
+    list(.allcens = allcens(.cens, .miss)),
     by = stratbin
   ]
-  allsim <- data.table(.cens = simCens)[,
-    list(.allcens = all(.cens)),
+  allsim <- data.table(.cens = simCens, .miss = simMiss)[,
+    list(.allcens = allcens(.cens, .miss)),
     by = stratbinrepl[, binvars, with = FALSE]
   ]
   nobs <- sum(allobs$.allcens)

@@ -1,5 +1,20 @@
 # pmxvpc 1.4.0
 
+## Dropout VPCs
+
+[dropout()](https://pharmetheus.github.io/pmxvpc/reference/dropout.html)
+declares the records after the dropout of a subject, in the observed and in
+the simulated data. The flagged values are left out of the percentiles of
+both, so that a model is not judged against the subjects who stayed in the
+study with simulations of every subject.
+[vpcstats()](https://pharmetheus.github.io/pmxvpc/reference/vpcstats.html)
+also returns `pctmiss`, the percentage of records after dropout in each bin,
+observed and simulated, as a check of the dropout model. Dropout flags combine
+with stratification, censoring, prediction correction and reference correction
+in binned VPCs of continuous data. The new example data are `dropout_obs`,
+`dropout_sim` and `dropout_ref`. The statistics of VPCs without dropout flags
+are the same as in 1.3.0.
+
 ## Propensity-score-matched VPCs
 
 [matchETAs()](https://pharmetheus.github.io/pmxvpc/reference/matchETAs.html)

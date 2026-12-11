@@ -59,6 +59,9 @@ reference:
 - title: Censoring
   contents:
   - censoring
+- title: Dropout
+  contents:
+  - dropout
 - title: Stratification
   contents:
   - stratify
@@ -89,3 +92,6 @@ reference:
   - pm_obs
   - pm_etas
   - pm_sim
+  - dropout_obs
+  - dropout_sim
+  - dropout_ref

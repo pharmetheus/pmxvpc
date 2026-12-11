@@ -55,6 +55,7 @@ npde <- function(o, ...) UseMethod("npde")
 npde.tidyvpcobj <- function(o, id, data = o$data, smooth = FALSE, ...) {
   rlang::check_dots_empty()
   rn <- y <- iter <- V1 <- x <- NULL
+  .stopIfDropout(o, "npde()")
 
   if (missing(id)) {
     id <- o$id

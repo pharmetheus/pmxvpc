@@ -36,9 +36,14 @@
 #'   for y value in simulated data \item \code{md}: the median y value in
 #'   simulated data \item \code{hi}: the upper bound of specified confidence
 #'   interval for y value in simulated data }
+#'   With censoring (\code{\link{censoring}}), the percentage of values below
+#'   and above the limits per bin is returned as \code{pctblq} and
+#'   \code{pctalq}; with dropout flags (\code{\link{dropout}}), the percentage
+#'   of records after dropout per bin is returned as \code{pctmiss}. The three
+#'   have the layout of \code{stats}, without \code{qname}.
 #' @seealso \code{\link{observed}} \code{\link{simulated}}
-#'   \code{\link{censoring}} \code{\link{stratify}} \code{\link{binning}}
-#'   \code{\link{binless}} \code{\link{predcorrect}}
+#'   \code{\link{censoring}} \code{\link{dropout}} \code{\link{stratify}}
+#'   \code{\link{binning}} \code{\link{binless}} \code{\link{predcorrect}}
 #' @examples
 #' require(magrittr)
 #'
@@ -134,6 +139,7 @@ vpcstats.tidyvpcobj <- function(o,
   }
 
   if (type == "categorical") {
+    .stopIfDropout(o, "A categorical VPC")
     obs <- o$obs
     sim <- o$sim
     if (.censoringActive(obs)) {
@@ -169,6 +175,7 @@ vpcstats.tidyvpcobj <- function(o,
   } else {
     # continuous vpcstats ----
     if (method$method == "binless") {
+      .stopIfDropout(o, "binless()")
       .binlessvpcstats(
         o,
         qpred = qpred,
@@ -484,6 +491,12 @@ vpcstats.tidyvpcobj <- function(o,
   blqActive <- any(fl$obs.blq) || any(is.finite(fl$obs.lloq))
   alqActive <- any(fl$obs.alq) || any(is.finite(fl$obs.uloq))
 
+  # Dropout flags (dropout()): a flagged record is a planned observation
+  # after the dropout of the subject. Its value takes no part in the
+  # percentiles, and the record is not counted as censored.
+  obsMiss <- .obsMiss(o)
+  simMiss <- .simMiss(o)
+
   if (isTRUE(cor)) {
     # With correction, censored values are removed from the observed and
     # the simulated data before the percentiles are computed, as in PsN
@@ -492,21 +505,27 @@ vpcstats.tidyvpcobj <- function(o,
     # censored (its statistics are then NA).
     obsCens <- fl$obs.blq | fl$obs.alq
     simCens <- (fl$sim.blq | fl$sim.alq) %in% TRUE
-    yobs <- replace(obs$ypc, obsCens, NA)
-    ysim <- replace(sim$ypc, simCens, NA)
+    yobs <- replace(obs$ypc, obsCens | obsMiss, NA)
+    ysim <- replace(sim$ypc, simCens | simMiss, NA)
     qobs <- data.table(y = yobs)[,
       myquant1(y, probs = qpred),
       by = stratbin
     ]
-    .censoredBinsWarning(obsCens, simCens, stratbin, .stratbinrepl)
+    .censoredBinsWarning(
+      obsCens, simCens, stratbin, .stratbinrepl, obsMiss, simMiss
+    )
   } else {
     # Without correction, an observed BLQ (ALQ) value enters the
     # percentile as -Inf (Inf).
-    qobs <- data.table(y = obs$y, blq = fl$obs.blq, alq = fl$obs.alq)[,
+    qobs <- data.table(
+      y = replace(obs$y, obsMiss, NA),
+      blq = fl$obs.blq & !obsMiss,
+      alq = fl$obs.alq & !obsMiss
+    )[,
       myquant1(y, probs = qpred, blq = blq, alq = alq),
       by = stratbin
     ]
-    ysim <- sim$y
+    ysim <- replace(sim$y, simMiss, NA)
   }
   qsim <- data.table(y = ysim)[,
     myquant1(y, probs = qpred),
@@ -529,17 +548,27 @@ vpcstats.tidyvpcobj <- function(o,
   }
   setkeyv(stats, c(names(o$strat), "xbin"))
 
-  # The percentage of censored values per bin, from every row (also with
-  # correction, where the censored values are not used otherwise).
+  # The percentage of censored values per bin, from every row that is not
+  # after dropout (also with correction, where the censored values are not
+  # used otherwise).
   pctblq <- if (blqActive) {
     .vpcstats_pctcens(
       fl$obs.blq, fl$sim.blq, stratbin, .stratbinrepl, xbin, qconf, myquant2,
-      o$strat
+      o$strat,
+      obsKeep = !obsMiss, simKeep = !simMiss
     )
   }
   pctalq <- if (alqActive) {
     .vpcstats_pctcens(
       fl$obs.alq, fl$sim.alq, stratbin, .stratbinrepl, xbin, qconf, myquant2,
+      o$strat,
+      obsKeep = !obsMiss, simKeep = !simMiss
+    )
+  }
+  # The percentage of records after dropout per bin, from every row.
+  pctmiss <- if (.dropoutDeclared(o)) {
+    .vpcstats_pctcens(
+      obsMiss, simMiss, stratbin, .stratbinrepl, xbin, qconf, myquant2,
       o$strat
     )
   }
@@ -557,6 +586,7 @@ vpcstats.tidyvpcobj <- function(o,
     stats = stats,
     pctblq = pctblq,
     pctalq = pctalq,
+    pctmiss = pctmiss,
     conf.level = conf.level,
     vpc.type = type
   )
@@ -581,18 +611,24 @@ vpcstats.tidyvpcobj <- function(o,
   )
 }
 
-# The percentage of censored values by bin: observed, and the interval of the
-# simulated percentages across the replicates.
+# The percentage of flagged values by bin: observed, and the interval of the
+# simulated percentages across the replicates. The percentage is taken over
+# the rows in `obsKeep` and `simKeep` (by default every row); a bin, or a
+# replicate of a bin, without any such row has a missing percentage.
 .vpcstats_pctcens <- function(obsflag, simflag, stratbin, .stratbinrepl, xbin,
-                              qconf, myquant2, strat) {
-  y <- NULL
+                              qconf, myquant2, strat,
+                              obsKeep = TRUE, simKeep = TRUE) {
+  y <- .keep <- NULL
   . <- list
-  pctobs <- data.table(.cens = obsflag)[,
-    .(y = 100 * mean(.cens)),
+  pct <- function(flag, keep) {
+    if (any(keep)) 100 * mean(flag[keep]) else NA_real_
+  }
+  pctobs <- data.table(.cens = obsflag, .keep = obsKeep)[,
+    .(y = pct(.cens, .keep)),
     by = stratbin
   ]
-  pctsim <- data.table(.cens = simflag)[,
-    .(y = 100 * mean(.cens)),
+  pctsim <- data.table(.cens = simflag, .keep = simKeep)[,
+    .(y = pct(.cens, .keep)),
     by = .stratbinrepl
   ]
   .stratbinpct <- pctsim[, !c("repl", "y")]

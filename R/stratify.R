@@ -84,6 +84,7 @@ stratify.tidyvpcobj <- function(o, formula, data = o$data, ...) {
     "lloq",
     "alq",
     "uloq",
+    "miss",
     "repl",
     "bin",
     "xbin",

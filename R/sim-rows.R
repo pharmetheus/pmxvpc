@@ -44,6 +44,12 @@
   .recycleObs(o, mpred)
 }
 
+# The dropout flag of every observed row: TRUE for a record after dropout.
+# FALSE for every row when no flags are declared.
+.obsMiss <- function(o) {
+  if (is.null(o$obs$miss)) rep(FALSE, nrow(o$obs)) else o$obs$miss
+}
+
 # The dropout flag of every simulated row: TRUE for a record after dropout.
 # FALSE for every row when no flags are declared.
 .simMiss <- function(o) {

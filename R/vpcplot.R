@@ -589,6 +589,10 @@ vpcplot.tidyvpcobj <- function(x,
   }
 
   points.dat <- points.dat[!(blq | alq)]
+  # A record after dropout (dropout()) is not an observation.
+  if (!is.null(points.dat$miss)) {
+    points.dat <- points.dat[miss == FALSE]
+  }
   ggplot2::geom_point(
     data = points.dat[, fct := "Observation"],
     ggplot2::aes(x = x, y = y, shape = fct),
