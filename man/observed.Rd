@@ -58,7 +58,10 @@ Specify observed dataset and variables for VPC
 }
 \details{
 The observed function is the first function in the vpc piping chain and is used for specifying observed data and variables for VPC. Note: Observed
-data must not contain missing DV and may require subsetting \code{MDV == 0} before generating VPC.
+data must not contain missing DV and may require subsetting \code{MDV == 0} before generating VPC. The one exception is a VPC of data
+with dropout: the observed data then keep a row for each planned record after the dropout of a subject, with a missing DV or any
+placeholder, and the rows are declared with \code{\link{dropout}}. \code{\link{addPlannedRows}} adds such rows to observed data
+that hold only the records with an observation.
 }
 \examples{
 

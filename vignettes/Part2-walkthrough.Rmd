@@ -44,8 +44,9 @@ set.seed(1014)
 
 This walkthrough covers visual predictive checks (VPCs) with `pmxvpc` from the
 data to the plot. It extends the [Quick start](Part1-quick-start.html) with
-binning, stratification, censoring, prediction correction, categorical VPCs,
-plotting options and the normalised prediction distribution errors (npde).
+binning, stratification, censoring, dropout, prediction correction, categorical
+VPCs, plotting options and the normalised prediction distribution errors
+(npde).
 The deep dives go further: [binning methods](Part3-deep-dive-binning.html),
 [binless VPCs](Part3-deep-dive-binless.html), for data without bins, and
 [reference-corrected VPCs](Part3-deep-dive-rcVPC.html).
@@ -65,11 +66,12 @@ The functions are used in this order:
 | 1 | `observed()` | observed data (required) |
 | 2 | `simulated()` | simulated data (required) |
 | 3 | `censoring()` | values below or above the limits of quantification (optional) |
-| 4 | `stratify()` | stratification variables (optional) |
-| 5 | `binning()` | how to group on the x-variable (required; or `binless()`, see its deep dive) |
-| 6 | `predcorrect()` | prediction correction (optional; before or after step 5) |
-| 7 | `vpcstats()` | the statistics (required) |
-| 8 | `vpcplot()` | the plot |
+| 4 | `dropout()` | records after the dropout of a subject (optional) |
+| 5 | `stratify()` | stratification variables (optional) |
+| 6 | `binning()` | how to group on the x-variable (required; or `binless()`, see its deep dive) |
+| 7 | `predcorrect()` | prediction correction (optional; before or after step 6) |
+| 8 | `vpcstats()` | the statistics (required) |
+| 9 | `vpcplot()` | the plot |
 
 The model-based computations use `data.table`, and the plots use `ggplot2`.
 
@@ -105,7 +107,8 @@ replicate must have the rows of the observed data in the same order: the
 simulated values are matched to the observed records by position. Which order
 that is does not matter for a VPC (sorting by subject and time is usual), and
 the subject identifiers need not be unique. A DV must not be missing in either
-data set. `check_order()` checks that every replicate has the observed rows in
+data set; the one exception is the records after the dropout of a subject, see
+[`dropout()`](#dropout). `check_order()` checks that every replicate has the observed rows in
 the same order and returns the number of replicates.
 
 ```{r data-prep}
@@ -418,6 +421,75 @@ p_blq <- ggplot(vpc$pctblq, aes(x = xbin)) +
 
 ggpubr::ggarrange(p_vpc, p_blq, ncol = 1, heights = c(2, 1), align = "v")
 ```
+
+## `dropout()` {#dropout}
+
+`dropout()` is for a study in which subjects leave early. Such a subject has no
+observations after the dropout, while a simulation has a value at every planned
+record of every subject. A VPC of these data compares the subjects who stayed
+in the study with simulations of every subject, and a correct model can then
+look wrong. With `dropout()`, the simulated values after a simulated dropout
+are left out as well. The arguments are
+
+* `obs`, a logical expression in the observed data that is `TRUE` for the
+  planned records after the dropout of a subject;
+* `sim`, a logical expression in the simulated data that is `TRUE` for the
+  records after the simulated dropout. The flag of the simulated data comes
+  from the simulation of the dropout, so it differs between the replicates.
+
+`dropout_obs` and `dropout_sim` are bundled example data of a study with
+dropout: a response as the change from baseline in per cent (`CFB`) over up to
+16 weeks, in which a subject with a poor response at a visit is more likely to
+leave after that visit. `MISS` is 1 for the records after dropout, and the
+time is in hours.
+
+Both data sets must hold the planned records after dropout, so that every
+replicate still has the rows of the observed data. Observed data usually hold
+only the records with an observation. `addPlannedRows()` adds the planned
+records from one replicate of the simulated data, with a missing dependent
+variable and a flag. Here the observed data are first reduced to the records
+with an observation, as they would come from an analysis data set.
+
+```{r dropout-rows}
+obs_seen <- dropout_obs[dropout_obs$MISS == 0, names(dropout_obs) != "MISS"]
+nrow(obs_seen)
+
+obs_do <- addPlannedRows(
+  obs_seen, dropout_sim[dropout_sim$REP == 1, ],
+  by = c("ID", "TIME"), dv = "CFB"
+)
+table(obs_do$MISS)
+```
+
+`dropout()` comes after `simulated()`. The flagged values are left out of the
+observed percentiles and of the percentiles of each replicate. The bins are
+still formed from all planned records, as in PsN.
+
+```{r dropout}
+vpc <- observed(obs_do, x = TIME / 168, yobs = CFB) %>%
+  simulated(dropout_sim, ysim = CFB, check = c(ID, TIME)) %>%
+  dropout(obs = MISS == 1, sim = MISS == 1) %>%
+  binning(bin = TIME / 168) %>%
+  vpcstats()
+
+vpcplot(vpc, xlab = "Time (weeks)", ylab = "Change from baseline (%)")
+```
+
+The object also gets the percentage of records after dropout in each bin, with
+the interval of the same percentage in the simulated data, in `vpc$pctmiss`. It
+is a check of the simulated dropout, and it plots with `ggplot2` in the same
+way as `vpc$pctblq`.
+
+```{r dropout-pctmiss}
+head(vpc$pctmiss)
+```
+
+The percentage goes up and down over the weeks because the subjects of the
+example follow one of two visit schedules (weeks 1, 2, 3, 4 and 6, or weeks 2,
+4, 8, 12 and 16), and more subjects leave on the first schedule.
+
+Dropout flags combine with `stratify()`, `censoring()`, `predcorrect()` and
+the reference corrections, in binned VPCs of continuous data.
 
 ## `predcorrect()`
 

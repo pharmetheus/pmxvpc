@@ -62,6 +62,7 @@ reference:
 - title: Dropout
   contents:
   - dropout
+  - addPlannedRows
 - title: Stratification
   contents:
   - stratify

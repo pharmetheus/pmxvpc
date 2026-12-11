@@ -11,7 +11,10 @@ study with simulations of every subject.
 also returns `pctmiss`, the percentage of records after dropout in each bin,
 observed and simulated, as a check of the dropout model. Dropout flags combine
 with stratification, censoring, prediction correction and reference correction
-in binned VPCs of continuous data. The new example data are `dropout_obs`,
+in binned VPCs of continuous data.
+[addPlannedRows()](https://pharmetheus.github.io/pmxvpc/reference/addPlannedRows.html)
+adds the planned records after dropout to observed data that hold only the
+records with an observation. The new example data are `dropout_obs`,
 `dropout_sim` and `dropout_ref`. The statistics of VPCs without dropout flags
 are the same as in 1.3.0.
 

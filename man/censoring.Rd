@@ -44,7 +44,10 @@ Updates \code{obs} \code{data.frame} in \code{tidypcobj} with
 Censoring observed data for Visual Predictive Check (VPC)
 }
 \details{
-Specify censoring variables or censoring value for VPC using this function
+Specify censoring variables or censoring value for VPC using this function.
+Censoring is for values below or above a limit of quantification. The
+records after the dropout of a subject are not declared here, but with
+\code{\link{dropout}}.
 
 Censoring can be declared here or through the same arguments of
   \code{\link{observed}}; the two are equivalent. The flags \code{blq} and

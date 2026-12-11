@@ -17,7 +17,9 @@
 #'   flag comes from the simulation of the dropout, so it differs between the
 #'   replicates. pmxvpc reads the flags as they are given and never derives
 #'   them. The observed value of a flagged record is never used: it can be
-#'   missing or hold any placeholder.
+#'   missing or hold any placeholder. Observed data that hold only the
+#'   records with an observation get the planned records after dropout, and
+#'   the flag, with \code{\link{addPlannedRows}}.
 #'
 #'   \strong{The statistics.} In \code{\link{vpcstats}}:
 #'   \itemize{
@@ -70,7 +72,7 @@
 #'
 #' # The percentage of records after dropout in each bin
 #' vpc$pctmiss
-#' @seealso \code{\link{observed}} \code{\link{simulated}} \code{\link{censoring}} \code{\link{binning}} \code{\link{vpcstats}}
+#' @seealso \code{\link{addPlannedRows}} \code{\link{observed}} \code{\link{simulated}} \code{\link{censoring}} \code{\link{binning}} \code{\link{vpcstats}}
 #' @export
 dropout <- function(o, ...) UseMethod("dropout")
 

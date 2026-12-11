@@ -1,6 +1,9 @@
 #' Censoring observed data for Visual Predictive Check (VPC)
 #'
-#' Specify censoring variables or censoring value for VPC using this function
+#' Specify censoring variables or censoring value for VPC using this function.
+#' Censoring is for values below or above a limit of quantification. The
+#' records after the dropout of a subject are not declared here, but with
+#' \code{\link{dropout}}.
 #'
 #' @title censoring
 #' @param o tidyvpc object

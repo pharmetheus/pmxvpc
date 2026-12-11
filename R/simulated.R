@@ -2,7 +2,8 @@
 #'
 #' The simulated function is used for specifying simulated input data and variables for VPC. Note: Simulated data must not
 #' contain missing DV and may require subsetting \code{MDV == 0} before generating VPC. The ordering of observed and simulated
-#' data must also be consistent, with replicates in simulated data stacked on top of each other.
+#' data must also be consistent, with replicates in simulated data stacked on top of each other. In a VPC of data with dropout,
+#' the simulated records after the simulated dropout of a subject are kept and declared with \code{\link{dropout}}.
 #'
 #' @title simulated
 #' @param o tidyvpcobj
