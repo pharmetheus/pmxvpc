@@ -1,4 +1,8 @@
-# pmxvpc (development version)
+# pmxvpc 1.3.0
+
+1.3.0 adds an optional check that the simulated data are in the same order as
+the observed data. The outer percentile areas of VPC plots have a darker
+default fill. The VPC statistics are the same as in 1.2.1.
 
 ## Other notable additions
 
