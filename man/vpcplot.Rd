@@ -24,7 +24,7 @@ vpcplot(x, ...)
   color.points = "black",
   color.obs.stat = "black",
   lty.obs.stat = c("dashed", "solid", "dashed"),
-  color.sim.stat = c("lightgrey", "#F4ADAD", "lightgrey"),
+  color.sim.stat = c("grey55", "#F4ADAD", "grey55"),
   alpha.sim.stat = 0.4,
   size.sim.stat = NULL,
   xlab = NA,
@@ -118,7 +118,7 @@ low to high of the observed data for continuous vpc. Default is
 
 \item{color.sim.stat}{A character vector of colors for the percentiles and
 the confidence intervals, from low to high of the simulated data for
-continuous vpc. Default is \strong{c("lightgrey", "#F4ADAD", "lightgrey")}}
+continuous vpc. Default is \strong{c("grey55", "#F4ADAD", "grey55")}}
 
 \item{alpha.sim.stat}{A number between 0 and 1 giving the transparency of
 the shaded confidence intervals for the simulated percentiles. Default is

@@ -60,7 +60,7 @@
 #'   \strong{c("dashed","solid","dashed")}
 #' @param color.sim.stat A character vector of colors for the percentiles and
 #'   the confidence intervals, from low to high of the simulated data for
-#'   continuous vpc. Default is \strong{c("lightgrey", "#F4ADAD", "lightgrey")}
+#'   continuous vpc. Default is \strong{c("grey55", "#F4ADAD", "grey55")}
 #' @param size.sim.stat A number giving the width of the percentile lines in a
 #'   continuous vpc. Default \code{NULL} uses \strong{0.5} for binning and
 #'   \strong{0.25} for binless.
@@ -148,7 +148,7 @@ vpcplot.tidyvpcobj <- function(x,
                                color.points = "black",
                                color.obs.stat = "black",
                                lty.obs.stat = c("dashed", "solid", "dashed"),
-                               color.sim.stat = c("lightgrey", "#F4ADAD", "lightgrey"),
+                               color.sim.stat = c("grey55", "#F4ADAD", "grey55"),
                                alpha.sim.stat = 0.4,
                                size.sim.stat = NULL,
                                xlab = NA,

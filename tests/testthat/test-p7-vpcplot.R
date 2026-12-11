@@ -95,3 +95,24 @@ test_that("vpcplot() draws a censored binned VPC without ggplot2 warnings", {
   expect_no_warning(print(vpcplot(v, PI.identify.outlier = TRUE, show.points = TRUE)))
   expect_no_warning(print(vpcplot(v, only.median = TRUE)))
 })
+
+test_that("vpcplot() draws the outer percentile areas in a darker grey than the panel of theme_grey()", {
+  b <- p7_base()
+  v <- vpcstats(binning(b$o, bin = NTIME))
+  fills <- function(g) {
+    d <- ggplot2::ggplot_build(g)$data
+    d <- Filter(function(x) "fill" %in% names(x), d)
+    unique(do.call(rbind, lapply(d, function(x) x[, c("group", "fill", "alpha")])))
+  }
+  f <- fills(vpcplot(v))
+  # group 1 and 3 are the outer percentiles, group 2 the median
+  expect_equal(f$fill[f$group %in% c(1, 3)], rep("grey55", 2))
+  expect_equal(f$fill[f$group == 2], "#F4ADAD")
+  # visibly darker than the panel of theme_grey() (grey92) and than the median area
+  lum <- function(x) mean(grDevices::col2rgb(x))
+  expect_lt(lum("grey55"), lum("grey92") - 60)
+  expect_lt(lum("grey55"), lum("#F4ADAD"))
+  # a user-supplied colour still wins
+  f2 <- fills(vpcplot(v, color.sim.stat = c("blue", "red", "blue")))
+  expect_equal(f2$fill[f2$group %in% c(1, 3)], c("blue", "blue"))
+})

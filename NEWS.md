@@ -7,6 +7,10 @@
   deprecated in 1.2.0, is removed. A call that still passes it stops with an
   error. Delete the argument: a prediction correction always uses the LOESS
   correction in a binless VPC.
+- **Darker outer percentile areas.**
+  [vpcplot()](https://pharmetheus.github.io/pmxvpc/reference/vpcplot.html)
+  draws the confidence areas of the outer percentiles with a darker default
+  fill, so that they are visible on the default ggplot2 theme.
 
 # pmxvpc 1.2.1
 
