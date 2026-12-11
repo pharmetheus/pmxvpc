@@ -32,3 +32,22 @@ test_that("obs and sim data length checks", {
     "not a whole multiple"
   )
 })
+
+test_that("a missing value of x in the observed data is an error", {
+  obs <- as.data.table(pmxvpc::obs_data)[MDV == 0]
+
+  two <- copy(obs)[c(5, 9), TIME := NA]
+  expect_error(
+    observed(two, x = TIME, yobs = DV),
+    "`x` has 2 missing values in the observed data; the first is in row 5\\."
+  )
+  one <- copy(obs)[12, TIME := NaN]
+  expect_error(
+    observed(one, x = TIME, yobs = DV),
+    "`x` has 1 missing value in the observed data; the first is in row 12\\."
+  )
+
+  # A complete x, and no x-variable at all, are accepted.
+  expect_s3_class(observed(obs, x = TIME, yobs = DV), "tidyvpcobj")
+  expect_s3_class(observed(obs, x = NULL, yobs = DV), "tidyvpcobj")
+})

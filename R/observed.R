@@ -5,7 +5,8 @@
 #'
 #' @title observed
 #' @param o data.frame or data.table of observation data
-#' @param x numeric x-variable, typically named TIME
+#' @param x numeric x-variable, typically named TIME. A missing value of
+#'   \code{x} is an error: remove the record or fill in \code{x} first.
 #' @param yobs numeric y-variable, typically named DV
 #' @param pred population prediction variable, typically named PRED
 #' @param blq logical variable indicating below limit of quantification
@@ -72,6 +73,7 @@ observed.data.frame <- function(o,
   .checkLength(alq, "alq", n, allow.null = TRUE)
   .checkLength(lloq, "lloq", n, allow.scalar = TRUE)
   .checkLength(uloq, "uloq", n, allow.scalar = TRUE)
+  .checkMissingX(x)
 
   obs <- data.table(x, y = yobs, blq, lloq, alq, uloq)
 
@@ -98,6 +100,24 @@ observed.data.frame <- function(o,
       "`%s` has length %d but the observed data has %d rows; it must have %s.",
       name, len, n,
       if (allow.scalar) sprintf("length 1 or %d", n) else sprintf("length %d", n)
+    ),
+    call. = FALSE
+  )
+}
+
+# Internal: a record with a missing x has no place on the x-axis of a VPC,
+# and PsN has no rule for it either. Before 1.4.0 the outcome depended on the
+# binning (kept, left out with a warning, or an error in binless()); it is now
+# an error here.
+.checkMissingX <- function(x) {
+  if (is.null(x) || !anyNA(x)) {
+    return(invisible(TRUE))
+  }
+  miss <- which(is.na(x))
+  stop(
+    sprintf(
+      "`x` has %d missing %s in the observed data; the first is in row %d. Remove these records or fill in `x` before observed().",
+      length(miss), if (length(miss) == 1) "value" else "values", miss[1]
     ),
     call. = FALSE
   )

@@ -28,6 +28,16 @@ are needed. The method and an example with dosing intervals adapted to
 measured troughs are described in the new
 [deep dive on pmVPCs](https://pharmetheus.github.io/pmxvpc/articles/Part3-deep-dive-pmVPC.html).
 
+## Changes to existing behaviour
+
+- **Missing values of the independent variable.**
+  [observed()](https://pharmetheus.github.io/pmxvpc/reference/observed.html)
+  stops with an error when `x` has a missing value, and names the number of
+  such records and the first row. Before, a binned VPC kept or left out such
+  records depending on how the bins were formed, in some cases without a
+  warning; a binless VPC stopped already. Remove the records or fill in `x`
+  first.
+
 # pmxvpc 1.3.0
 
 1.3.0 adds an optional check that the simulated data are in the same order as

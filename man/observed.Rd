@@ -25,7 +25,8 @@ observed(o, ...)
 
 \item{...}{Not used; must be empty. An unknown or misspelt named argument is an error.}
 
-\item{x}{numeric x-variable, typically named TIME}
+\item{x}{numeric x-variable, typically named TIME. A missing value of
+\code{x} is an error: remove the record or fill in \code{x} first.}
 
 \item{yobs}{numeric y-variable, typically named DV}
 
