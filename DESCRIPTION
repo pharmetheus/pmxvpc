@@ -54,6 +54,8 @@ Suggests:
     e1071,
     KernSmooth,
     knitr,
+    MatchIt,
+    optmatch,
     vpc,
     pmxdata,
     ggpubr,

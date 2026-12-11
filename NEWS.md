@@ -1,3 +1,18 @@
+# pmxvpc 1.4.0
+
+## Propensity-score-matched VPCs
+
+[matchETAs()](https://pharmetheus.github.io/pmxvpc/reference/matchETAs.html)
+is the first step of a propensity-score-matched VPC (pmVPC). A pmVPC is meant
+for data in which doses, dosing intervals or sampling times were adapted to
+measured concentrations. In each replicate, `matchETAs()` draws one set of ETAs
+per subject and gives each observed subject the drawn set closest to the
+estimated ETAs of that subject. The design is then simulated with these ETAs,
+and the VPC of the simulations is an ordinary VPC. The packages MatchIt and optmatch
+are needed. The method and an example with dosing intervals adapted to
+measured troughs are described in the new
+[deep dive on pmVPCs](https://pharmetheus.github.io/pmxvpc/articles/Part3-deep-dive-pmVPC.html).
+
 # pmxvpc 1.3.0
 
 1.3.0 adds an optional check that the simulated data are in the same order as

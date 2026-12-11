@@ -1,0 +1,312 @@
+---
+title: "3. Deep dive: propensity-score-matched VPCs"
+output:
+  rmarkdown::html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 2
+    theme: default
+vignette: >
+  %\VignetteIndexEntry{3. Deep dive: propensity-score-matched VPCs}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+# matchETAs() needs MatchIt and optmatch, and ggpubr combines the plots;
+# without them the chunks are not run.
+have_deps <- requireNamespace("MatchIt", quietly = TRUE) &&
+  requireNamespace("optmatch", quietly = TRUE) &&
+  requireNamespace("ggpubr", quietly = TRUE)
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  warning = FALSE,
+  message = FALSE,
+  fig.width = 8,
+  fig.height = 4.5,
+  out.width = "100%",
+  eval = have_deps
+)
+if (have_deps) cowplot::set_null_device("png")
+```
+
+```{r setup}
+suppressPackageStartupMessages({
+  library(pmxvpc)
+  library(ggplot2)
+  library(magrittr)
+})
+theme_set(theme_bw(base_size = 13))
+```
+
+# A pmVPC corrects for a design adapted to the individual parameters
+
+In a VPC, the observed data are compared with data simulated from the model
+under the observed design. The design is the set of doses, dosing times and
+sampling times of the subjects. The comparison is fair only when the design
+does not depend on the individual parameters of the subjects.
+
+In clinical practice the design often does depend on them. In therapeutic drug
+monitoring, for example, the dose or the dosing interval of a subject is
+changed after a measured concentration. A subject with a high clearance then
+gets more drug, and the design holds information about the clearance of the
+subject. In an ordinary VPC, new random effects are drawn for each subject, so
+the design of a subject is simulated with a random clearance. A correct model
+can then look wrong (Hughes, Bergstrand and Keizer, 2026).
+
+In a propensity-score-matched VPC (pmVPC), the link between the design and the
+individual parameters is kept (Keizer, Bergstrand and Hughes, 2026). In each
+replicate, one set of random effects (ETAs) per subject is drawn from the
+distribution of the model. Each observed subject is then given the drawn set
+closest to the estimated ETAs of that subject. A subject with a high estimated
+clearance therefore gets a drawn set with a high clearance, and the design of
+that subject is simulated with that set. Despite the name of the method, no
+propensity score is estimated: the drawn sets are matched on the ETAs
+themselves.
+
+A pmVPC is made in three steps:
+
+1. `matchETAs()` draws the ETA sets of every replicate and matches them to the
+   observed subjects.
+2. The observed design is simulated once per replicate, with the ETAs from
+   `matchETAs()` read from the data set. The simulation is run in the software
+   of the model, for example NONMEM.
+3. An ordinary VPC is made of the observed data and the simulations with the
+   matched ETAs, with `observed()`, `simulated()` and `vpcstats()`.
+
+# The example: dosing intervals adapted to measured troughs
+
+The example data are a synthetic study after the case of adapted dosing
+intervals (Case 1) in Hughes, Bergstrand and Keizer (2026):
+
+- **Subjects and doses:** 80 subjects get intravenous bolus doses of a drug
+  with one-compartment kinetics, every 12 hours at the start.
+- **Troughs:** six troughs are measured per subject, the first at 23.5 hours
+  and the others every 48 hours.
+- **Adaptation:** after each of the first five troughs, the dosing interval is
+  changed so that the next trough comes closer to a target of 12.5 units/L.
+  The allowed intervals are 4, 6, 8, 12, 24 and 48 hours.
+
+The data were simulated with the script `data-raw/pm-example-data.R` in the
+source of the package.
+
+The bundled data sets are:
+
+- **`pm_obs`:** the observed troughs, with the dosing interval before each
+  trough (`TAU`) and the population prediction (`PRED`).
+- **`pm_etas`:** the estimated ETAs of clearance (`ETA1`) and volume (`ETA2`)
+  of each subject.
+- **`pm_sim`:** 100 replicates of the observed design, simulated with ETAs
+  drawn at random.
+- **`pm_sim_matched`:** 100 replicates of the observed design, simulated with
+  the matched ETAs.
+
+The adaptation is visible in the data. At the last trough, subjects with a
+high estimated clearance are on short dosing intervals:
+
+```{r tau-vs-eta, fig.height = 3.5}
+last <- merge(pm_obs[pm_obs$TIME == max(pm_obs$TIME), ], pm_etas, by = "ID")
+ggplot(last, aes(factor(TAU), ETA1)) +
+  geom_boxplot(outlier.shape = NA) +
+  geom_jitter(width = 0.15, height = 0, alpha = 0.5) +
+  labs(
+    x = "Dosing interval before the last trough (h)",
+    y = "Estimated ETA of clearance"
+  )
+```
+
+# Step 1: the ETAs are matched with matchETAs()
+
+The input of `matchETAs()` is a data frame with one row per subject: the ID and
+the estimated ETAs. In NONMEM, the estimates come from a `$TABLE` with
+`FIRSTONLY` after an estimation step. For the example, the estimation step had
+`MAXEVAL=0`, with the parameters of the model fixed to their final values, so
+that only the ETAs were estimated:
+
+```
+$ESTIMATION METHOD=1 INTER MAXEVAL=0 POSTHOC
+$TABLE ID ETA1 ETA2 FIRSTONLY NOAPPEND NOPRINT ONEHEADER FILE=etatab1
+```
+
+The table can be read with any reader of NONMEM tables. Before the call, the
+columns other than the ID and the ETAs are removed. The ETA columns are in the
+order of the rows of OMEGA.
+
+```{r etas}
+head(pm_etas)
+```
+
+`matchETAs()` also needs the full OMEGA of the ETAs: the variance-covariance
+matrix of the ETAs, with the covariances. In the example model, the variances
+are 0.25 for the ETA of clearance and 0.09 for the ETA of volume, without a
+covariance. The number of replicates is given in `nrep`, and a seed makes the
+result reproducible:
+
+```{r match}
+omega <- matrix(c(0.25, 0, 0, 0.09), 2, 2)
+matched <- matchETAs(pm_etas, omega = omega, nrep = 100, seed = 20261212)
+head(matched)
+```
+
+The result has one row per subject and replicate. In every replicate, each
+drawn set is given to exactly one subject, and the ETAs of a set stay
+together. The matching is optimal one-to-one matching on the Mahalanobis
+distance, done with the package MatchIt. The covariance matrix of the distance
+is the pooled within-group covariance of the drawn and the estimated ETAs, the
+default of MatchIt. The call of MatchIt is the one of the reference
+implementation of the authors of the method
+(<https://github.com/InsightRX/vpc_and_rwd_pmVPC>).
+
+By default the matching is on all ETAs. With the argument `match`, the
+matching is on the named ETAs only, for example on the ETA of clearance when
+only the clearance drives the adaptation. Each subject still gets a complete
+drawn set: the ETAs that are not named in `match` come with the set chosen by
+the matching.
+
+```{r match-cl}
+head(matchETAs(pm_etas, omega = omega, match = "ETA1", nrep = 2, seed = 1))
+```
+
+In this example, the matched ETAs of clearance are close to the estimates,
+because the clearance of a subject is well determined by six troughs:
+
+```{r matched-vs-estimate, fig.height = 3.5}
+check <- merge(matched[matched$REP == 1, ], pm_etas, by = "ID", suffixes = c("", "_est"))
+ggplot(check, aes(ETA1_est, ETA1)) +
+  geom_abline(linetype = 2) +
+  geom_point() +
+  labs(x = "Estimated ETA of clearance", y = "Matched ETA of clearance, replicate 1")
+```
+
+# Step 2: the design is simulated with the matched ETAs
+
+For the simulation, the NONMEM data set of the observed design is repeated
+once per replicate, and the matched ETAs are merged in by replicate and ID.
+The ETAs are given the names `ET1` and `ET2` in the data set, apart from the
+ETAs of NONMEM. Each copy of a subject needs an ID of its own in NONMEM, so the
+new ID is the replicate number times 1000 plus the original ID, which works for
+IDs below 1000. The original ID is kept in the column `OID`:
+
+```{r sim-data, eval = FALSE}
+design <- read.csv("pm_obs_nm.csv") # the NONMEM data of the observed study
+nrep <- 100
+sim <- cbind(
+  design[rep(seq_len(nrow(design)), nrep), ],
+  REP = rep(seq_len(nrep), each = nrow(design))
+)
+sim <- merge(sim, matched, by = c("REP", "ID"))
+names(sim)[names(sim) %in% c("ETA1", "ETA2")] <- c("ET1", "ET2")
+sim$OID <- sim$ID
+sim$ID <- sim$REP * 1000 + sim$OID
+sim <- sim[order(sim$REP, sim$OID, sim$TIME), ]
+write.csv(sim, "pm_sim_nm.csv", row.names = FALSE, quote = FALSE)
+```
+
+In the control stream, the individual parameters are computed from the ETAs in
+the data set (`ET1` and `ET2`) instead of from new ETAs. The data set already
+holds all replicates, so it is simulated once (`SUBPROBLEMS=1`). The residual
+errors are drawn as usual. The control stream of the example is bundled with
+the package:
+
+```{r control-stream, comment = ""}
+cat(readLines(system.file("extdata", "pmVPC", "sim1_pm.mod", package = "pmxvpc")), sep = "\n")
+```
+
+The folder `extdata/pmVPC` of the package also holds the estimation step that
+gives the ETAs (`run1.mod`) and the ordinary simulation (`sim1.mod`).
+
+# Step 3: the pmVPC is an ordinary VPC
+
+The simulated table is read back with the original ID, and sorted as the
+observed data in each replicate:
+
+```{r read-back, eval = FALSE}
+simtab <- read.table("simtab1_pm", header = TRUE, skip = 1)
+simtab <- simtab[simtab$MDV == 0, ]
+simtab$ID <- simtab$OID
+pm_sim_matched <- simtab[order(simtab$REP, simtab$ID, simtab$TIME), ]
+```
+
+The result is an ordinary simulated data set, which is bundled as
+`pm_sim_matched`. With `check = c(ID, TIME)` in `simulated()`, an error is
+given when a replicate is not in the order of the observed data. In the
+figure, the ordinary VPC, the prediction-corrected VPC (pcVPC) and the pmVPC of
+the example are compared. All three are from the model the data were
+simulated from, so a correct VPC shows no difference between the observed and
+the simulated percentiles. The bins are the six trough times.
+
+```{r three-vpcs, fig.height = 10}
+vpc_of <- function(sim, pc = FALSE) {
+  v <- observed(pm_obs, x = TIME, yobs = DV) %>%
+    simulated(sim, ysim = DV, check = c(ID, TIME)) %>%
+    binning(bin = TIME)
+  if (pc) v <- predcorrect(v, pred = PRED)
+  vpcstats(v)
+}
+vpc_ordinary <- vpc_of(pm_sim)
+vpc_pc <- vpc_of(pm_sim, pc = TRUE)
+vpc_matched <- vpc_of(pm_sim_matched)
+
+p1 <- vpcplot(vpc_ordinary, logy = TRUE, xlab = "", ylab = "Trough concentration\n(units/L)")
+p2 <- vpcplot(vpc_pc,
+  logy = TRUE, xlab = "", legend.position = "",
+  ylab = "Prediction-corrected\ntrough concentration"
+)
+p3 <- vpcplot(vpc_matched,
+  logy = TRUE, xlab = "Time (h)", legend.position = "",
+  ylab = "pmVPC: trough\nconcentration (units/L)"
+)
+ggpubr::ggarrange(p1, p2, p3, nrow = 3, heights = c(1.3, 1, 1))
+```
+
+In the ordinary VPC, the spread of the observed troughs after the first
+adaptation is much narrower than the spread of the simulated troughs. The
+observed subjects were brought towards the target. A simulated subject on a
+short interval, by contrast, may have a low clearance and so a high trough.
+The prediction correction does not remove the difference: the population
+prediction of a subject depends on the dosing interval of the subject, not on
+the clearance. In the pmVPC, the observed percentiles are within the simulated
+intervals in most bins.
+
+The figure is summarised by the number of observed percentiles outside the
+simulated interval of the same percentile. Each VPC has 18 percentiles: three
+percentiles in each of the six bins.
+
+```{r outside}
+outside <- function(v) sum(v$stats$y < v$stats$lo | v$stats$y > v$stats$hi)
+c(ordinary = outside(vpc_ordinary), pcVPC = outside(vpc_pc), pmVPC = outside(vpc_matched))
+```
+
+The simulated intervals are 90% intervals, the default of `vpcstats()`. With a
+correct model, about 2 of the 18 observed percentiles are therefore expected
+outside the intervals by chance.
+
+# Limits of the method
+
+- **Research method:** the pmVPC was first presented in 2026, and experience
+  with the method is limited.
+- **Shrinkage:** the estimated ETAs of subjects with little information on a
+  parameter are shrunk towards zero, and `matchETAs()` does not correct for
+  that. Such subjects get drawn sets closer to zero than their true ETAs.
+- **Between-occasion variability:** ETAs that vary between occasions are not
+  matched, and are simulated as usual.
+- **Residual errors:** a design adapted to measured concentrations depends on
+  the residual errors of those measurements as well, and these are not
+  matched. The effect of this on the pmVPC has not been studied.
+- **Other corrections:** a pmVPC can be combined with a prediction correction
+  and with censoring at the limits of quantification, like any VPC. For a
+  [reference-corrected VPC](Part3-deep-dive-rcVPC.html), the simulation of
+  the reference design must use the same matched ETAs as the simulation of the
+  observed design.
+
+# References
+
+- Hughes JH, Bergstrand M, Keizer RJ. The visual predictive check and
+  real-world data. *Clin Pharmacol Ther*. 2026;120(2):394-398.
+  [doi:10.1002/cpt.70306](https://doi.org/10.1002/cpt.70306)
+- Keizer R, Bergstrand M, Hughes J. Visual Predictive Checks for Real-World
+  Data using Propensity-Score-Matching. PAGE 34 (2026), abstract 12128.
+  <https://www.page-meeting.org/?abstract=12128>
+- Reference implementation of the method:
+  <https://github.com/InsightRX/vpc_and_rwd_pmVPC>

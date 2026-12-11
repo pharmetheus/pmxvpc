@@ -26,6 +26,7 @@ articles:
   - Part3-deep-dive-binning
   - Part3-deep-dive-binless
   - Part3-deep-dive-rcVPC
+  - Part3-deep-dive-pmVPC
 reference:
 - title: Workflow
   desc: Describe the data, calculate the VPC statistics and inspect the result.
@@ -64,6 +65,10 @@ reference:
 - title: Plotting
   contents:
   - vpcplot
+- title: Propensity-score-matched VPCs
+  desc: Match drawn random effects to the observed subjects.
+  contents:
+  - matchETAs
 - title: npde
   contents:
   - npde
@@ -81,3 +86,6 @@ reference:
   - er_obs
   - er_sim
   - er_ref
+  - pm_obs
+  - pm_etas
+  - pm_sim

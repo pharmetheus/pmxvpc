@@ -184,3 +184,56 @@
 #' @format A data.frame with 10000 rows and 8 variables, as
 #'   \code{\link{er_sim}}; \code{TIME} is 2688 h throughout.
 "er_ref"
+
+#' Example observed data with dosing intervals adapted to measured troughs.
+#'
+#' A synthetic study for the propensity-score-matched VPC (pmVPC), after Case 1
+#' of Hughes, Bergstrand and Keizer (2026). 80 subjects get intravenous bolus
+#' doses of 4000 units of a drug with one-compartment kinetics, every 12 hours
+#' at the start. Troughs are measured at 23.5 hours and then every 48 hours.
+#' After each of the first five troughs, the dosing interval (4, 6, 8, 12, 24
+#' or 48 hours) is adapted so that the trough comes closer to a target of 12.5
+#' units/L. Built by \code{data-raw/pm-example-data.R}, with the NONMEM control
+#' streams in \code{inst/extdata/pmVPC}. The data are not from any real study.
+#'
+#' @format A data.frame with 480 rows and 5 variables:
+#' \describe{
+#'   \item{ID}{Subject identifier}
+#'   \item{TIME}{Time after the first dose (h)}
+#'   \item{TAU}{Dosing interval before the trough (h)}
+#'   \item{DV}{Measured trough concentration (units/L)}
+#'   \item{PRED}{Population prediction of the concentration (units/L)}
+#' }
+"pm_obs"
+
+#' Example estimated ETAs for the pmVPC.
+#'
+#' The individual estimates of the random effects of clearance (\code{ETA1})
+#' and volume (\code{ETA2}) for the subjects of \code{\link{pm_obs}}, from a
+#' NONMEM estimation step with \code{MAXEVAL=0} at the parameters the data were
+#' simulated from. The variances of the two random effects are 0.25 and 0.09,
+#' without covariance. The input of \code{\link{matchETAs}}.
+#'
+#' @format A data.frame with 80 rows and 3 variables: \code{ID}, \code{ETA1}
+#'   and \code{ETA2}.
+"pm_etas"
+
+#' Example simulated data for the pmVPC.
+#'
+#' 100 replicates of the design of \code{\link{pm_obs}}, with the dosing
+#' intervals of the observed subjects, simulated in NONMEM with random effects
+#' drawn at random for every subject (\code{pm_sim}), or with the random effects
+#' that \code{\link{matchETAs}} handed to each subject (\code{pm_sim_matched}).
+#'
+#' @format A data.frame with 48000 rows and 5 variables:
+#' \describe{
+#'   \item{REP}{Replicate number}
+#'   \item{ID}{Subject identifier, as in \code{\link{pm_obs}}}
+#'   \item{TIME}{Time after the first dose (h)}
+#'   \item{DV}{Simulated trough concentration (units/L)}
+#'   \item{PRED}{Population prediction of the concentration (units/L)}
+#' }
+"pm_sim"
+
+#' @rdname pm_sim
+"pm_sim_matched"
