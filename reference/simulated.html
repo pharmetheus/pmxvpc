@@ -10,7 +10,7 @@
     
     <a class="navbar-brand me-2" href="../index.html">pmxvpc</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -73,7 +73,7 @@
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">simulated</span><span class="op">(</span><span class="va">o</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for tidyvpcobj</span></span>
-<span><span class="fu">simulated</span><span class="op">(</span><span class="va">o</span>, <span class="va">data</span>, <span class="va">ysim</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">simulated</span><span class="op">(</span><span class="va">o</span>, <span class="va">data</span>, <span class="va">ysim</span>, check <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -92,6 +92,21 @@
 
 <dt>ysim</dt>
 <dd><p>numeric y-variable, typically named DV</p></dd>
+
+
+<dt>check</dt>
+<dd><p>optional; the columns to check against the observed data, to
+catch simulated data that is not in the order of the observed data. Give
+the names of the columns, bare or as strings, for example
+<code>check = c(ID, TIME)</code>. Each column must be in both the observed and
+the simulated data. In every replicate the column must equal the observed
+column row by row, or <code>simulated()</code> stops with an error that gives
+the column, the replicate, the first row that differs and the two values.
+Numeric columns may differ by a relative <code>1e-4</code>, because a NONMEM
+table writes a number with fewer digits than the data file (five
+significant digits is the default); other columns must be identical, and
+a missing value equals a missing value. The default <code>NULL</code> checks
+nothing beyond the number of rows.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -118,6 +133,10 @@ data must also be consistent, with replicates in simulated data stacked on top o
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">vpc</span> <span class="op">&lt;-</span> <span class="fu"><a href="observed.html">observed</a></span><span class="op">(</span><span class="va">obs_data</span>, x <span class="op">=</span> <span class="va">TIME</span>, yobs <span class="op">=</span> <span class="va">DV</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span></span>
 <span class="r-in"><span>  <span class="fu">simulated</span><span class="op">(</span><span class="va">sim_data</span>, ysim <span class="op">=</span> <span class="va">DV</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># stop if the simulated data is not in the order of the observed data</span></span></span>
+<span class="r-in"><span><span class="va">vpc</span> <span class="op">&lt;-</span> <span class="fu"><a href="observed.html">observed</a></span><span class="op">(</span><span class="va">obs_data</span>, x <span class="op">=</span> <span class="va">TIME</span>, yobs <span class="op">=</span> <span class="va">DV</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span></span>
+<span class="r-in"><span>  <span class="fu">simulated</span><span class="op">(</span><span class="va">sim_data</span>, ysim <span class="op">=</span> <span class="va">DV</span>, check <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">ID</span>, <span class="va">TIME</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

@@ -26,7 +26,7 @@
     
     <a class="navbar-brand me-2" href="../index.html">pmxvpc</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -97,8 +97,6 @@
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://r-datatable.com" class="external-link">data.table</a></span><span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span>
-<span><span class="co"># The grey confidence areas of the outer percentiles are hard to see on the</span></span>
-<span><span class="co"># grey panels of the default theme.</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme_get.html" class="external-link">theme_set</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1014</span><span class="op">)</span></span></code></pre></div>
@@ -455,7 +453,7 @@
 <div class="section level4">
 <h4 id="the-proportion-below-the-limit">The proportion below the limit<a class="anchor" aria-label="anchor" href="#the-proportion-below-the-limit"></a>
 </h4>
-<p><code>vpc$pctblq</code> has the same layout as <code>vpc$stats</code> and plots with <code>ggplot2</code> in the same way. It is the usual companion to the VPC when a lot of data is censored. The figure below stacks the VPC on top of the proportion below the limit, with two thirds of the height for the VPC and one third for the proportion. The x-axis of the lower plot takes the range of the upper plot, and <code><a href="https://rpkgs.datanovia.com/ggpubr/reference/ggarrange.html" class="external-link">ggpubr::ggarrange()</a></code> aligns the panels of each stratum.</p>
+<p><code>vpc$pctblq</code> has the same layout as <code>vpc$stats</code> and plots with <code>ggplot2</code> in the same way. It is the usual companion to the VPC when a lot of data is censored. The figure below stacks the VPC on top of the proportion below the limit, with two thirds of the height for the VPC and one third for the proportion. The x-axis of the lower plot takes the range of the upper plot, and <code><a href="https://rdrr.io/pkg/ggpubr/man/ggarrange.html" class="external-link">ggpubr::ggarrange()</a></code> aligns the panels of each stratum.</p>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_vpc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vpcplot.html">vpcplot</a></span><span class="op">(</span><span class="va">vpc</span>, logy <span class="op">=</span> <span class="cn">TRUE</span>, xlab <span class="op">=</span> <span class="cn">NULL</span>, legend.position <span class="op">=</span> <span class="st">"top"</span><span class="op">)</span></span>
 <span></span>
@@ -468,7 +466,7 @@
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_cartesian.html" class="external-link">coord_cartesian</a></span><span class="op">(</span>xlim <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot_build.html" class="external-link">ggplot_build</a></span><span class="op">(</span><span class="va">p_vpc</span><span class="op">)</span><span class="op">$</span><span class="va">layout</span><span class="op">$</span><span class="va">panel_params</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">x.range</span>, expand <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span>, strip.background <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">ggpubr</span><span class="fu">::</span><span class="fu"><a href="https://rpkgs.datanovia.com/ggpubr/reference/ggarrange.html" class="external-link">ggarrange</a></span><span class="op">(</span><span class="va">p_vpc</span>, <span class="va">p_blq</span>, ncol <span class="op">=</span> <span class="fl">1</span>, heights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>, align <span class="op">=</span> <span class="st">"v"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">ggpubr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/ggpubr/man/ggarrange.html" class="external-link">ggarrange</a></span><span class="op">(</span><span class="va">p_vpc</span>, <span class="va">p_blq</span>, ncol <span class="op">=</span> <span class="fl">1</span>, heights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>, align <span class="op">=</span> <span class="st">"v"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="Part2-walkthrough_files/figure-html/pctblq-plot-1.png" width="960"></p>
 </div>
 </div>
